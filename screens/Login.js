@@ -29,9 +29,13 @@ export default function Login({ navigation }) {
         try {
             setCarregando(true);
             const response = await login(cpf, senha);
+            const dashboardRoute = Number(response.tipo_perfil) === 1
+                ? 'DashboardFisioterapeuta'
+                : 'Dashboard';
+
             navigation?.reset({
                 index: 0,
-                routes: [{ name: 'Dashboard', params: { nome: response.nome } }],
+                routes: [{ name: dashboardRoute, params: { nome: response.nome } }],
             });
         } catch (error) {
             Alert.alert('Não foi possível entrar', error.message);

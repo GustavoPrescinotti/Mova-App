@@ -1,65 +1,56 @@
+import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Image } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+const tabs = [
+    { id: 'Home', label: 'Home', screen: 'Dashboard', icon: 'home' },
+    { id: 'Exercises', label: 'Exercícios', screen: 'Exercicios', icon: 'activity' },
+    { id: 'Profile', label: 'Perfil', screen: 'Perfil', icon: 'user' },
+];
 
 export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
-    const tabs = [
-        {
-            id: 'Home',
-            label: 'Home',
-            screen: 'Dashboard',
-            iconActive: require('../../assets/CasaBranca.png'),
-            iconInactive: require('../../assets/CasaPreta.png'),
-        },
-        {
-            id: 'Exercises',
-            label: 'Exercícios',
-            screen: 'Exercicios',
-            iconActive: require('../../assets/ExercicioBranco.png'),
-            iconInactive: require('../../assets/ExercicioPreto.png'),
-        },
-        {
-            id: 'Profile',
-            label: 'Perfil',
-            screen: 'Perfil',
-            iconActive: require('../../assets/PerfilBranco.png'),
-            iconInactive: require('../../assets/PerfilPreto.png'),
-        },
-    ];
+    const insets = useSafeAreaInsets();
 
     const handlePress = (tab) => {
-        if (setActiveTab) {
-            setActiveTab(tab.id);
-        }
         const availableRoutes = navigation?.getState?.()?.routeNames || [];
-        if (navigation?.navigate && availableRoutes.includes(tab.screen) && activeTab !== tab.id) {
+
+        if (!availableRoutes.includes(tab.screen)) {
+            return;
+        }
+
+        setActiveTab?.(tab.id);
+
+        if (tab.id !== activeTab) {
             navigation.navigate(tab.screen);
         }
     };
 
     return (
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
             {tabs.map((tab) => {
                 const isActive = activeTab === tab.id;
+
                 return (
                     <TouchableOpacity
                         key={tab.id}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: isActive }}
+                        accessibilityLabel={tab.label}
+                        activeOpacity={0.78}
                         style={styles.tabItem}
-                        activeOpacity={0.8}
                         onPress={() => handlePress(tab)}
                     >
-                        {/* Círculo apenas ao redor do ícone */}
-                        <View style={[styles.iconCircle, isActive && styles.iconCircleActive]}>
-                            <Image
-                                source={isActive ? tab.iconActive : tab.iconInactive}
-                                style={styles.tabIconImage}
-                                resizeMode="contain"
+                        <View style={[styles.tabContent, isActive && styles.tabContentActive]}>
+                            <Feather
+                                name={tab.icon}
+                                size={20}
+                                color={isActive ? '#FFFFFF' : '#4B5563'}
                             />
+                            <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
+                                {tab.label}
+                            </Text>
                         </View>
-
-                        {/* Texto fora do círculo */}
-                        <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
-                            {tab.label}
-                        </Text>
                     </TouchableOpacity>
                 );
             })}
@@ -70,41 +61,46 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
 const styles = StyleSheet.create({
     bottomBar: {
         flexDirection: 'row',
-        height: 80,
+        minHeight: 68,
         backgroundColor: '#FFFFFF',
-        borderTopWidth: 1,
-        borderTopColor: '#F1F5F9',
-        paddingHorizontal: 12,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: '#E8EDF4',
+        paddingHorizontal: 18,
+        paddingTop: 6,
         alignItems: 'center',
-        justifyContent: 'space-around',
+        justifyContent: 'space-between',
+        shadowColor: '#94A3B8',
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+        elevation: 8,
     },
     tabItem: {
         flex: 1,
+        height: 52,
         alignItems: 'center',
         justifyContent: 'center',
     },
-    iconCircle: {
-        width: 44,
-        height: 44,
-        borderRadius: 22, // Cria o círculo perfeito
+    tabContent: {
+        minWidth: 62,
+        height: 50,
+        borderRadius: 25,
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 2,
+        gap: 2,
+        paddingHorizontal: 9,
     },
-    iconCircleActive: {
-        backgroundColor: '#1363DF', // Fundo azul só no ícone ativo
-    },
-    tabIconImage: {
-        width: 22,
-        height: 22,
+    tabContentActive: {
+        backgroundColor: '#2375DC',
     },
     tabLabel: {
-        fontSize: 11,
+        color: '#4B5563',
+        fontSize: 10,
         fontWeight: '600',
-        color: '#64748B',
+        lineHeight: 12,
     },
     tabLabelActive: {
-        color: '#1363DF',
+        color: '#FFFFFF',
         fontWeight: '700',
     },
 });
