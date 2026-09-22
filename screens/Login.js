@@ -16,6 +16,14 @@ export default function Login({ navigation }) {
     const [senha, setSenha] = useState('');
     const [mostrarSenha, setMostrarSenha] = useState(false);
 
+    const handleLogin = () => {
+        // Redireciona e limpa o histórico de navegação para não voltar ao Login
+        navigation?.reset({
+            index: 0,
+            routes: [{ name: 'Dashboard' }],
+        });
+    };
+
     return (
         <SafeAreaView style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
@@ -76,7 +84,7 @@ export default function Login({ navigation }) {
                 <TouchableOpacity
                     style={styles.primaryButton}
                     activeOpacity={0.8}
-                    onPress={() => navigation?.navigate('Home')}
+                    onPress={handleLogin}
                 >
                     <Text style={styles.primaryButtonText}>Logar</Text>
                 </TouchableOpacity>
