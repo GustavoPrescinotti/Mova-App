@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     StyleSheet,
     Text,
     View,
@@ -10,18 +12,32 @@ import {
     Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { login } from '../services/authService';
 
 export default function Login({ navigation }) {
-    const [email, setEmail] = useState('');
+    const [cpf, setCpf] = useState('');
     const [senha, setSenha] = useState('');
     const [mostrarSenha, setMostrarSenha] = useState(false);
+    const [carregando, setCarregando] = useState(false);
 
-    const handleLogin = () => {
-        // Redireciona e limpa o histórico de navegação para não voltar ao Login
-        navigation?.reset({
-            index: 0,
-            routes: [{ name: 'Dashboard' }],
-        });
+    const handleLogin = async () => {
+        if (!cpf.trim() || !senha) {
+            Alert.alert('Atenção', 'Preencha o CPF e a senha.');
+            return;
+        }
+
+        try {
+            setCarregando(true);
+            const response = await login(cpf, senha);
+            navigation?.reset({
+                index: 0,
+                routes: [{ name: 'Dashboard', params: { nome: response.nome } }],
+            });
+        } catch (error) {
+            Alert.alert('Não foi possível entrar', error.message);
+        } finally {
+            setCarregando(false);
+        }
     };
 
     return (
@@ -40,16 +56,16 @@ export default function Login({ navigation }) {
                 <Text style={styles.title}>Bem-vindo de volta</Text>
                 <Text style={styles.subtitle}>Entre para continuar seu tratamento</Text>
 
-                {/* E-mail */}
-                <Text style={styles.label}>E-mail</Text>
+                {/* CPF */}
+                <Text style={styles.label}>CPF</Text>
                 <View style={styles.inputContainer}>
                     <TextInput
                         style={styles.input}
-                        placeholder="seu@email.com"
+                        placeholder="Digite seu CPF"
                         placeholderTextColor="#94A3B8"
-                        value={email}
-                        onChangeText={setEmail}
-                        keyboardType="email-address"
+                        value={cpf}
+                        onChangeText={setCpf}
+                        keyboardType="number-pad"
                         autoCapitalize="none"
                     />
                 </View>
@@ -82,11 +98,16 @@ export default function Login({ navigation }) {
 
                 {/* Botão Logar */}
                 <TouchableOpacity
-                    style={styles.primaryButton}
+                    style={[styles.primaryButton, carregando && styles.disabledButton]}
                     activeOpacity={0.8}
+                    disabled={carregando}
                     onPress={handleLogin}
                 >
-                    <Text style={styles.primaryButtonText}>Logar</Text>
+                    {carregando ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.primaryButtonText}>Logar</Text>
+                    )}
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
@@ -173,5 +194,8 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 15,
         fontWeight: '700',
+    },
+    disabledButton: {
+        opacity: 0.7,
     },
 });

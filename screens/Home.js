@@ -16,7 +16,7 @@ export default function Home({ navigation }) {
 
   return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="dark" backgroundColor="#F8FAFC" />
+        <StatusBar style="dark" />
         <ScrollView
             bounces={false}
             contentContainerStyle={[styles.content, compact && styles.compactContent]}

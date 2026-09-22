@@ -1,5 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     StyleSheet,
     Text,
     View,
@@ -9,18 +11,76 @@ import {
     StatusBar,
     Platform,
 } from 'react-native';
+import {
+    requestPasswordReset,
+    verifyPasswordResetCode,
+} from '../services/authService';
 
-export default function VerificarEmail({ navigation }) {
+export default function VerificarEmail({ navigation, route }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);
+    const [carregando, setCarregando] = useState(false);
+    const [reenviando, setReenviando] = useState(false);
+    const [secondsUntilResend, setSecondsUntilResend] = useState(45);
     const inputsRef = useRef([]);
+    const email = route?.params?.email || '';
+
+    useEffect(() => {
+        if (secondsUntilResend <= 0) {
+            return undefined;
+        }
+
+        const timer = setTimeout(
+            () => setSecondsUntilResend((currentSeconds) => currentSeconds - 1),
+            1000,
+        );
+
+        return () => clearTimeout(timer);
+    }, [secondsUntilResend]);
 
     const handleChangeText = (text, index) => {
+        const digit = text.replace(/\D/g, '').slice(-1);
         const newCode = [...code];
-        newCode[index] = text;
+        newCode[index] = digit;
         setCode(newCode);
 
-        if (text && index < 5) {
+        if (digit && index < 5) {
             inputsRef.current[index + 1]?.focus();
+        }
+    };
+
+    const handleVerifyCode = async () => {
+        const completeCode = code.join('');
+
+        if (completeCode.length !== 6) {
+            Alert.alert('Atenção', 'Digite os seis números do código.');
+            return;
+        }
+
+        try {
+            setCarregando(true);
+            await verifyPasswordResetCode(email, completeCode);
+            navigation.navigate('NovaSenha', { email, codigo: completeCode });
+        } catch (error) {
+            Alert.alert('Código não validado', error.message);
+        } finally {
+            setCarregando(false);
+        }
+    };
+
+    const handleResendCode = async () => {
+        if (secondsUntilResend > 0 || reenviando) {
+            return;
+        }
+
+        try {
+            setReenviando(true);
+            await requestPasswordReset(email);
+            setSecondsUntilResend(45);
+            Alert.alert('Código reenviado', `Enviamos um novo código para ${email}.`);
+        } catch (error) {
+            Alert.alert('Não foi possível reenviar', error.message);
+        } finally {
+            setReenviando(false);
         }
     };
 
@@ -37,7 +97,7 @@ export default function VerificarEmail({ navigation }) {
             <View style={styles.content}>
                 <Text style={styles.title}>Verifique seu e-mail</Text>
                 <Text style={styles.subtitle}>
-                    Enviamos um código de 6 dígitos para{'\n'}joao@exemplo.com
+                    Enviamos um código de 6 dígitos para{'\n'}{email}
                 </Text>
 
                 {/* Inputs de Código */}
@@ -58,16 +118,36 @@ export default function VerificarEmail({ navigation }) {
 
                 {/* Botão Validar */}
                 <TouchableOpacity
-                    style={styles.primaryButton}
+                    style={[styles.primaryButton, carregando && styles.disabledButton]}
                     activeOpacity={0.8}
-                    onPress={() => navigation.navigate('NovaSenha')}
+                    disabled={carregando}
+                    onPress={handleVerifyCode}
                 >
-                    <Text style={styles.primaryButtonText}>Validar código</Text>
+                    {carregando ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.primaryButtonText}>Validar código</Text>
+                    )}
                 </TouchableOpacity>
 
                 {/* Reenviar Código */}
-                <TouchableOpacity style={styles.resendContainer}>
-                    <Text style={styles.resendText}>Reenviar código em 00:45</Text>
+                <TouchableOpacity
+                    disabled={secondsUntilResend > 0 || reenviando}
+                    onPress={handleResendCode}
+                    style={styles.resendContainer}
+                >
+                    <Text
+                        style={[
+                            styles.resendText,
+                            secondsUntilResend > 0 && styles.resendTextDisabled,
+                        ]}
+                    >
+                        {reenviando
+                            ? 'Reenviando código...'
+                            : secondsUntilResend > 0
+                                ? `Reenviar código em 00:${String(secondsUntilResend).padStart(2, '0')}`
+                                : 'Reenviar código'}
+                    </Text>
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
@@ -127,6 +207,9 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '700',
     },
+    disabledButton: {
+        opacity: 0.7,
+    },
     resendContainer: {
         alignItems: 'center',
     },
@@ -134,5 +217,8 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '700',
         color: '#1363DF',
+    },
+    resendTextDisabled: {
+        color: '#64748B',
     },
 });

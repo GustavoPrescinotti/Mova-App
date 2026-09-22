@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     StyleSheet,
     Text,
     View,
@@ -9,9 +11,30 @@ import {
     Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { requestPasswordReset } from '../services/authService';
 
 export default function RedefinirSenha({ navigation }) {
     const [email, setEmail] = useState('');
+    const [carregando, setCarregando] = useState(false);
+
+    const handleSendCode = async () => {
+        const normalizedEmail = email.trim().toLowerCase();
+
+        if (!normalizedEmail) {
+            Alert.alert('Atenção', 'Digite seu e-mail.');
+            return;
+        }
+
+        try {
+            setCarregando(true);
+            await requestPasswordReset(normalizedEmail);
+            navigation?.navigate('VerificarEmail', { email: normalizedEmail });
+        } catch (error) {
+            Alert.alert('Não foi possível enviar o código', error.message);
+        } finally {
+            setCarregando(false);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -45,11 +68,16 @@ export default function RedefinirSenha({ navigation }) {
                 </View>
 
                 <TouchableOpacity
-                    style={styles.primaryButton}
+                    style={[styles.primaryButton, carregando && styles.disabledButton]}
                     activeOpacity={0.8}
-                    onPress={() => navigation?.navigate('VerificarEmail')}
+                    disabled={carregando}
+                    onPress={handleSendCode}
                 >
-                    <Text style={styles.primaryButtonText}>Enviar código</Text>
+                    {carregando ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.primaryButtonText}>Enviar código</Text>
+                    )}
                 </TouchableOpacity>
             </View>
 
@@ -130,6 +158,9 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 15,
         fontWeight: '700',
+    },
+    disabledButton: {
+        opacity: 0.7,
     },
     footerButton: {
         paddingBottom: 24,

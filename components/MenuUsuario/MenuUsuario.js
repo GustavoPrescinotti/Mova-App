@@ -12,14 +12,14 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
         },
         {
             id: 'Exercises',
-            label: 'Exercises',
+            label: 'Exercícios',
             screen: 'Exercicios',
             iconActive: require('../../assets/ExercicioBranco.png'),
             iconInactive: require('../../assets/ExercicioPreto.png'),
         },
         {
             id: 'Profile',
-            label: 'Profile',
+            label: 'Perfil',
             screen: 'Perfil',
             iconActive: require('../../assets/PerfilBranco.png'),
             iconInactive: require('../../assets/PerfilPreto.png'),
@@ -30,7 +30,8 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
         if (setActiveTab) {
             setActiveTab(tab.id);
         }
-        if (navigation?.navigate && tab.screen && activeTab !== tab.id) {
+        const availableRoutes = navigation?.getState?.()?.routeNames || [];
+        if (navigation?.navigate && availableRoutes.includes(tab.screen) && activeTab !== tab.id) {
             navigation.navigate(tab.screen);
         }
     };

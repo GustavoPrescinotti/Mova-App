@@ -1,47 +1,84 @@
-import React, { useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
+    Image,
+    ScrollView,
+    StatusBar,
     StyleSheet,
     Text,
-    View,
-    ScrollView,
     TouchableOpacity,
-    StatusBar,
-    Image,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
+import { getSession } from '../services/sessionStorage';
 
-export default function Dashboard({ navigation, userPerformance }) {
+const DEFAULT_PERFORMANCE = {
+    progressoGeral: 65,
+    faseAtual: 'Fase 2: Fortalecimento',
+    exerciciosConcluidos: 2,
+    exerciciosTotal: 5,
+    exerciciosPendentes: 3,
+    proximaConsulta: {
+        quando: 'Amanhã',
+        horario: '10:00',
+        tipo: 'Fisioterapia',
+    },
+};
+
+export default function Dashboard({ navigation, route, userPerformance }) {
     const [activeTab, setActiveTab] = useState('Home');
+    const [nomeUsuario, setNomeUsuario] = useState(route?.params?.nome || 'João');
+    const [loadingSession, setLoadingSession] = useState(true);
 
-    const data = userPerformance || {};
+    useEffect(() => {
+        let isMounted = true;
 
-    const nomeUsuario = data.nome ? `, ${data.nome}` : '';
-    const progressoGeral = data.progressoGeral ?? 0;
-    const faseAtual = data.faseAtual || 'Sem fase definida';
-    const exerciciosConcluidos = data.exerciciosConcluidos ?? 0;
-    const exerciciosTotal = data.exerciciosTotal ?? 0;
-    const exerciciosPendentes = data.exerciciosPendentes ?? 0;
-    const quandoConsulta = data.proximaConsulta?.quando || 'Sem agendamento';
-    const detalheConsulta =
-        data.proximaConsulta?.horario && data.proximaConsulta?.tipo
-            ? `${data.proximaConsulta.horario} - ${data.proximaConsulta.tipo}`
-            : 'Nenhuma consulta marcada';
+        async function loadSession() {
+            try {
+                const session = await getSession();
+
+                if (isMounted && session?.user?.name) {
+                    setNomeUsuario(session.user.name);
+                }
+            } finally {
+                if (isMounted) {
+                    setLoadingSession(false);
+                }
+            }
+        }
+
+        loadSession();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const performance = useMemo(
+        () => ({ ...DEFAULT_PERFORMANCE, ...userPerformance }),
+        [userPerformance],
+    );
+    const { proximaConsulta } = performance;
+
+    const handleTreatmentPress = () => {
+        Alert.alert('Exercícios', 'A tela de exercícios será conectada aqui assim que estiver disponível.');
+    };
 
     return (
         <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+            <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
 
             <ScrollView
+                bounces={false}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
             >
-
                 <View style={styles.header}>
-                    <TouchableOpacity style={styles.avatarButton}>
-                        <Text style={styles.avatarText}>
-                            {data.nome ? data.nome.charAt(0).toUpperCase() : '-'}
-                        </Text>
+                    <TouchableOpacity accessibilityLabel="Abrir perfil" style={styles.avatarButton}>
+                        <Feather name="user" size={19} color="#0867CF" />
                     </TouchableOpacity>
 
                     <Image
@@ -50,66 +87,78 @@ export default function Dashboard({ navigation, userPerformance }) {
                         resizeMode="contain"
                     />
 
-                    <TouchableOpacity style={styles.iconButton}>
-                        <View style={styles.notificationDot} />
+                    <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
+                        <Feather name="bell" size={19} color="#075FC5" />
                     </TouchableOpacity>
                 </View>
 
-
                 <View style={styles.greetingSection}>
-                    <Text style={styles.greetingTitle}>Olá{nomeUsuario}!</Text>
+                    <Text style={styles.greetingTitle}>Olá, {nomeUsuario || 'João'}!</Text>
                     <Text style={styles.greetingSubtitle}>
-                        Acompanhe aqui o seu progresso diário.
+                        Seu progresso está excelente. Continue assim!
                     </Text>
                 </View>
 
-
-                <View style={styles.card}>
-                    <View style={styles.cardHeaderRow}>
-                        <Text style={styles.cardTitle}>Progresso Geral</Text>
+                <View style={styles.progressCard}>
+                    <View style={styles.progressHeader}>
+                        <Text style={styles.progressLabel}>Progresso Geral</Text>
+                        <Feather name="trending-up" size={20} color="#0867CF" />
                     </View>
 
-                    <View style={styles.progressCircleContainer}>
-                        <View style={styles.progressCircleDashed}>
-                            <Text style={styles.progressValue}>{progressoGeral}%</Text>
+                    <View style={styles.progressRing}>
+                        <View style={[styles.progressSegment, styles.segmentTop]} />
+                        <View style={[styles.progressSegment, styles.segmentRight]} />
+                        <View style={[styles.progressSegment, styles.segmentBottom]} />
+                        <View style={[styles.progressSegment, styles.segmentLeft]} />
+                        <Text style={styles.progressValue}>{performance.progressoGeral}%</Text>
+                    </View>
+
+                    <Text style={styles.phaseText}>{performance.faseAtual}</Text>
+                </View>
+
+                <View style={styles.summaryRow}>
+                    <View style={[styles.summaryCard, styles.exerciseCard]}>
+                        <View style={styles.smallIconCircle}>
+                            <Feather name="activity" size={17} color="#0867CF" />
                         </View>
-                    </View>
-
-                    <Text style={styles.phaseText}>{faseAtual}</Text>
-                </View>
-
-
-                <View style={styles.row}>
-                    <View style={[styles.card, styles.halfCard]}>
-                        <Text style={styles.metricNumber}>
-                            {exerciciosConcluidos}/{exerciciosTotal}
+                        <Text style={styles.exerciseValue}>
+                            {performance.exerciciosConcluidos}/{performance.exerciciosTotal}
                         </Text>
-                        <Text style={styles.metricLabel}>Exercícios hoje</Text>
+                        <Text style={styles.exerciseCaption}>Exercícios hoje</Text>
                     </View>
 
-                    <View style={[styles.card, styles.halfCard, styles.blueCard]}>
-                        <Text style={styles.blueCardTitle}>{quandoConsulta}</Text>
-                        <Text style={styles.blueCardSubtitle}>{detalheConsulta}</Text>
+                    <View style={[styles.summaryCard, styles.appointmentCard]}>
+                        <View style={[styles.smallIconCircle, styles.calendarCircle]}>
+                            <Feather name="calendar" size={17} color="#FFFFFF" />
+                        </View>
+                        <Text style={styles.appointmentTitle}>{proximaConsulta.quando}</Text>
+                        <Text style={styles.appointmentCaption}>
+                            {proximaConsulta.horario} - {proximaConsulta.tipo}
+                        </Text>
                     </View>
                 </View>
 
-
-                <View style={styles.card}>
-                    <Text style={styles.actionTitle}>Continue seu tratamento</Text>
-                    <Text style={styles.actionSubtitle}>
-                        {exerciciosPendentes > 0
-                            ? `Você tem ${exerciciosPendentes} exercícios pendentes para completar sua meta diária.`
-                            : 'Nenhum exercício pendente no momento.'}
+                <View style={styles.treatmentCard}>
+                    <Text style={styles.treatmentTitle}>Continue seu tratamento</Text>
+                    <Text style={styles.treatmentSubtitle}>
+                        Você tem {performance.exerciciosPendentes} exercícios pendentes para completar sua meta diária.
                     </Text>
 
                     <TouchableOpacity
-                        style={styles.primaryButton}
+                        style={styles.treatmentButton}
                         activeOpacity={0.85}
-                        onPress={() => navigation?.navigate('Exercicios')}
+                        onPress={handleTreatmentPress}
                     >
-                        <Text style={styles.primaryButtonText}>Ver exercícios  →</Text>
+                        <Text style={styles.treatmentButtonText}>Ver exercícios</Text>
+                        <Feather name="arrow-right" size={18} color="#FFFFFF" />
                     </TouchableOpacity>
                 </View>
+
+                {loadingSession && (
+                    <View style={styles.loadingSession}>
+                        <ActivityIndicator size="small" color="#0867CF" />
+                    </View>
+                )}
             </ScrollView>
 
             <MenuUsuario
@@ -124,166 +173,224 @@ export default function Dashboard({ navigation, userPerformance }) {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#F8FAFC',
+        backgroundColor: '#F6F9FD',
     },
     scrollContent: {
-        paddingHorizontal: 20,
-        paddingTop: 12,
-        paddingBottom: 20,
+        paddingHorizontal: 17,
+        paddingTop: 10,
+        paddingBottom: 24,
     },
     header: {
+        height: 50,
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginBottom: 20,
     },
     avatarButton: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        backgroundColor: '#E2E8F0',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    avatarText: {
-        fontSize: 18,
-        fontWeight: '700',
-        color: '#1363DF',
-    },
-    logo: {
-        width: 100,
-        height: 35,
-    },
-    iconButton: {
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: '#E6F1FC',
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: '#E2E8F0',
     },
-    notificationDot: {
-        width: 10,
-        height: 10,
-        borderRadius: 5,
-        backgroundColor: '#1363DF',
+    logo: {
+        width: 92,
+        height: 39,
+    },
+    bellButton: {
+        width: 36,
+        height: 36,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     greetingSection: {
-        marginBottom: 20,
+        marginTop: 23,
+        marginBottom: 39,
     },
     greetingTitle: {
-        fontSize: 26,
-        fontWeight: '800',
-        color: '#0D172A',
-        marginBottom: 4,
+        color: '#131B26',
+        fontSize: 25,
+        fontWeight: '700',
+        letterSpacing: -0.35,
+        marginBottom: 10,
     },
     greetingSubtitle: {
+        color: '#4B5563',
         fontSize: 14,
-        color: '#64748B',
+        lineHeight: 20,
     },
-    card: {
+    progressCard: {
+        minHeight: 228,
         backgroundColor: '#FFFFFF',
-        borderRadius: 18,
-        padding: 20,
-        marginBottom: 16,
-        borderWidth: 1,
-        borderColor: '#F1F5F9',
+        borderRadius: 12,
+        paddingHorizontal: 20,
+        paddingTop: 20,
+        paddingBottom: 17,
+        shadowColor: '#A6B5C7',
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.12,
+        shadowRadius: 11,
+        elevation: 2,
     },
-    cardHeaderRow: {
+    progressHeader: {
         flexDirection: 'row',
+        alignItems: 'center',
         justifyContent: 'space-between',
-        alignItems: 'center',
     },
-    cardTitle: {
-        fontSize: 15,
+    progressLabel: {
+        color: '#202A35',
+        fontSize: 13,
         fontWeight: '700',
-        color: '#0D172A',
     },
-    progressCircleContainer: {
+    progressRing: {
+        width: 95,
+        height: 95,
+        alignSelf: 'center',
         alignItems: 'center',
         justifyContent: 'center',
-        marginVertical: 18,
+        marginTop: 23,
+        marginBottom: 18,
     },
-    progressCircleDashed: {
-        width: 110,
-        height: 110,
-        borderRadius: 55,
-        borderWidth: 4,
-        borderColor: '#1363DF',
-        borderStyle: 'dashed',
-        alignItems: 'center',
-        justifyContent: 'center',
+    progressSegment: {
+        position: 'absolute',
+        backgroundColor: '#0867CF',
+        borderRadius: 7,
+    },
+    segmentTop: {
+        width: 38,
+        height: 9,
+        top: 0,
+        transform: [{ rotate: '7deg' }],
+    },
+    segmentRight: {
+        width: 9,
+        height: 37,
+        right: 0,
+        transform: [{ rotate: '5deg' }],
+    },
+    segmentBottom: {
+        width: 38,
+        height: 9,
+        bottom: 0,
+        transform: [{ rotate: '7deg' }],
+    },
+    segmentLeft: {
+        width: 9,
+        height: 37,
+        left: 0,
+        transform: [{ rotate: '5deg' }],
     },
     progressValue: {
-        fontSize: 26,
-        fontWeight: '800',
-        color: '#0D172A',
+        color: '#1F2937',
+        fontSize: 22,
+        fontWeight: '700',
     },
     phaseText: {
+        color: '#374151',
+        fontSize: 11,
         textAlign: 'center',
-        fontSize: 13,
-        color: '#64748B',
-        fontWeight: '600',
     },
-    row: {
+    summaryRow: {
         flexDirection: 'row',
-        justifyContent: 'space-between',
+        gap: 10,
+        marginTop: 14,
     },
-    halfCard: {
-        flex: 0.48,
-        padding: 16,
+    summaryCard: {
+        minHeight: 92,
+        borderRadius: 12,
+        padding: 11,
+    },
+    exerciseCard: {
+        flex: 0.96,
+        backgroundColor: '#FFFFFF',
+        shadowColor: '#A6B5C7',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.1,
+        shadowRadius: 10,
+        elevation: 2,
+    },
+    appointmentCard: {
+        flex: 1.04,
+        backgroundColor: '#2476DB',
+    },
+    smallIconCircle: {
+        width: 27,
+        height: 27,
+        borderRadius: 14,
+        backgroundColor: '#E7F0FF',
+        alignItems: 'center',
         justifyContent: 'center',
-        minHeight: 110,
-    },
-    metricNumber: {
-        fontSize: 24,
-        fontWeight: '800',
-        color: '#0D172A',
-    },
-    metricLabel: {
-        fontSize: 12,
-        color: '#64748B',
-        marginTop: 4,
-    },
-    blueCard: {
-        backgroundColor: '#1363DF',
-        borderColor: '#1363DF',
-    },
-    blueCardTitle: {
-        fontSize: 15,
-        fontWeight: '700',
-        color: '#FFFFFF',
-    },
-    blueCardSubtitle: {
-        fontSize: 12,
-        color: 'rgba(255, 255, 255, 0.85)',
-        marginTop: 4,
-    },
-    actionTitle: {
-        fontSize: 20,
-        fontWeight: '800',
-        color: '#0D172A',
         marginBottom: 6,
     },
-    actionSubtitle: {
+    calendarCircle: {
+        backgroundColor: 'rgba(255, 255, 255, 0.19)',
+    },
+    exerciseValue: {
+        color: '#1F2937',
+        fontSize: 21,
+        fontWeight: '800',
+        lineHeight: 23,
+    },
+    exerciseCaption: {
+        color: '#374151',
+        fontSize: 10,
+        marginTop: 1,
+    },
+    appointmentTitle: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: '700',
+        marginTop: 1,
+    },
+    appointmentCaption: {
+        color: '#FFFFFF',
+        fontSize: 10,
+        marginTop: 2,
+    },
+    treatmentCard: {
+        backgroundColor: '#FFFFFF',
+        borderColor: '#DDE5EF',
+        borderWidth: 1,
+        borderRadius: 12,
+        padding: 20,
+        marginTop: 49,
+        shadowColor: '#A6B5C7',
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.1,
+        shadowRadius: 10,
+        elevation: 2,
+    },
+    treatmentTitle: {
+        color: '#18202B',
+        fontSize: 21,
+        fontWeight: '700',
+        marginBottom: 5,
+    },
+    treatmentSubtitle: {
+        color: '#4B5563',
         fontSize: 14,
-        color: '#64748B',
         lineHeight: 20,
         marginBottom: 20,
     },
-    primaryButton: {
-        width: '100%',
-        height: 48,
-        backgroundColor: '#0056C6',
-        borderRadius: 12,
-        justifyContent: 'center',
+    treatmentButton: {
+        height: 36,
+        borderRadius: 3,
+        backgroundColor: '#075FC5',
+        flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
+        gap: 7,
     },
-    primaryButtonText: {
+    treatmentButtonText: {
         color: '#FFFFFF',
-        fontSize: 15,
+        fontSize: 12,
         fontWeight: '700',
+    },
+    loadingSession: {
+        height: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginTop: 12,
     },
 });

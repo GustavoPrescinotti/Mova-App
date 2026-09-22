@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     StyleSheet,
     Text,
     View,
@@ -9,16 +11,51 @@ import {
     StatusBar,
     Platform,
 } from 'react-native';
+import { resetPassword } from '../services/authService';
 
-export default function NovaSenha({ navigation }) {
+export default function NovaSenha({ navigation, route }) {
     const [novaSenha, setNovaSenha] = useState('');
     const [confirmarSenha, setConfirmarSenha] = useState('');
     const [mostrarNova, setMostrarNova] = useState(false);
     const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
+    const [carregando, setCarregando] = useState(false);
+    const email = route?.params?.email || '';
+    const codigo = route?.params?.codigo || '';
 
     const tem8Caracteres = novaSenha.length >= 8;
     const temMaiuscula = /[A-Z]/.test(novaSenha);
+    const temMinuscula = /[a-z]/.test(novaSenha);
     const temNumero = /[0-9]/.test(novaSenha);
+    const temSimbolo = /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(novaSenha);
+    const senhasIguais = novaSenha.length > 0 && novaSenha === confirmarSenha;
+    const senhaValida = tem8Caracteres
+        && temMaiuscula
+        && temMinuscula
+        && temNumero
+        && temSimbolo
+        && senhasIguais;
+
+    const handleResetPassword = async () => {
+        if (!senhaValida) {
+            Alert.alert('Senha inválida', 'Confira todos os requisitos e a confirmação da senha.');
+            return;
+        }
+
+        try {
+            setCarregando(true);
+            await resetPassword(email, codigo, novaSenha, confirmarSenha);
+            Alert.alert('Senha alterada', 'Sua senha foi redefinida com sucesso.', [
+                {
+                    text: 'Entrar',
+                    onPress: () => navigation.reset({ index: 0, routes: [{ name: 'Login' }] }),
+                },
+            ]);
+        } catch (error) {
+            Alert.alert('Não foi possível alterar a senha', error.message);
+        } finally {
+            setCarregando(false);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container}>
@@ -31,7 +68,6 @@ export default function NovaSenha({ navigation }) {
                 {/* Nova Senha */}
                 <Text style={styles.label}>Nova senha</Text>
                 <View style={styles.inputContainer}>
-                    <Feather name="lock" size={18} color="#94A3B8" style={styles.inputIcon} />
                     <TextInput
                         style={styles.input}
                         placeholder="Digite sua nova senha"
@@ -41,18 +77,13 @@ export default function NovaSenha({ navigation }) {
                         onChangeText={setNovaSenha}
                     />
                     <TouchableOpacity onPress={() => setMostrarNova(!mostrarNova)}>
-                        <Feather
-                            name={mostrarNova ? 'eye' : 'eye-off'}
-                            size={18}
-                            color="#94A3B8"
-                        />
+                        <Text style={styles.toggleText}>{mostrarNova ? 'Ocultar' : 'Mostrar'}</Text>
                     </TouchableOpacity>
                 </View>
 
                 {/* Confirmar Nova Senha */}
                 <Text style={styles.label}>Confirmar nova senha</Text>
                 <View style={styles.inputContainer}>
-                    <Feather name="lock" size={18} color="#94A3B8" style={styles.inputIcon} />
                     <TextInput
                         style={styles.input}
                         placeholder="Confirme sua nova senha"
@@ -62,11 +93,7 @@ export default function NovaSenha({ navigation }) {
                         onChangeText={setConfirmarSenha}
                     />
                     <TouchableOpacity onPress={() => setMostrarConfirmar(!mostrarConfirmar)}>
-                        <Feather
-                            name={mostrarConfirmar ? 'eye' : 'eye-off'}
-                            size={18}
-                            color="#94A3B8"
-                        />
+                        <Text style={styles.toggleText}>{mostrarConfirmar ? 'Ocultar' : 'Mostrar'}</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -83,18 +110,38 @@ export default function NovaSenha({ navigation }) {
                     </View>
 
                     <View style={styles.requirementRow}>
+                        <View style={[styles.circle, temMinuscula && styles.circleActive]} />
+                        <Text style={styles.requirementText}>Uma letra minúscula</Text>
+                    </View>
+
+                    <View style={styles.requirementRow}>
                         <View style={[styles.circle, temNumero && styles.circleActive]} />
                         <Text style={styles.requirementText}>Um número</Text>
+                    </View>
+
+                    <View style={styles.requirementRow}>
+                        <View style={[styles.circle, temSimbolo && styles.circleActive]} />
+                        <Text style={styles.requirementText}>Um símbolo especial</Text>
+                    </View>
+
+                    <View style={styles.requirementRow}>
+                        <View style={[styles.circle, senhasIguais && styles.circleActive]} />
+                        <Text style={styles.requirementText}>As senhas são iguais</Text>
                     </View>
                 </View>
 
                 {/* Botão Salvar */}
                 <TouchableOpacity
-                    style={styles.primaryButton}
+                    style={[styles.primaryButton, carregando && styles.disabledButton]}
                     activeOpacity={0.8}
-                    onPress={() => navigation.navigate('Login')}
+                    disabled={carregando}
+                    onPress={handleResetPassword}
                 >
-                    <Text style={styles.primaryButtonText}>Salvar nova senha</Text>
+                    {carregando ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.primaryButtonText}>Salvar nova senha</Text>
+                    )}
                 </TouchableOpacity>
             </View>
         </SafeAreaView>
@@ -140,13 +187,16 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         marginBottom: 12,
     },
-    inputIcon: {
-        marginRight: 10,
-    },
     input: {
         flex: 1,
         fontSize: 14,
         color: '#0D172A',
+    },
+    toggleText: {
+        color: '#1363DF',
+        fontSize: 13,
+        fontWeight: '600',
+        marginLeft: 8,
     },
     requirementsContainer: {
         marginVertical: 16,
@@ -185,5 +235,8 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 15,
         fontWeight: '700',
+    },
+    disabledButton: {
+        opacity: 0.7,
     },
 });
