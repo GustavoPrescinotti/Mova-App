@@ -1,131 +1,133 @@
-import React from 'react';
+import { StatusBar } from 'expo-status-bar';
 import {
-    StyleSheet,
-    Text,
-    View,
-    Image,
-    TouchableOpacity,
-    SafeAreaView,
-    StatusBar,
-    Platform,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function HomeScreen({ navigation }) {
-    return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+export default function Home() {
+  const { height } = useWindowDimensions();
+  const compact = height < 700;
 
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" backgroundColor="#F8FAFC" />
+      <ScrollView
+        bounces={false}
+        contentContainerStyle={[styles.content, compact && styles.compactContent]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Image
+          accessibilityLabel="Mova"
+          resizeMode="contain"
+          source={require('../assets/Logo.png')}
+          style={[styles.logo, compact && styles.compactLogo]}
+        />
 
-            <View style={styles.headerContainer}>
-                <Image
-                    source={require('../assets/Logo.png')}
-                    style={styles.logoImage}
-                    resizeMode="contain"
-                />
-            </View>
+        <View style={[styles.illustrationBox, compact && styles.compactIllustrationBox]}>
+          <Image
+            accessibilityLabel="Pessoa realizando exercícios de reabilitação"
+            resizeMode="contain"
+            source={require('../assets/BannerHome.png')}
+            style={styles.illustration}
+          />
+        </View>
 
+        <View style={styles.copy}>
+          <Text style={styles.title}>Sua reabilitação,{`\n`}no seu ritmo.</Text>
+          <Text style={styles.subtitle}>
+            Acompanhe seus exercícios e sua{`\n`}evolução com segurança.
+          </Text>
+        </View>
 
-            <View style={styles.illustrationContainer}>
-                <Image
-                    source={require('../assets/BannerHome.png')}
-                    style={styles.illustration}
-                    resizeMode="contain"
-                />
-            </View>
-
-
-            <View style={styles.textContainer}>
-                <Text style={styles.title}>
-                    Sua reabilitação,{'\n'}no seu ritmo.
-                </Text>
-                <Text style={styles.subtitle}>
-                    Acompanhe seus exercícios e sua{'\n'}evolução com segurança.
-                </Text>
-            </View>
-
-
-            <View style={styles.buttonContainer}>
-                <TouchableOpacity
-                    style={styles.primaryButton}
-                    activeOpacity={0.8}
-                    onPress={() => navigation.navigate('Login')}
-                >
-                    <Text style={styles.primaryButtonText}>Login</Text>
-                </TouchableOpacity>
-            </View>
-        </SafeAreaView>
-    );
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {}}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonText}>Login</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: '#F8FAFC',
-        alignItems: 'center',
-        justify: 'space-between',
-        paddingHorizontal: 24,
-        paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight + 10 : 10,
-        paddingBottom: 24,
-    },
-    headerContainer: {
-        width: '100%',
-        alignItems: 'center',
-        marginTop: 10,
-    },
-    logoImage: {
-        width: 140,
-        height: 45,
-    },
-    illustrationContainer: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        width: '100%',
-        maxHeight: 320,
-        marginVertical: 10,
-    },
-    illustration: {
-        width: '100%',
-        height: '100%',
-    },
-    textContainer: {
-        width: '100%',
-        alignItems: 'center',
-        marginBottom: 24,
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: '800',
-        color: '#0D172A',
-        textAlign: 'center',
-        lineHeight: 32,
-        marginBottom: 12,
-    },
-    subtitle: {
-        fontSize: 14,
-        color: '#8E98A8',
-        textAlign: 'center',
-        lineHeight: 20,
-    },
-    buttonContainer: {
-        width: '100%',
-    },
-    primaryButton: {
-        width: '100%',
-        height: 52,
-        backgroundColor: '#1363DF',
-        borderRadius: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-        shadowColor: '#1363DF',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 6,
-        elevation: 3,
-    },
-    primaryButtonText: {
-        color: '#FFFFFF',
-        fontSize: 16,
-        fontWeight: '700',
-    },
+  safeArea: {
+    backgroundColor: '#F8FAFC',
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
+    paddingBottom: 26,
+    paddingHorizontal: 24,
+    paddingTop: 32,
+  },
+  compactContent: {
+    paddingBottom: 18,
+    paddingTop: 16,
+  },
+  logo: {
+    alignSelf: 'center',
+    height: 66,
+    width: 174,
+  },
+  compactLogo: {
+    height: 52,
+    width: 150,
+  },
+  illustrationBox: {
+    alignItems: 'center',
+    height: 290,
+    justifyContent: 'center',
+    marginVertical: 10,
+    width: '100%',
+  },
+  compactIllustrationBox: {
+    height: 235,
+  },
+  illustration: {
+    height: '100%',
+    width: '100%',
+  },
+  copy: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  title: {
+    color: '#0B1B3B',
+    fontSize: 25,
+    fontWeight: '800',
+    lineHeight: 31,
+    marginBottom: 14,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: '#7A8494',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  button: {
+    alignItems: 'center',
+    backgroundColor: '#146BE8',
+    borderRadius: 11,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 20,
+  },
+  buttonPressed: {
+    opacity: 0.82,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
 });
