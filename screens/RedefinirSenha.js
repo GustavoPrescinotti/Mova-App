@@ -1,0 +1,143 @@
+import React, { useState } from 'react';
+import {
+    StyleSheet,
+    Text,
+    View,
+    TextInput,
+    TouchableOpacity,
+    StatusBar,
+    Platform,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+export default function RedefinirSenha({ navigation }) {
+    const [email, setEmail] = useState('');
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+
+            {/* Botão Voltar Topo */}
+            <TouchableOpacity
+                style={styles.backButton}
+                onPress={() => navigation?.goBack()}
+            >
+                <Text style={styles.backText}>← Voltar</Text>
+            </TouchableOpacity>
+
+            <View style={styles.content}>
+                <Text style={styles.title}>Redefinir senha</Text>
+                <Text style={styles.subtitle}>
+                    Digite seu e-mail para receber o código de verificação.
+                </Text>
+
+                <Text style={styles.label}>E-mail</Text>
+                <View style={styles.inputContainer}>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="seu@email.com"
+                        placeholderTextColor="#94A3B8"
+                        value={email}
+                        onChangeText={setEmail}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                    />
+                </View>
+
+                <TouchableOpacity
+                    style={styles.primaryButton}
+                    activeOpacity={0.8}
+                    onPress={() => navigation?.navigate('VerificarEmail')}
+                >
+                    <Text style={styles.primaryButtonText}>Enviar código</Text>
+                </TouchableOpacity>
+            </View>
+
+            {/* Rodapé */}
+            <TouchableOpacity
+                style={styles.footerButton}
+                onPress={() => navigation?.navigate('Login')}
+            >
+                <Text style={styles.footerText}>Voltar para entrar</Text>
+            </TouchableOpacity>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: '#F8FAFC',
+        paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+        justifyContent: 'space-between',
+    },
+    backButton: {
+        paddingHorizontal: 24,
+        paddingTop: 16,
+    },
+    backText: {
+        fontSize: 16,
+        fontWeight: '700',
+        color: '#1363DF',
+    },
+    content: {
+        paddingHorizontal: 24,
+        marginTop: 20,
+    },
+    title: {
+        fontSize: 24,
+        fontWeight: '800',
+        color: '#0D172A',
+        marginBottom: 8,
+    },
+    subtitle: {
+        fontSize: 14,
+        color: '#64748B',
+        lineHeight: 20,
+        marginBottom: 28,
+    },
+    label: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#0D172A',
+        marginBottom: 6,
+    },
+    inputContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderWidth: 1,
+        borderColor: '#E2E8F0',
+        borderRadius: 12,
+        height: 50,
+        paddingHorizontal: 14,
+        marginBottom: 24,
+    },
+    input: {
+        flex: 1,
+        fontSize: 14,
+        color: '#0D172A',
+    },
+    primaryButton: {
+        width: '100%',
+        height: 50,
+        backgroundColor: '#1363DF',
+        borderRadius: 12,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    primaryButtonText: {
+        color: '#FFFFFF',
+        fontSize: 15,
+        fontWeight: '700',
+    },
+    footerButton: {
+        paddingBottom: 24,
+        alignItems: 'center',
+    },
+    footerText: {
+        fontSize: 13,
+        fontWeight: '700',
+        color: '#1363DF',
+    },
+});

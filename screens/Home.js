@@ -10,50 +10,50 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-export default function Home() {
+export default function Home({ navigation }) {
   const { height } = useWindowDimensions();
   const compact = height < 700;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar style="dark" backgroundColor="#F8FAFC" />
-      <ScrollView
-        bounces={false}
-        contentContainerStyle={[styles.content, compact && styles.compactContent]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Image
-          accessibilityLabel="Mova"
-          resizeMode="contain"
-          source={require('../assets/Logo.png')}
-          style={[styles.logo, compact && styles.compactLogo]}
-        />
-
-        <View style={[styles.illustrationBox, compact && styles.compactIllustrationBox]}>
-          <Image
-            accessibilityLabel="Pessoa realizando exercícios de reabilitação"
-            resizeMode="contain"
-            source={require('../assets/BannerHome.png')}
-            style={styles.illustration}
-          />
-        </View>
-
-        <View style={styles.copy}>
-          <Text style={styles.title}>Sua reabilitação,{`\n`}no seu ritmo.</Text>
-          <Text style={styles.subtitle}>
-            Acompanhe seus exercícios e sua{`\n`}evolução com segurança.
-          </Text>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => {}}
-          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar style="dark" backgroundColor="#F8FAFC" />
+        <ScrollView
+            bounces={false}
+            contentContainerStyle={[styles.content, compact && styles.compactContent]}
+            showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.buttonText}>Login</Text>
-        </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+          <Image
+              accessibilityLabel="Mova"
+              resizeMode="contain"
+              source={require('../assets/Logo.png')}
+              style={[styles.logo, compact && styles.compactLogo]}
+          />
+
+          <View style={[styles.illustrationBox, compact && styles.compactIllustrationBox]}>
+            <Image
+                accessibilityLabel="Pessoa realizando exercícios de reabilitação"
+                resizeMode="contain"
+                source={require('../assets/BannerHome.png')}
+                style={styles.illustration}
+            />
+          </View>
+
+          <View style={styles.copy}>
+            <Text style={styles.title}>Sua reabilitação,{`\n`}no seu ritmo.</Text>
+            <Text style={styles.subtitle}>
+              Acompanhe seus exercícios e sua{`\n`}evolução com segurança.
+            </Text>
+          </View>
+
+          <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation?.navigate('Login')}
+              style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+          >
+            <Text style={styles.buttonText}>Login</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
   );
 }
 
