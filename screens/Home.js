@@ -15,28 +15,25 @@ export default function HomeScreen({ navigation }) {
         <SafeAreaView style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
-            {/* Header / Logo Mova */}
+
             <View style={styles.headerContainer}>
-                <View style={styles.logoWrapper}>
-                    <View style={styles.logoIcon}>
-                        <Text style={styles.logoM}>M</Text>
-                    </View>
-                    <Text style={styles.logoText}>Mova</Text>
-                </View>
+                <Image
+                    source={require('../assets/Logo.png')}
+                    style={styles.logoImage}
+                    resizeMode="contain"
+                />
             </View>
 
-            {/* Ilustração Central */}
+
             <View style={styles.illustrationContainer}>
                 <Image
-                    source={{
-                        uri: 'https://img.freepik.com/free-vector/treadmill-concept-illustration_114360-1412.jpg',
-                    }}
+                    source={require('../assets/BannerHome.png')}
                     style={styles.illustration}
                     resizeMode="contain"
                 />
             </View>
 
-            {/* Seção do Texto */}
+
             <View style={styles.textContainer}>
                 <Text style={styles.title}>
                     Sua reabilitação,{'\n'}no seu ritmo.
@@ -46,9 +43,8 @@ export default function HomeScreen({ navigation }) {
                 </Text>
             </View>
 
-            {/* Botão de Ação */}
+
             <View style={styles.buttonContainer}>
-                {/* Botão de Login */}
                 <TouchableOpacity
                     style={styles.primaryButton}
                     activeOpacity={0.8}
@@ -76,29 +72,9 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginTop: 10,
     },
-    logoWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-    },
-    logoIcon: {
-        width: 32,
-        height: 32,
-        borderRadius: 8,
-        backgroundColor: '#00D1B2',
-        justifyContent: 'center',
-        alignItems: 'center',
-        marginRight: 6,
-    },
-    logoM: {
-        color: '#FFFFFF',
-        fontWeight: 'bold',
-        fontSize: 20,
-    },
-    logoText: {
-        fontSize: 28,
-        fontWeight: '800',
-        color: '#0D172A',
-        letterSpacing: -0.5,
+    logoImage: {
+        width: 140,
+        height: 45,
     },
     illustrationContainer: {
         flex: 1,
