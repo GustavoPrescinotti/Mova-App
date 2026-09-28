@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
-import { getSession } from '../services/sessionStorage';
+import { getSession } from '../services/usuario/usuarioStorage';
 
 const DEFAULT_PERFORMANCE = {
     progressoGeral: 65,

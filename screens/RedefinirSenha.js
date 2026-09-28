@@ -11,7 +11,7 @@ import {
     Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { requestPasswordReset } from '../services/authService';
+import { requestPasswordReset } from '../services/usuario/redefinirSenha';
 
 export default function RedefinirSenha({ navigation }) {
     const [email, setEmail] = useState('');

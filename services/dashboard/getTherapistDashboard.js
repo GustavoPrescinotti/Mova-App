@@ -1,5 +1,5 @@
-import { apiRequest, ApiError } from './api';
-import { getSession } from './sessionStorage';
+import { apiRequest, ApiError } from '../api';
+import { getSession } from '../usuario/usuarioStorage';
 
 export async function getTherapistDashboard() {
     const session = await getSession();

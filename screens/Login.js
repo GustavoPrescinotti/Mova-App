@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import MaskInput, { Masks } from 'react-native-mask-input';
 import {
     Alert,
@@ -13,12 +13,54 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import CustomButton from '../components/CustomButton/CustomButton';
 import CustomInput from '../components/CustomInput/CustomInput';
-import { login } from '../services/authService';
+import { getBiometria } from '../services/usuario/getBiometria';
+import { login } from '../services/usuario/login';
+import { getSession } from '../services/usuario/usuarioStorage';
+
+function getDashboardRoute(profileType) {
+    return Number(profileType) === 1 ? 'DashboardFisioterapeuta' : 'Dashboard';
+}
 
 export default function Login({ navigation }) {
     const [cpf, setCpf] = useState('');
     const [password, setPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    useEffect(() => {
+        let isScreenActive = true;
+
+        async function authenticateSavedSession() {
+            try {
+                const session = await getSession();
+
+                if (!session) {
+                    return;
+                }
+
+                const isBiometricAuthenticationSuccessful = await getBiometria();
+
+                if (!isScreenActive || !isBiometricAuthenticationSuccessful) {
+                    return;
+                }
+
+                navigation?.reset({
+                    index: 0,
+                    routes: [{
+                        name: getDashboardRoute(session.user?.profileType),
+                        params: { nome: session.user?.name },
+                    }],
+                });
+            } catch {
+                // Se a biometria não estiver disponível, o login por CPF e senha continua.
+            }
+        }
+
+        authenticateSavedSession();
+
+        return () => {
+            isScreenActive = false;
+        };
+    }, [navigation]);
 
     const handleLogin = async () => {
         if (!cpf.trim() || !password) {
@@ -29,9 +71,7 @@ export default function Login({ navigation }) {
         try {
             setIsSubmitting(true);
             const response = await login(cpf, password);
-            const dashboardRoute = Number(response.tipo_perfil) === 1
-                ? 'DashboardFisioterapeuta'
-                : 'Dashboard';
+            const dashboardRoute = getDashboardRoute(response.tipo_perfil);
 
             navigation?.reset({
                 index: 0,

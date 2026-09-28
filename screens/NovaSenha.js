@@ -11,7 +11,7 @@ import {
     StatusBar,
     Platform,
 } from 'react-native';
-import { resetPassword } from '../services/authService';
+import { resetPassword } from '../services/usuario/redefinirSenha';
 
 export default function NovaSenha({ navigation, route }) {
     const [novaSenha, setNovaSenha] = useState('');

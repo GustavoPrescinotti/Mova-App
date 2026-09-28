@@ -14,7 +14,7 @@ import {
 import {
     requestPasswordReset,
     verifyPasswordResetCode,
-} from '../services/authService';
+} from '../services/usuario/redefinirSenha';
 
 export default function VerificarEmail({ navigation, route }) {
     const [code, setCode] = useState(['', '', '', '', '', '']);

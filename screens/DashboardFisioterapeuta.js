@@ -1,3 +1,4 @@
+
 import { Feather } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -13,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
-import { getTherapistDashboard } from '../services/dashboardService';
+import { getTherapistDashboard } from '../services/dashboard/getTherapistDashboard';
 
 const DEFAULT_DASHBOARD = {
     fisioterapeuta: { nome: 'Smith' },

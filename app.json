@@ -5,6 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permita que o Mova use o Face ID para confirmar sua identidade."
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true
     }
