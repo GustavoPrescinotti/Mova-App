@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import MaskInput, { Masks } from 'react-native-mask-input';
 import {
     Alert,
+    KeyboardAvoidingView,
     Platform,
+    ScrollView,
     StatusBar,
     StyleSheet,
     Text,
     TouchableOpacity,
-    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
@@ -63,8 +64,15 @@ export default function Login({ navigation }) {
     }, [navigation]);
 
     const handleLogin = async () => {
-        if (!cpf.trim() || !password) {
+        const cpfDigits = cpf.replace(/\D/g, '');
+
+        if (!cpfDigits || !password) {
             Alert.alert('Atenção', 'Preencha o CPF e a senha.');
+            return;
+        }
+
+        if (cpfDigits.length !== 11) {
+            Alert.alert('CPF inválido', 'Digite os 11 números do CPF.');
             return;
         }
 
@@ -85,51 +93,59 @@ export default function Login({ navigation }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
+        <KeyboardAvoidingView
+            behavior={Platform.select({ ios: 'padding', android: 'height' })}
+            style={styles.container}
+        >
+            <SafeAreaView style={styles.safeArea}>
+                <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
-            <View style={styles.content}>
-                <AppLogo style={styles.logo} />
-
-                <Text style={styles.title}>Bem-vindo de volta</Text>
-                <Text style={styles.subtitle}>Entre para continuar seu tratamento</Text>
-
-                <CustomInput
-                    autoCapitalize="none"
-                    InputComponent={MaskInput}
-                    keyboardType="number-pad"
-                    label="CPF"
-                    mask={Masks.BRL_CPF}
-                    maxLength={14}
-                    onChangeText={(maskedCpf) => setCpf(maskedCpf)}
-                    placeholder="Digite seu CPF"
-                    value={cpf}
-                />
-
-                <CustomInput
-                    autoCapitalize="none"
-                    isPassword
-                    label="Senha"
-                    onChangeText={setPassword}
-                    placeholder="Digite sua senha"
-                    value={password}
-                />
-
-                {/* Esqueci minha senha */}
-                <TouchableOpacity
-                    style={styles.forgotContainer}
-                    onPress={() => navigation?.navigate('RedefinirSenha')}
+                <ScrollView
+                    contentContainerStyle={styles.scrollContent}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
                 >
-                    <Text style={styles.forgotText}>Esqueci minha senha</Text>
-                </TouchableOpacity>
+                    <AppLogo style={styles.logo} />
 
-                <CustomButton
-                    loading={isSubmitting}
-                    onPress={handleLogin}
-                    title="Logar"
-                />
-            </View>
-        </SafeAreaView>
+                    <Text style={styles.title}>Bem-vindo de volta</Text>
+                    <Text style={styles.subtitle}>Entre para continuar seu tratamento</Text>
+
+                    <CustomInput
+                        autoCapitalize="none"
+                        InputComponent={MaskInput}
+                        keyboardType="number-pad"
+                        label="CPF"
+                        mask={Masks.BRL_CPF}
+                        maxLength={14}
+                        onChangeText={(maskedCpf) => setCpf(maskedCpf)}
+                        placeholder="Digite seu CPF"
+                        value={cpf}
+                    />
+
+                    <CustomInput
+                        autoCapitalize="none"
+                        isPassword
+                        label="Senha"
+                        onChangeText={setPassword}
+                        placeholder="Digite sua senha"
+                        value={password}
+                    />
+
+                    <TouchableOpacity
+                        style={styles.forgotContainer}
+                        onPress={() => navigation?.navigate('RedefinirSenha')}
+                    >
+                        <Text style={styles.forgotText}>Esqueci minha senha</Text>
+                    </TouchableOpacity>
+
+                    <CustomButton
+                        loading={isSubmitting}
+                        onPress={handleLogin}
+                        title="Logar"
+                    />
+                </ScrollView>
+            </SafeAreaView>
+        </KeyboardAvoidingView>
     );
 }
 
@@ -137,10 +153,13 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#F8FAFC',
+    },
+    safeArea: {
+        flex: 1,
         paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     },
-    content: {
-        flex: 1,
+    scrollContent: {
+        flexGrow: 1,
         paddingHorizontal: 24,
         justifyContent: 'center',
     },
