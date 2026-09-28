@@ -5,7 +5,7 @@ export async function login(cpf, password) {
     const response = await apiRequest('/login', {
         method: 'POST',
         body: JSON.stringify({
-            cpf: cpf.trim(),
+            cpf: cpf.replace(/\D/g, ''),
             senha: password,
         }),
     });

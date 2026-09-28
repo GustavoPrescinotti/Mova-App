@@ -2,7 +2,6 @@ import { Feather } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    Image,
     RefreshControl,
     ScrollView,
     StatusBar,
@@ -12,6 +11,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppLogo from '../components/AppLogo/AppLogo';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import { getTherapistDashboard } from '../services/dashboardService';
 
@@ -153,24 +153,31 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
     }, []);
 
     useEffect(() => {
-        let isMounted = true;
+        let isScreenActive = true;
 
-        getTherapistDashboard()
-            .then((response) => {
-                if (!isMounted) return;
-                setDashboard(mergeDashboardData(response));
-                setErrorMessage('');
-            })
-            .catch((error) => {
-                if (!isMounted) return;
-                setErrorMessage(error.message || 'Não foi possível atualizar os dados.');
-            })
-            .finally(() => {
-                if (isMounted) setLoading(false);
-            });
+        async function loadInitialDashboard() {
+            try {
+                const response = await getTherapistDashboard();
+
+                if (isScreenActive) {
+                    setDashboard(mergeDashboardData(response));
+                    setErrorMessage('');
+                }
+            } catch (error) {
+                if (isScreenActive) {
+                    setErrorMessage(error.message || 'Não foi possível atualizar os dados.');
+                }
+            } finally {
+                if (isScreenActive) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadInitialDashboard();
 
         return () => {
-            isMounted = false;
+            isScreenActive = false;
         };
     }, []);
 
@@ -200,11 +207,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                         <Feather name="user" size={16} color="#075FC5" />
                     </TouchableOpacity>
 
-                    <Image
-                        source={require('../assets/Logo.png')}
-                        resizeMode="contain"
-                        style={styles.logo}
-                    />
+                    <AppLogo style={styles.logo} />
 
                     <TouchableOpacity accessibilityLabel="Notificações" style={styles.notificationButton}>
                         <Feather name="bell" size={17} color="#075FC5" />

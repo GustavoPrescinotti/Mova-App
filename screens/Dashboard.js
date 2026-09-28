@@ -3,7 +3,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
-    Image,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -12,6 +11,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppLogo from '../components/AppLogo/AppLogo';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import { getSession } from '../services/sessionStorage';
 
@@ -81,11 +81,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                         <Feather name="user" size={19} color="#0867CF" />
                     </TouchableOpacity>
 
-                    <Image
-                        source={require('../assets/Logo.png')}
-                        style={styles.logo}
-                        resizeMode="contain"
-                    />
+                    <AppLogo style={styles.logo} />
 
                     <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
                         <Feather name="bell" size={19} color="#075FC5" />

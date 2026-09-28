@@ -1,39 +1,35 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
-import Home from "./screens/Home";
-import Login from "./screens/Login";
-import RedefinirSenha from "./screens/RedefinirSenha";
-import VerificarEmail from "./screens/VerificarEmail";
-import NovaSenha from "./screens/NovaSenha";
 import Dashboard from "./screens/Dashboard";
 import DashboardFisioterapeuta from "./screens/DashboardFisioterapeuta";
+import Home from "./screens/Home";
+import Login from "./screens/Login";
+import NovaSenha from "./screens/NovaSenha";
+import RedefinirSenha from "./screens/RedefinirSenha";
+import VerificarEmail from "./screens/VerificarEmail";
 
 const Stack = createNativeStackNavigator();
+const screens = [
+    { name: "Home", component: Home },
+    { name: "Login", component: Login },
+    { name: "RedefinirSenha", component: RedefinirSenha },
+    { name: "VerificarEmail", component: VerificarEmail },
+    { name: "NovaSenha", component: NovaSenha },
+    { name: "Dashboard", component: Dashboard },
+    { name: "DashboardFisioterapeuta", component: DashboardFisioterapeuta },
+];
 
 export default function App() {
     return (
         <NavigationContainer>
             <Stack.Navigator
                 initialRouteName="Home"
-                screenOptions={{
-                    headerBackTitleVisible: false,
-                    headerTintColor: "#1E50A2",
-                    headerStyle: { backgroundColor: "#FFFFFF" },
-                    headerTitleStyle: { fontWeight: "bold" },
-                }}
+                screenOptions={{ headerShown: false }}
             >
-                <Stack.Screen name="Home" component={Home} options={{ headerShown: false }} />
-                <Stack.Screen name="Login" component={Login} options={{ headerShown: false }} />
-                <Stack.Screen name="RedefinirSenha" component={RedefinirSenha} options={{ headerShown: false }} />
-                <Stack.Screen name="VerificarEmail" component={VerificarEmail} options={{ headerShown: false }} />
-                <Stack.Screen name="NovaSenha" component={NovaSenha} options={{ headerShown: false }} />
-                <Stack.Screen name="Dashboard" component={Dashboard} options={{ headerShown: false }} />
-                <Stack.Screen
-                    name="DashboardFisioterapeuta"
-                    component={DashboardFisioterapeuta}
-                    options={{ headerShown: false }}
-                />
+                {screens.map((screen) => (
+                    <Stack.Screen key={screen.name} {...screen} />
+                ))}
             </Stack.Navigator>
         </NavigationContainer>
     );

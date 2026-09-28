@@ -9,31 +9,38 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppLogo from '../components/AppLogo/AppLogo';
+
+const COMPACT_SCREEN_HEIGHT = 700;
+const onboardingIllustration = require('../assets/BannerHome.png');
 
 export default function Home({ navigation }) {
   const { height } = useWindowDimensions();
-  const compact = height < 700;
+  const isCompactScreen = height < COMPACT_SCREEN_HEIGHT;
 
   return (
       <SafeAreaView style={styles.safeArea}>
         <StatusBar style="dark" />
         <ScrollView
             bounces={false}
-            contentContainerStyle={[styles.content, compact && styles.compactContent]}
+            contentContainerStyle={[
+              styles.content,
+              isCompactScreen && styles.compactContent,
+            ]}
             showsVerticalScrollIndicator={false}
         >
-          <Image
-              accessibilityLabel="Mova"
-              resizeMode="contain"
-              source={require('../assets/Logo.png')}
-              style={[styles.logo, compact && styles.compactLogo]}
-          />
+          <AppLogo style={[styles.logo, isCompactScreen && styles.compactLogo]} />
 
-          <View style={[styles.illustrationBox, compact && styles.compactIllustrationBox]}>
+          <View
+              style={[
+                styles.illustrationBox,
+                isCompactScreen && styles.compactIllustrationBox,
+              ]}
+          >
             <Image
                 accessibilityLabel="Pessoa realizando exercícios de reabilitação"
                 resizeMode="contain"
-                source={require('../assets/BannerHome.png')}
+                source={onboardingIllustration}
                 style={styles.illustration}
             />
           </View>

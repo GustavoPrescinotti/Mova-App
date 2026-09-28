@@ -1,34 +1,34 @@
 import React, { useState } from 'react';
+import MaskInput, { Masks } from 'react-native-mask-input';
 import {
-    ActivityIndicator,
     Alert,
+    Platform,
+    StatusBar,
     StyleSheet,
     Text,
-    View,
-    TextInput,
     TouchableOpacity,
-    StatusBar,
-    Platform,
-    Image,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppLogo from '../components/AppLogo/AppLogo';
+import CustomButton from '../components/CustomButton/CustomButton';
+import CustomInput from '../components/CustomInput/CustomInput';
 import { login } from '../services/authService';
 
 export default function Login({ navigation }) {
     const [cpf, setCpf] = useState('');
-    const [senha, setSenha] = useState('');
-    const [mostrarSenha, setMostrarSenha] = useState(false);
-    const [carregando, setCarregando] = useState(false);
+    const [password, setPassword] = useState('');
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const handleLogin = async () => {
-        if (!cpf.trim() || !senha) {
+        if (!cpf.trim() || !password) {
             Alert.alert('Atenção', 'Preencha o CPF e a senha.');
             return;
         }
 
         try {
-            setCarregando(true);
-            const response = await login(cpf, senha);
+            setIsSubmitting(true);
+            const response = await login(cpf, password);
             const dashboardRoute = Number(response.tipo_perfil) === 1
                 ? 'DashboardFisioterapeuta'
                 : 'Dashboard';
@@ -40,7 +40,7 @@ export default function Login({ navigation }) {
         } catch (error) {
             Alert.alert('Não foi possível entrar', error.message);
         } finally {
-            setCarregando(false);
+            setIsSubmitting(false);
         }
     };
 
@@ -49,48 +49,31 @@ export default function Login({ navigation }) {
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
             <View style={styles.content}>
-                {/* Logo */}
-                <Image
-                    source={require('../assets/Logo.png')}
-                    style={styles.logo}
-                    resizeMode="contain"
-                />
+                <AppLogo style={styles.logo} />
 
-                {/* Título */}
                 <Text style={styles.title}>Bem-vindo de volta</Text>
                 <Text style={styles.subtitle}>Entre para continuar seu tratamento</Text>
 
-                {/* CPF */}
-                <Text style={styles.label}>CPF</Text>
-                <View style={styles.inputContainer}>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Digite seu CPF"
-                        placeholderTextColor="#94A3B8"
-                        value={cpf}
-                        onChangeText={setCpf}
-                        keyboardType="number-pad"
-                        autoCapitalize="none"
-                    />
-                </View>
+                <CustomInput
+                    autoCapitalize="none"
+                    InputComponent={MaskInput}
+                    keyboardType="number-pad"
+                    label="CPF"
+                    mask={Masks.BRL_CPF}
+                    maxLength={14}
+                    onChangeText={(maskedCpf) => setCpf(maskedCpf)}
+                    placeholder="Digite seu CPF"
+                    value={cpf}
+                />
 
-                {/* Senha */}
-                <Text style={styles.label}>Senha</Text>
-                <View style={styles.inputContainer}>
-                    <TextInput
-                        style={styles.input}
-                        placeholder="Digite sua senha"
-                        placeholderTextColor="#94A3B8"
-                        secureTextEntry={!mostrarSenha}
-                        value={senha}
-                        onChangeText={setSenha}
-                    />
-                    <TouchableOpacity onPress={() => setMostrarSenha(!mostrarSenha)}>
-                        <Text style={styles.toggleText}>
-                            {mostrarSenha ? 'Ocultar' : 'Mostrar'}
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                <CustomInput
+                    autoCapitalize="none"
+                    isPassword
+                    label="Senha"
+                    onChangeText={setPassword}
+                    placeholder="Digite sua senha"
+                    value={password}
+                />
 
                 {/* Esqueci minha senha */}
                 <TouchableOpacity
@@ -100,19 +83,11 @@ export default function Login({ navigation }) {
                     <Text style={styles.forgotText}>Esqueci minha senha</Text>
                 </TouchableOpacity>
 
-                {/* Botão Logar */}
-                <TouchableOpacity
-                    style={[styles.primaryButton, carregando && styles.disabledButton]}
-                    activeOpacity={0.8}
-                    disabled={carregando}
+                <CustomButton
+                    loading={isSubmitting}
                     onPress={handleLogin}
-                >
-                    {carregando ? (
-                        <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                        <Text style={styles.primaryButtonText}>Logar</Text>
-                    )}
-                </TouchableOpacity>
+                    title="Logar"
+                />
             </View>
         </SafeAreaView>
     );
@@ -148,34 +123,6 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: 32,
     },
-    label: {
-        fontSize: 13,
-        fontWeight: '700',
-        color: '#0D172A',
-        marginBottom: 6,
-        marginTop: 12,
-    },
-    inputContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderWidth: 1,
-        borderColor: '#E2E8F0',
-        borderRadius: 12,
-        height: 50,
-        paddingHorizontal: 14,
-    },
-    input: {
-        flex: 1,
-        fontSize: 14,
-        color: '#0D172A',
-    },
-    toggleText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: '#1363DF',
-        marginLeft: 8,
-    },
     forgotContainer: {
         alignSelf: 'flex-start',
         marginTop: 12,
@@ -185,21 +132,5 @@ const styles = StyleSheet.create({
         fontSize: 13,
         fontWeight: '700',
         color: '#1363DF',
-    },
-    primaryButton: {
-        width: '100%',
-        height: 50,
-        backgroundColor: '#1363DF',
-        borderRadius: 12,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    primaryButtonText: {
-        color: '#FFFFFF',
-        fontSize: 15,
-        fontWeight: '700',
-    },
-    disabledButton: {
-        opacity: 0.7,
     },
 });
