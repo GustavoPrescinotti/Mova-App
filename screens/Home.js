@@ -1,3 +1,4 @@
+// Tela inicial exibida antes do login.
 import { StatusBar } from 'expo-status-bar';
 import {
   Image,
@@ -11,11 +12,16 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 
+// Define a altura a partir da qual a tela usa espaçamentos menores.
 const COMPACT_SCREEN_HEIGHT = 700;
+// Carrega a ilustração usada no centro da tela inicial.
 const onboardingIllustration = require('../assets/BannerHome.png');
 
+// Recebe a navegação para levar a pessoa à tela de login.
 export default function Home({ navigation }) {
+  // Lê a altura atual da tela para adaptar o layout em aparelhos menores.
   const { height } = useWindowDimensions();
+  // Informa se a versão compacta dos espaçamentos deve ser utilizada.
   const isCompactScreen = height < COMPACT_SCREEN_HEIGHT;
 
   return (
@@ -29,8 +35,10 @@ export default function Home({ navigation }) {
             ]}
             showsVerticalScrollIndicator={false}
         >
+          {/* Exibe a identidade visual do aplicativo. */}
           <AppLogo style={[styles.logo, isCompactScreen && styles.compactLogo]} />
 
+          {/* Mantém a ilustração centralizada e adapta sua altura em telas pequenas. */}
           <View
               style={[
                 styles.illustrationBox,
@@ -45,6 +53,7 @@ export default function Home({ navigation }) {
             />
           </View>
 
+          {/* Apresenta a mensagem principal da tela. */}
           <View style={styles.copy}>
             <Text style={styles.title}>Sua reabilitação,{`\n`}no seu ritmo.</Text>
             <Text style={styles.subtitle}>
@@ -52,6 +61,7 @@ export default function Home({ navigation }) {
             </Text>
           </View>
 
+          {/* Leva a pessoa para o formulário de login. */}
           <Pressable
               accessibilityRole="button"
               onPress={() => navigation?.navigate('Login')}
@@ -65,10 +75,12 @@ export default function Home({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  // Fundo e tamanho base da área segura da tela.
   safeArea: {
     backgroundColor: '#F8FAFC',
     flex: 1,
   },
+  // Espaçamentos principais distribuídos verticalmente.
   content: {
     flexGrow: 1,
     justifyContent: 'space-between',
@@ -76,10 +88,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 32,
   },
+  // Reduz os espaçamentos quando a altura da tela é pequena.
   compactContent: {
     paddingBottom: 18,
     paddingTop: 16,
   },
+  // Tamanho padrão e compacto do logo.
   logo: {
     alignSelf: 'center',
     height: 66,
@@ -89,6 +103,7 @@ const styles = StyleSheet.create({
     height: 52,
     width: 150,
   },
+  // Área que reserva espaço para a ilustração.
   illustrationBox: {
     alignItems: 'center',
     height: 290,
@@ -103,6 +118,7 @@ const styles = StyleSheet.create({
     height: '100%',
     width: '100%',
   },
+  // Agrupa e centraliza os textos da chamada.
   copy: {
     alignItems: 'center',
     marginBottom: 16,
@@ -121,6 +137,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     textAlign: 'center',
   },
+  // Estilo da ação principal de entrar no aplicativo.
   button: {
     alignItems: 'center',
     backgroundColor: '#146BE8',

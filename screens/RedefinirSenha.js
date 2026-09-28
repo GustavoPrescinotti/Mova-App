@@ -1,3 +1,4 @@
+// Tela que inicia o fluxo de recuperação de senha por e-mail.
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
@@ -13,25 +14,36 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { requestPasswordReset } from '../services/usuario/redefinirSenha';
 
+// Recebe a navegação para avançar ou voltar entre as telas do fluxo.
 export default function RedefinirSenha({ navigation }) {
+    // Guarda o e-mail informado pela pessoa.
     const [email, setEmail] = useState('');
+    // Controla o estado do botão enquanto o código é solicitado à API.
     const [carregando, setCarregando] = useState(false);
 
+    // Valida o e-mail e pede ao backend o envio de um código de confirmação.
     const handleSendCode = async () => {
+        // Remove espaços e padroniza o e-mail antes do envio.
         const normalizedEmail = email.trim().toLowerCase();
 
+        // Não permite avançar sem um e-mail preenchido.
         if (!normalizedEmail) {
             Alert.alert('Atenção', 'Digite seu e-mail.');
             return;
         }
 
         try {
+            // Exibe carregamento enquanto a requisição está em andamento.
             setCarregando(true);
+            // Solicita o código de redefinição de senha.
             await requestPasswordReset(normalizedEmail);
+            // Abre a tela seguinte e leva o e-mail para ela.
             navigation?.navigate('VerificarEmail', { email: normalizedEmail });
         } catch (error) {
+            // Mostra ao usuário qualquer erro retornado pela API.
             Alert.alert('Não foi possível enviar o código', error.message);
         } finally {
+            // Encerra o carregamento mesmo se a requisição falhar.
             setCarregando(false);
         }
     };
@@ -41,6 +53,7 @@ export default function RedefinirSenha({ navigation }) {
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
             {/* Botão Voltar Topo */}
+            {/* Retorna para a tela anterior. */}
             <TouchableOpacity
                 style={styles.backButton}
                 onPress={() => navigation?.goBack()}
@@ -54,6 +67,7 @@ export default function RedefinirSenha({ navigation }) {
                     Digite seu e-mail para receber o código de verificação.
                 </Text>
 
+                {/* Campo para informar o e-mail que receberá o código. */}
                 <Text style={styles.label}>E-mail</Text>
                 <View style={styles.inputContainer}>
                     <TextInput
@@ -67,6 +81,7 @@ export default function RedefinirSenha({ navigation }) {
                     />
                 </View>
 
+                {/* Envia a solicitação e mostra um indicador enquanto aguarda. */}
                 <TouchableOpacity
                     style={[styles.primaryButton, carregando && styles.disabledButton]}
                     activeOpacity={0.8}
@@ -82,6 +97,7 @@ export default function RedefinirSenha({ navigation }) {
             </View>
 
             {/* Rodapé */}
+            {/* Oferece um caminho direto de volta ao login. */}
             <TouchableOpacity
                 style={styles.footerButton}
                 onPress={() => navigation?.navigate('Login')}
@@ -93,6 +109,7 @@ export default function RedefinirSenha({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+    // Define o fundo e distribui conteúdo, topo e rodapé pela tela.
     container: {
         flex: 1,
         backgroundColor: '#F8FAFC',
@@ -130,6 +147,7 @@ const styles = StyleSheet.create({
         color: '#0D172A',
         marginBottom: 6,
     },
+    // Estilos compartilhados para o campo de e-mail.
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -146,6 +164,7 @@ const styles = StyleSheet.create({
         fontSize: 14,
         color: '#0D172A',
     },
+    // Estilo do botão principal de envio.
     primaryButton: {
         width: '100%',
         height: 50,

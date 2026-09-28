@@ -1,3 +1,4 @@
+// Tela que recebe e valida o código de seis dígitos enviado por e-mail.
 import React, { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
@@ -16,14 +17,20 @@ import {
     verifyPasswordResetCode,
 } from '../services/usuario/redefinirSenha';
 
+// Recebe o e-mail da tela anterior e controla a navegação do fluxo.
 export default function VerificarEmail({ navigation, route }) {
+    // Armazena cada um dos seis dígitos em uma posição separada.
     const [code, setCode] = useState(['', '', '', '', '', '']);
+    // Controla o carregamento da validação e do reenvio.
     const [carregando, setCarregando] = useState(false);
     const [reenviando, setReenviando] = useState(false);
     const [secondsUntilResend, setSecondsUntilResend] = useState(45);
+    // Guarda referências para mover automaticamente o foco entre os campos.
     const inputsRef = useRef([]);
+    // Recupera o e-mail recebido da tela de redefinição.
     const email = route?.params?.email || '';
 
+    // Atualiza a contagem regressiva para o botão de reenviar código.
     useEffect(() => {
         if (secondsUntilResend <= 0) {
             return undefined;
@@ -34,9 +41,11 @@ export default function VerificarEmail({ navigation, route }) {
             1000,
         );
 
+        // Limpa o temporizador ao atualizar a tela ou sair dela.
         return () => clearTimeout(timer);
     }, [secondsUntilResend]);
 
+    // Aceita somente um número por campo e pula para o próximo campo.
     const handleChangeText = (text, index) => {
         const digit = text.replace(/\D/g, '').slice(-1);
         const newCode = [...code];
@@ -48,6 +57,7 @@ export default function VerificarEmail({ navigation, route }) {
         }
     };
 
+    // Junta os seis dígitos e envia o código para validação.
     const handleVerifyCode = async () => {
         const completeCode = code.join('');
 
@@ -67,6 +77,7 @@ export default function VerificarEmail({ navigation, route }) {
         }
     };
 
+    // Pede um novo código quando a contagem regressiva termina.
     const handleResendCode = async () => {
         if (secondsUntilResend > 0 || reenviando) {
             return;
@@ -84,6 +95,7 @@ export default function VerificarEmail({ navigation, route }) {
         }
     };
 
+    // Ao apagar uma caixa vazia, move o foco para a caixa anterior.
     const handleKeyPress = (e, index) => {
         if (e.nativeEvent.key === 'Backspace' && !code[index] && index > 0) {
             inputsRef.current[index - 1]?.focus();
@@ -101,6 +113,7 @@ export default function VerificarEmail({ navigation, route }) {
                 </Text>
 
                 {/* Inputs de Código */}
+                {/* Mostra os seis campos usados para digitar o código recebido. */}
                 <View style={styles.otpContainer}>
                     {code.map((digit, index) => (
                         <TextInput
@@ -117,6 +130,7 @@ export default function VerificarEmail({ navigation, route }) {
                 </View>
 
                 {/* Botão Validar */}
+                {/* Confirma o código informado. */}
                 <TouchableOpacity
                     style={[styles.primaryButton, carregando && styles.disabledButton]}
                     activeOpacity={0.8}
@@ -131,6 +145,7 @@ export default function VerificarEmail({ navigation, route }) {
                 </TouchableOpacity>
 
                 {/* Reenviar Código */}
+                {/* Controla o reenvio do código e exibe o tempo restante. */}
                 <TouchableOpacity
                     disabled={secondsUntilResend > 0 || reenviando}
                     onPress={handleResendCode}
@@ -155,6 +170,7 @@ export default function VerificarEmail({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+    // Fundo e espaçamento geral da tela.
     container: {
         flex: 1,
         backgroundColor: '#F8FAFC',
@@ -176,11 +192,13 @@ const styles = StyleSheet.create({
         lineHeight: 20,
         marginBottom: 32,
     },
+    // Distribui as seis caixas de código em uma única linha.
     otpContainer: {
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 32,
     },
+    // Estilo de cada posição numérica do código.
     otpBox: {
         width: 48,
         height: 56,
@@ -222,3 +240,8 @@ const styles = StyleSheet.create({
         color: '#64748B',
     },
 });
+        // Cria um temporizador que diminui um segundo por vez.
+        // Remove qualquer caractere que não seja número.
+        // Move o cursor para a próxima caixa após digitar um número.
+        // Exige o preenchimento completo antes da chamada à API.
+            // Abre a tela de nova senha somente após o código ser validado.

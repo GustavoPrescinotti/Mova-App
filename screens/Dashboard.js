@@ -1,3 +1,4 @@
+// Dashboard exibido para pacientes após o login.
 import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -15,6 +16,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import { getSession } from '../services/usuario/usuarioStorage';
 
+// Valores usados como demonstração enquanto não há dados reais de desempenho.
 const DEFAULT_PERFORMANCE = {
     progressoGeral: 65,
     faseAtual: 'Fase 2: Fortalecimento',
@@ -28,11 +30,15 @@ const DEFAULT_PERFORMANCE = {
     },
 };
 
+// Recebe navegação, rota e dados opcionais de desempenho do paciente.
 export default function Dashboard({ navigation, route, userPerformance }) {
+    // Controla a aba selecionada no menu inferior.
     const [activeTab, setActiveTab] = useState('Home');
+    // Começa com o nome recebido pela navegação e o atualiza pela sessão salva.
     const [nomeUsuario, setNomeUsuario] = useState(route?.params?.nome || 'João');
     const [loadingSession, setLoadingSession] = useState(true);
 
+    // Busca o nome salvo após um login anterior.
     useEffect(() => {
         let isMounted = true;
 
@@ -63,6 +69,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
     );
     const { proximaConsulta } = performance;
 
+    // Trata temporariamente o botão de exercícios até existir a tela correspondente.
     const handleTreatmentPress = () => {
         Alert.alert('Exercícios', 'A tela de exercícios será conectada aqui assim que estiver disponível.');
     };
@@ -71,11 +78,13 @@ export default function Dashboard({ navigation, route, userPerformance }) {
         <SafeAreaView style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
 
+            {/* Área rolável que contém as informações do paciente. */}
             <ScrollView
                 bounces={false}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
             >
+                {/* Cabeçalho com perfil, logo e notificações. */}
                 <View style={styles.header}>
                     <TouchableOpacity accessibilityLabel="Abrir perfil" style={styles.avatarButton}>
                         <Feather name="user" size={19} color="#0867CF" />
@@ -88,6 +97,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     </TouchableOpacity>
                 </View>
 
+                {/* Saudação personalizada com o nome salvo. */}
                 <View style={styles.greetingSection}>
                     <Text style={styles.greetingTitle}>Olá, {nomeUsuario || 'João'}!</Text>
                     <Text style={styles.greetingSubtitle}>
@@ -95,6 +105,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     </Text>
                 </View>
 
+                {/* Cartão principal que resume o progresso no tratamento. */}
                 <View style={styles.progressCard}>
                     <View style={styles.progressHeader}>
                         <Text style={styles.progressLabel}>Progresso Geral</Text>
@@ -112,6 +123,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     <Text style={styles.phaseText}>{performance.faseAtual}</Text>
                 </View>
 
+                {/* Mostra exercícios do dia e a próxima consulta lado a lado. */}
                 <View style={styles.summaryRow}>
                     <View style={[styles.summaryCard, styles.exerciseCard]}>
                         <View style={styles.smallIconCircle}>
@@ -134,6 +146,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     </View>
                 </View>
 
+                {/* Direciona o paciente para os exercícios pendentes. */}
                 <View style={styles.treatmentCard}>
                     <Text style={styles.treatmentTitle}>Continue seu tratamento</Text>
                     <Text style={styles.treatmentSubtitle}>
@@ -150,6 +163,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     </TouchableOpacity>
                 </View>
 
+                {/* Mostra um indicador discreto durante a leitura da sessão. */}
                 {loadingSession && (
                     <View style={styles.loadingSession}>
                         <ActivityIndicator size="small" color="#0867CF" />
@@ -157,6 +171,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                 )}
             </ScrollView>
 
+            {/* Menu fixo na parte inferior da tela. */}
             <MenuUsuario
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
@@ -167,15 +182,18 @@ export default function Dashboard({ navigation, route, userPerformance }) {
 }
 
 const styles = StyleSheet.create({
+    // Fundo e dimensão principal do dashboard.
     container: {
         flex: 1,
         backgroundColor: '#F6F9FD',
     },
+    // Espaçamentos do conteúdo rolável.
     scrollContent: {
         paddingHorizontal: 17,
         paddingTop: 10,
         paddingBottom: 24,
     },
+    // Organiza os controles do cabeçalho em uma linha.
     header: {
         height: 50,
         flexDirection: 'row',
@@ -292,6 +310,7 @@ const styles = StyleSheet.create({
         gap: 10,
         marginTop: 14,
     },
+    // Estilo reutilizado pelos cartões de resumo.
     summaryCard: {
         minHeight: 92,
         borderRadius: 12,
@@ -344,6 +363,7 @@ const styles = StyleSheet.create({
         fontSize: 10,
         marginTop: 2,
     },
+    // Cartão que apresenta a chamada para continuar o tratamento.
     treatmentCard: {
         backgroundColor: '#FFFFFF',
         borderColor: '#DDE5EF',
@@ -390,3 +410,10 @@ const styles = StyleSheet.create({
         marginTop: 12,
     },
 });
+    // Indica se a sessão ainda está sendo carregada.
+        // Evita atualizar estado se a tela for fechada durante a leitura.
+                // Lê a sessão armazenada no aparelho.
+                // Atualiza o nome somente quando a sessão possui essa informação.
+            // Remove a proteção ao sair da tela.
+    // Combina dados padrão com dados recebidos do backend ou de outra tela.
+    // Mantém a próxima consulta em uma variável de leitura mais simples.

@@ -1,3 +1,4 @@
+// Tela final do fluxo de recuperação: cria e confirma uma nova senha.
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
@@ -13,7 +14,9 @@ import {
 } from 'react-native';
 import { resetPassword } from '../services/usuario/redefinirSenha';
 
+// Recebe e-mail e código validados para concluir a redefinição.
 export default function NovaSenha({ navigation, route }) {
+    // Guarda os valores digitados e controla visibilidade/carregamento.
     const [novaSenha, setNovaSenha] = useState('');
     const [confirmarSenha, setConfirmarSenha] = useState('');
     const [mostrarNova, setMostrarNova] = useState(false);
@@ -35,6 +38,7 @@ export default function NovaSenha({ navigation, route }) {
         && temSimbolo
         && senhasIguais;
 
+    // Envia a nova senha para a API depois de validar os requisitos.
     const handleResetPassword = async () => {
         if (!senhaValida) {
             Alert.alert('Senha inválida', 'Confira todos os requisitos e a confirmação da senha.');
@@ -149,6 +153,7 @@ export default function NovaSenha({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+    // Define o fundo e a ocupação total da tela.
     container: {
         flex: 1,
         backgroundColor: '#F8FAFC',
@@ -176,6 +181,7 @@ const styles = StyleSheet.create({
         marginBottom: 6,
         marginTop: 8,
     },
+    // Cria o visual dos campos de senha.
     inputContainer: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -222,6 +228,7 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: '#64748B',
     },
+    // Estilo do botão que confirma a redefinição.
     primaryButton: {
         width: '100%',
         height: 50,
@@ -240,3 +247,11 @@ const styles = StyleSheet.create({
         opacity: 0.7,
     },
 });
+    // Recupera os dados enviados pelas telas anteriores do fluxo.
+    // Cada constante verifica um requisito da senha.
+    // Só é verdadeira quando todos os requisitos e a confirmação são atendidos.
+            // Mostra uma confirmação e retorna ao login após sucesso.
+                {/* Campo da nova senha com ação para mostrar ou ocultar o conteúdo. */}
+                {/* Campo de confirmação para evitar erro de digitação. */}
+                {/* Lista visualmente todos os requisitos da senha. */}
+                {/* Envia a nova senha e exibe carregamento durante a chamada. */}

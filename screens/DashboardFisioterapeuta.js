@@ -1,4 +1,5 @@
 
+// Dashboard exibido para o perfil de fisioterapeuta.
 import { Feather } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -16,6 +17,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import { getTherapistDashboard } from '../services/dashboard/getTherapistDashboard';
 
+// Dados de demonstração usados se a API ainda não retornar todas as informações.
 const DEFAULT_DASHBOARD = {
     fisioterapeuta: { nome: 'Smith' },
     pacientes_ativos: 142,
@@ -46,12 +48,14 @@ const DEFAULT_DASHBOARD = {
     ],
 };
 
+// Valores financeiros temporários exibidos no resumo do mês.
 const FINANCIAL_SUMMARY = {
     receitas: 18450,
     despesas: 4200,
     saldo: 14250,
 };
 
+// Configuração dos atalhos exibidos no topo do dashboard.
 const quickActions = [
     {
         id: 'paciente',
@@ -76,6 +80,7 @@ const quickActions = [
     },
 ];
 
+// Define a saudação conforme o horário local do dispositivo.
 function getGreeting() {
     const hour = new Date().getHours();
 
@@ -84,14 +89,17 @@ function getGreeting() {
     return 'Boa noite,';
 }
 
+// Retorna somente o primeiro nome para manter textos e avatares compactos.
 function getFirstName(name) {
     return String(name || '').trim().split(/\s+/)[0] || 'Fisioterapeuta';
 }
 
+// Formata valores numéricos no padrão monetário brasileiro.
 function formatCurrency(value) {
     return `R$ ${Number(value || 0).toLocaleString('pt-BR')}`;
 }
 
+// Gera a data local em formato ISO e permite avançar dias quando necessário.
 function getLocalDateString(offset = 0) {
     const date = new Date();
     date.setDate(date.getDate() + offset);
@@ -103,6 +111,7 @@ function getLocalDateString(offset = 0) {
     return `${year}-${month}-${day}`;
 }
 
+// Converte a data da consulta em "Hoje", "Amanhã" ou dia/mês.
 function formatAppointmentDay(date) {
     if (!date || date === 'hoje' || date === getLocalDateString()) return 'Hoje';
     if (date === getLocalDateString(1)) return 'Amanhã';
@@ -111,6 +120,7 @@ function formatAppointmentDay(date) {
     return day && month ? `${day}/${month}` : '';
 }
 
+// Combina a resposta da API com valores seguros para evitar tela vazia.
 function mergeDashboardData(response) {
     return {
         ...DEFAULT_DASHBOARD,
@@ -126,7 +136,9 @@ function mergeDashboardData(response) {
     };
 }
 
+// Recebe navegação e parâmetros do login para montar o painel do profissional.
 export default function DashboardFisioterapeuta({ navigation, route }) {
+    // Inicia o painel com dados padrão e o nome recebido no login.
     const [dashboard, setDashboard] = useState(() => ({
         ...DEFAULT_DASHBOARD,
         fisioterapeuta: {
@@ -137,6 +149,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
     const [refreshing, setRefreshing] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
+    // Busca novamente os dados quando a pessoa puxa a tela para atualizar.
     const loadDashboard = useCallback(async ({ refresh = false } = {}) => {
         if (refresh) setRefreshing(true);
         else setLoading(true);
@@ -153,6 +166,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
         }
     }, []);
 
+    // Carrega o resumo automaticamente na primeira abertura da tela.
     useEffect(() => {
         let isScreenActive = true;
 
@@ -191,6 +205,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
         <SafeAreaView style={styles.safeArea}>
             <StatusBar barStyle="dark-content" backgroundColor="#F3F7FB" />
 
+            {/* Área rolável com atualização por gesto de puxar. */}
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={(
@@ -203,6 +218,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                 )}
                 showsVerticalScrollIndicator={false}
             >
+                {/* Cabeçalho com perfil, marca e notificações. */}
                 <View style={styles.header}>
                     <TouchableOpacity accessibilityLabel="Abrir perfil" style={styles.profileButton}>
                         <Feather name="user" size={16} color="#075FC5" />
@@ -215,11 +231,13 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     </TouchableOpacity>
                 </View>
 
+                {/* Mostra saudação baseada no horário e no nome do profissional. */}
                 <View style={styles.greeting}>
                     <Text style={styles.greetingEyebrow}>{getGreeting()}</Text>
                     <Text style={styles.greetingTitle}>Olá, Dr(a). {therapistName}</Text>
                 </View>
 
+                {/* Permite tentar carregar novamente quando a API falhar. */}
                 {errorMessage ? (
                     <TouchableOpacity style={styles.errorBanner} onPress={() => loadDashboard()}>
                         <Feather name="alert-circle" size={15} color="#B42318" />
@@ -228,6 +246,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     </TouchableOpacity>
                 ) : null}
 
+                {/* Renderiza os atalhos definidos na constante quickActions. */}
                 <View style={styles.quickActionsRow}>
                     {quickActions.map((action) => (
                         <TouchableOpacity key={action.id} activeOpacity={0.8} style={styles.quickActionCard}>
@@ -244,6 +263,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     ))}
                 </View>
 
+                {/* Resume a quantidade total de pacientes ativos. */}
                 <View style={styles.activePatientsCard}>
                     <View>
                         <Text style={styles.cardEyebrow}>Pacientes Ativos</Text>
@@ -254,6 +274,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     </View>
                 </View>
 
+                {/* Exibe métricas de sessões do mês e das sessões agendadas. */}
                 <View style={styles.metricsRow}>
                     <View style={styles.metricCard}>
                         <View style={styles.metricIconCircle}>
@@ -272,6 +293,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     </View>
                 </View>
 
+                {/* Apresenta receitas, despesas e saldo mensal. */}
                 <View style={styles.financialCard}>
                     <Text style={styles.financialTitle}>RESUMO FINANCEIRO (MÊS)</Text>
 
@@ -298,6 +320,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     </TouchableOpacity>
                 </View>
 
+                {/* Lista os próximos atendimentos retornados pelo backend. */}
                 <View style={styles.appointmentsCard}>
                     {dashboard.proximas_sessoes.map((appointment, index) => (
                         <View key={appointment.id_sessao || `${appointment.nome_paciente}-${index}`}>
@@ -325,6 +348,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     ))}
                 </View>
 
+                {/* Indica que os dados do painel estão sendo atualizados. */}
                 {loading && (
                     <View style={styles.loadingOverlay}>
                         <ActivityIndicator color="#1671E8" size="small" />
@@ -333,20 +357,24 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                 )}
             </ScrollView>
 
+            {/* Navegação fixa específica do perfil de fisioterapeuta. */}
             <MenuFisioterapeuta activeTab="Home" navigation={navigation} />
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
+    // Fundo e preenchimento base do dashboard.
     safeArea: {
         backgroundColor: '#F3F7FB',
         flex: 1,
     },
+    // Espaçamento do conteúdo que pode ser rolado.
     scrollContent: {
         paddingBottom: 22,
         paddingHorizontal: 12,
     },
+    // Organiza os elementos visuais do cabeçalho em uma linha.
     header: {
         alignItems: 'center',
         flexDirection: 'row',
@@ -405,6 +433,7 @@ const styles = StyleSheet.create({
         gap: 8,
         marginBottom: 29,
     },
+    // Estilo comum dos cartões de atalho no topo da tela.
     quickActionCard: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
@@ -432,6 +461,7 @@ const styles = StyleSheet.create({
         fontSize: 8,
         fontWeight: '500',
     },
+    // Cartão que destaca a quantidade de pacientes ativos.
     activePatientsCard: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
@@ -505,6 +535,7 @@ const styles = StyleSheet.create({
         fontSize: 8,
         marginTop: 1,
     },
+    // Cartão do resumo financeiro mensal.
     financialCard: {
         backgroundColor: '#FFFFFF',
         borderRadius: 9,
@@ -577,6 +608,7 @@ const styles = StyleSheet.create({
         fontSize: 9,
         fontWeight: '600',
     },
+    // Cartão que contém a lista de atendimentos futuros.
     appointmentsCard: {
         backgroundColor: '#FFFFFF',
         borderRadius: 9,
@@ -654,3 +686,10 @@ const styles = StyleSheet.create({
         fontSize: 9,
     },
 });
+    // Controlam carregamento inicial, atualização por arrastar e erros da API.
+        // Escolhe o indicador visual adequado ao tipo de carregamento.
+            // Busca o resumo autenticado do fisioterapeuta.
+            // Salva uma mensagem que pode ser tocada para tentar novamente.
+        // Evita atualizações de estado se a tela for fechada antes da resposta.
+        // Função assíncrona isolada para a carga inicial.
+    // Calcula o primeiro nome apenas quando o nome do profissional muda.
