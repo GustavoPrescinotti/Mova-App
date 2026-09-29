@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
+import LogoutButton from '../components/LogoutButton/LogoutButton';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import { getTherapistDashboard } from '../services/dashboard/getTherapistDashboard';
 
@@ -226,9 +227,12 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
 
                     <AppLogo style={styles.logo} />
 
-                    <TouchableOpacity accessibilityLabel="Notificações" style={styles.notificationButton}>
-                        <Feather name="bell" size={17} color="#075FC5" />
-                    </TouchableOpacity>
+                    <View style={styles.headerActions}>
+                        <TouchableOpacity accessibilityLabel="Notificações" style={styles.notificationButton}>
+                            <Feather name="bell" size={17} color="#075FC5" />
+                        </TouchableOpacity>
+                        <LogoutButton navigation={navigation} />
+                    </View>
                 </View>
 
                 {/* Mostra saudação baseada no horário e no nome do profissional. */}
@@ -380,6 +384,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         height: 54,
         justifyContent: 'space-between',
+        position: 'relative',
     },
     profileButton: {
         alignItems: 'center',
@@ -391,7 +396,15 @@ const styles = StyleSheet.create({
     },
     logo: {
         height: 36,
+        left: '50%',
+        position: 'absolute',
+        transform: [{ translateX: -32 }],
         width: 64,
+    },
+    headerActions: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        marginLeft: 'auto',
     },
     notificationButton: {
         alignItems: 'center',

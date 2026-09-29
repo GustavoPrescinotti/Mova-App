@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
+import LogoutButton from '../components/LogoutButton/LogoutButton';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import { getSession } from '../services/usuario/usuarioStorage';
 
@@ -92,9 +93,12 @@ export default function Dashboard({ navigation, route, userPerformance }) {
 
                     <AppLogo style={styles.logo} />
 
-                    <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
-                        <Feather name="bell" size={19} color="#075FC5" />
-                    </TouchableOpacity>
+                    <View style={styles.headerActions}>
+                        <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
+                            <Feather name="bell" size={19} color="#075FC5" />
+                        </TouchableOpacity>
+                        <LogoutButton navigation={navigation} />
+                    </View>
                 </View>
 
                 {/* Saudação personalizada com o nome salvo. */}
@@ -199,6 +203,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
+        position: 'relative',
     },
     avatarButton: {
         width: 36,
@@ -209,14 +214,22 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     logo: {
+        left: '50%',
+        position: 'absolute',
+        transform: [{ translateX: -46 }],
         width: 92,
         height: 39,
     },
-    bellButton: {
-        width: 36,
-        height: 36,
+    headerActions: {
         alignItems: 'center',
+        flexDirection: 'row',
+        marginLeft: 'auto',
+    },
+    bellButton: {
+        alignItems: 'center',
+        height: 36,
         justifyContent: 'center',
+        width: 36,
     },
     greetingSection: {
         marginTop: 23,
