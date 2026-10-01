@@ -1,8 +1,13 @@
+// Importa a coleção de ícones MaterialCommunityIcons da Expo.
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+// Importa o React.
 import React from 'react';
+// Importa os componentes nativos de layout e interação por toque.
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+// Importa hook para respeitar a área segura inferior (evitando sobreposição com a barra de gestos).
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+// Definição das abas inferiores de navegação disponíveis para o paciente.
 const tabs = [
     {
         id: 'Home',
@@ -24,26 +29,36 @@ const tabs = [
     },
 ];
 
+// Barra de navegação inferior (Bottom Navigation Bar) exclusiva para a visão do Paciente.
 export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
+    // Lê os espaçamentos dinâmicos da área segura do sistema operacional.
     const insets = useSafeAreaInsets();
 
+    // Gerencia a troca de aba e aciona a navegação entre telas.
     const handlePress = (tab) => {
+        // Obtém as rotas cadastradas no navegador para evitar erros de navegação inválida.
         const availableRoutes = navigation?.getState?.()?.routeNames || [];
 
+        // Interrompe caso a rota solicitada não exista na pilha.
         if (!availableRoutes.includes(tab.screen)) {
             return;
         }
 
+        // Atualiza o estado da aba ativa localmente se fornecido.
         setActiveTab?.(tab.id);
 
+        // Dispara a navegação caso o usuário toque em uma aba diferente da atual.
         if (tab.id !== activeTab) {
             navigation.navigate(tab.screen);
         }
     };
 
     return (
+        // Contêiner fixo na base da tela com padding dinâmico para a barra de navegação do celular.
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+            {/* Itera sobre as abas renderizando os botões e ícones. */}
             {tabs.map((tab) => {
+                // Identifica se a aba atual é a que está selecionada.
                 const isActive = activeTab === tab.id;
 
                 return (
@@ -56,7 +71,9 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
                         style={styles.tabItem}
                         onPress={() => handlePress(tab)}
                     >
+                        {/* Pílula de destaque com fundo azul quando a aba está ativa. */}
                         <View style={[styles.tabContent, isActive && styles.tabContentActive]}>
+                            {/* Caixa de alinhamento fixo para o ícone vetorial. */}
                             <View style={styles.iconSlot}>
                                 <MaterialCommunityIcons
                                     color={isActive ? '#FFFFFF' : '#35445C'}
@@ -64,6 +81,7 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
                                     size={25}
                                 />
                             </View>
+                            {/* Rótulo textual da aba com tipografia ajustada para estado ativo/inativo. */}
                             <Text
                                 numberOfLines={1}
                                 style={[styles.tabLabel, isActive && styles.tabLabelActive]}
@@ -78,6 +96,7 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
     );
 }
 
+// Estilos visuais da barra inferior flutuante com elevação e sombra suave.
 const styles = StyleSheet.create({
     bottomBar: {
         flexDirection: 'row',

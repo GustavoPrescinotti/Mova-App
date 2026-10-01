@@ -1,5 +1,8 @@
+// Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
+// Importa o React e o hook de estado local useState.
 import React, { useState } from 'react';
+// Importa componentes visuais do React Native para renderização do formulário e folha modal.
 import {
     ActivityIndicator,
     Alert,
@@ -11,8 +14,10 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+// Importa SafeAreaView para respeitar os limites de tela.
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+// Modelo inicial padrão para a criação de um novo exercício fisioterapêutico.
 const EMPTY_EXERCISE = {
     name: '',
     observationPoint: '',
@@ -25,14 +30,18 @@ const EMPTY_EXERCISE = {
     active: true,
 };
 
+// Lista de articulações anatômicas disponíveis para seleção no formulário.
 const JOINT_OPTIONS = ['Joelho', 'Ombro', 'Tornozelo', 'Quadril', 'Cotovelo'];
+// Lista de tipos de exercícios disponíveis no catálogo.
 const TYPE_OPTIONS = ['Mobilidade', 'Fortalecimento', 'Alongamento', 'Equilíbrio'];
 
+// Alterna ciclicamente entre as opções disponíveis de um array ao tocar no campo de seleção.
 function nextOption(options, currentValue) {
     const currentIndex = options.indexOf(currentValue);
     return options[(currentIndex + 1) % options.length];
 }
 
+// Inicializa o formulário aplicando valores padrão coerentes dependendo se é criação ou edição.
 function getInitialForm(exercise, isEditing) {
     return {
         ...EMPTY_EXERCISE,
@@ -48,15 +57,21 @@ function getInitialForm(exercise, isEditing) {
     };
 }
 
+// Componente central para criar e editar exercícios fisioterapêuticos no Mova.
 export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit, title }) {
+    // Identifica se estamos editando um exercício existente.
     const isEditing = Boolean(exercise?.id);
+    // Estado unificado que armazena os valores digitados no formulário.
     const [form, setForm] = useState(() => getInitialForm(exercise, isEditing));
+    // Controla o estado de envio para bloquear cliques concorrentes.
     const [isSaving, setIsSaving] = useState(false);
 
+    // Atualiza um campo específico no estado do exercício.
     const updateField = (field, value) => {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
     };
 
+    // Submete o formulário chamando a função de persistência recebida via props.
     const handleSubmit = async () => {
         if (isSaving) return;
 
@@ -75,6 +90,7 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
         }
     };
 
+    // Abre alerta nativo de confirmação antes de excluir o exercício do catálogo.
     const handleDelete = () => {
         Alert.alert(
             'Excluir exercício?',
@@ -100,6 +116,7 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
         );
     };
 
+    // Agrupa os campos de entrada reutilizados tanto na tela quanto no modal de edição.
     const fields = (
         <ExerciseFields
             form={form}
@@ -108,6 +125,7 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
         />
     );
 
+    // Se estiver em modo de edição, renderiza a folha modal (bottom sheet).
     if (isEditing) {
         return (
             <EditExerciseSheet
@@ -121,6 +139,7 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
         );
     }
 
+    // Se for um novo cadastro, renderiza a tela completa padrão.
     return (
         <CreateExerciseScreen
             fields={fields}
@@ -132,11 +151,13 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
     );
 }
 
+// Subcomponente que contém todos os campos interativos do exercício.
 function ExerciseFields({ form, isEditing, updateField }) {
     return (
         <>
             <Text style={styles.sectionTitle}>Informações do exercício</Text>
 
+            {/* Campo para o nome do exercício fisioterapêutico. */}
             <FormInput
                 label="Nome do exercício"
                 onChangeText={(value) => updateField('name', value)}
@@ -144,6 +165,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 value={form.name}
             />
 
+            {/* Seletor rápido de articulação anatômica alvo do movimento. */}
             <SelectField
                 label="Ponto de observação"
                 onPress={() => updateField(
@@ -154,6 +176,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 value={form.observationPoint}
             />
 
+            {/* Seletor de categoria do exercício exibido no cadastro inicial. */}
             {!isEditing ? (
                 <SelectField
                     label="Tipo de exercício"
@@ -163,6 +186,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 />
             ) : null}
 
+            {/* Linha horizontal para ângulo alvo e tempo estimado de execução. */}
             <View style={styles.fieldRow}>
                 <View style={styles.halfField}>
                     <FormInput
@@ -183,6 +207,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 </View>
             </View>
 
+            {/* Linha horizontal para séries e repetições prescritas. */}
             <View style={styles.fieldRow}>
                 <View style={styles.halfField}>
                     <FormInput
@@ -202,6 +227,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 </View>
             </View>
 
+            {/* Caixa de texto expandida para orientações e dicas posturais do paciente. */}
             <Text style={styles.label}>Orientações</Text>
             <TextInput
                 multiline
@@ -214,6 +240,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 value={form.description}
             />
 
+            {/* Card com alternador do status ativo/inativo do exercício no catálogo. */}
             <View style={styles.activeRow}>
                 <View>
                     <Text style={styles.activeTitle}>Exercício ativo</Text>
@@ -235,6 +262,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
     );
 }
 
+// Subcomponente de layout de tela cheia para cadastrar novos exercícios.
 function CreateExerciseScreen({ fields, isSaving, onBack, onSubmit, title }) {
     return (
         <SafeAreaView style={styles.createScreen} edges={['top']}>
@@ -271,6 +299,7 @@ function CreateExerciseScreen({ fields, isSaving, onBack, onSubmit, title }) {
     );
 }
 
+// Subcomponente de folha modal (bottom sheet) com 92% de altura para edição de exercícios.
 function EditExerciseSheet({ fields, isSaving, onClose, onDelete, onSave, title }) {
     return (
         <SafeAreaView style={styles.editOverlay} edges={['top', 'bottom']}>
@@ -322,6 +351,7 @@ function EditExerciseSheet({ fields, isSaving, onClose, onDelete, onSave, title 
     );
 }
 
+// Componente auxiliar para entrada de texto com rótulo e ícone opcional.
 function FormInput({ icon, label, ...inputProps }) {
     return (
         <View style={styles.fieldGroup}>
@@ -340,6 +370,7 @@ function FormInput({ icon, label, ...inputProps }) {
     );
 }
 
+// Componente auxiliar que simula um campo select tocável para alternar opções pré-definidas.
 function SelectField({ label, onPress, placeholder, value }) {
     return (
         <View style={styles.fieldGroup}>
@@ -354,6 +385,7 @@ function SelectField({ label, onPress, placeholder, value }) {
     );
 }
 
+// Folha de estilos completa com sistema de design e dimensões ergonômicas.
 const styles = StyleSheet.create({
     createScreen: {
         backgroundColor: '#F5F9FD',

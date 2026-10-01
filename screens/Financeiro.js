@@ -1,5 +1,8 @@
+// Importação de ícones vetoriais das bibliotecas Feather e MaterialCommunityIcons do Expo
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+// Importação de hooks essenciais do React
 import React, { useCallback, useEffect, useState } from 'react';
+// Importação dos componentes fundamentais do React Native
 import {
     ActivityIndicator,
     Alert,
@@ -13,9 +16,13 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+// Componente de área segura para dispositivos com recorte (notch)
 import { SafeAreaView } from 'react-native-safe-area-context';
+// Logomarca visual do aplicativo Mova
 import AppLogo from '../components/AppLogo/AppLogo';
+// Menu de navegação inferior voltado para o perfil de Fisioterapeuta
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+// Funções de integração com a API do Banco Arkhé (saldo, conta, extrato e Pix)
 import {
     consultarCobrancaPixArkhe,
     criarCobrancaPixArkhe,
@@ -25,6 +32,7 @@ import {
     getArkheSaldo,
 } from '../services/arkheApi';
 
+// Lista de transações padrão utilizadas como fallback em caso de rede indisponível
 const DEFAULT_TRANSACTIONS = [
     {
         id: 'tx-1',
@@ -52,6 +60,7 @@ const DEFAULT_TRANSACTIONS = [
     },
 ];
 
+// Formata valores numéricos para o padrão monetário brasileiro (com 2 casas decimais)
 function formatCurrency(val) {
     const num = Number(val || 0);
     return num.toLocaleString('pt-BR', {
@@ -60,48 +69,64 @@ function formatCurrency(val) {
     });
 }
 
+// Converte strings de data da API em formato amigável para o extrato (ex: 24 de out.)
 function formatTransactionDate(dateStr) {
+    // Retorna 'Hoje' caso não haja data informada
     if (!dateStr) return 'Hoje';
+    // Normaliza separadores de espaço para T
     const cleanStr = String(dateStr).replace(' ', 'T');
     const date = new Date(cleanStr);
+    // Se a data for inválida, extrai apenas o primeiro segmento
     if (isNaN(date.getTime())) return String(dateStr).split(' ')[0] || 'Recente';
+    // Formata dia com 2 dígitos e mês abreviado em português
     return date.toLocaleDateString('pt-BR', {
         day: '2-digit',
         month: 'short',
     });
 }
 
+// Componente principal da tela de Gestão Financeira integrada ao Banco Arkhé
 export default function Financeiro({ navigation }) {
-    // Dados da Conta e Saldo Bancário Arkhé
+    // Dados cadastrais da conta corrente no Arkhé Bank (agência, número da conta)
     const [conta, setConta] = useState(null);
+    // Saldo atual em conta
     const [balance, setBalance] = useState(22166.99);
+    // Total de receitas no mês vigente
     const [monthlyIncome, setMonthlyIncome] = useState(27177.0);
+    // Total de despesas no mês vigente
     const [monthlyExpenses, setMonthlyExpenses] = useState(5010.01);
+    // Lista de transações/extrato bancário
     const [transactions, setTransactions] = useState(DEFAULT_TRANSACTIONS);
+    // Indicador de status de conexão ativa com o Banco Arkhé
     const [isBankOnline, setIsBankOnline] = useState(false);
+    // Indicador de carregamento inicial
     const [loading, setLoading] = useState(true);
+    // Indicador de atualização por pull-to-refresh
     const [refreshing, setRefreshing] = useState(false);
+    // Alternador para exibir todas as transações ou apenas as 5 mais recentes
     const [showAll, setShowAll] = useState(false);
 
-    // Modal de Ação (Nova Transação / Cobrança Pix)
+    // Controle de visibilidade do modal de ações financeiras
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [modalTab, setModalTab] = useState('pix'); // 'pix' ou 'manual'
+    // Aba ativa no modal: 'pix' para cobrança instantânea ou 'manual' para registro avulso
+    const [modalTab, setModalTab] = useState('pix');
 
-    // Form Manual
+    // Estados do formulário de lançamento manual
     const [txType, setTxType] = useState('income');
     const [txTitle, setTxTitle] = useState('');
     const [txAmount, setTxAmount] = useState('');
     const [txCategory, setTxCategory] = useState('');
 
-    // Form Cobrança Pix Arkhé
+    // Estados do formulário de cobrança Pix Arkhé
     const [pixAmount, setPixAmount] = useState('');
     const [pixGenerating, setPixGenerating] = useState(false);
     const [pixChecking, setPixChecking] = useState(false);
     const [pixCharge, setPixCharge] = useState(null);
 
-    // Carrega dados da API do Banco Arkhé
+    // Função para buscar dados em tempo real da API do Banco Arkhé
     const fetchBankData = useCallback(async () => {
         try {
+            // Executa em paralelo as requisições de saldo, conta, resumo e extrato
             const [saldoRes, contaRes, resumoRes, movRes] = await Promise.allSettled([
                 getArkheSaldo(),
                 getArkheConta(),
@@ -109,18 +134,18 @@ export default function Financeiro({ navigation }) {
                 getArkheMovimentacoes(),
             ]);
 
-            // Saldo da Conta
+            // Atualiza o saldo bancário
             if (saldoRes.status === 'fulfilled' && typeof saldoRes.value?.saldo === 'number') {
                 setBalance(saldoRes.value.saldo);
                 setIsBankOnline(true);
             }
 
-            // Informações da Conta
+            // Atualiza as informações da conta
             if (contaRes.status === 'fulfilled' && contaRes.value?.numero_conta) {
                 setConta(contaRes.value);
             }
 
-            // Resumo do Mês
+            // Atualiza o resumo de receitas e despesas do mês
             if (resumoRes.status === 'fulfilled') {
                 const totalReceitas = Number(resumoRes.value?.total_receitas || 0);
                 const totalDespesas = Number(resumoRes.value?.total_despesas || 0);
@@ -128,7 +153,7 @@ export default function Financeiro({ navigation }) {
                 if (totalDespesas > 0) setMonthlyExpenses(totalDespesas);
             }
 
-            // Movimentações Reais do Extrato Arkhé
+            // Atualiza as movimentações reais do extrato bancário
             if (movRes.status === 'fulfilled') {
                 const apiMovs = movRes.value?.movimentacoes || [];
                 if (apiMovs.length > 0) {
@@ -159,17 +184,19 @@ export default function Financeiro({ navigation }) {
                 }
             }
         } catch {
-            // Em caso de erro temporário de rede, mantém o estado com dados seguros
+            // Em caso de erro temporário, mantém os dados em memória e sinaliza offline
             setIsBankOnline(false);
         }
     }, []);
 
+    // Ação acionada pelo gesto de puxar a tela para atualizar
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
         await fetchBankData();
         setRefreshing(false);
     }, [fetchBankData]);
 
+    // Efeito para carregar os dados financeiros na montagem do componente
     useEffect(() => {
         let isScreenActive = true;
 
@@ -187,8 +214,9 @@ export default function Financeiro({ navigation }) {
         };
     }, [fetchBankData]);
 
-    // Criação de Cobrança Pix via Arkhé
+    // Função para criar uma cobrança Pix dinâmica pelo Arkhé Bank
     const handleGeneratePix = async () => {
+        // Converte o valor digitado substituindo vírgula por ponto
         const val = parseFloat(pixAmount.replace(',', '.'));
         if (isNaN(val) || val <= 0) {
             Alert.alert('Valor Inválido', 'Informe um valor válido maior que zero.');
@@ -197,7 +225,9 @@ export default function Financeiro({ navigation }) {
 
         setPixGenerating(true);
         try {
+            // Chama o endpoint de cobrança Pix da API Arkhé
             const cobranca = await criarCobrancaPixArkhe(val);
+            // Salva a cobrança retornada com o código Copia e Cola
             setPixCharge(cobranca);
             Alert.alert('Pix Gerado!', 'Código de cobrança Arkhé criado com sucesso.');
         } catch (err) {
@@ -207,12 +237,13 @@ export default function Financeiro({ navigation }) {
         }
     };
 
-    // Consulta do Status do Pix no Banco
+    // Consulta se o Pix gerado já foi compensado e liquidado no banco
     const handleCheckPixStatus = async () => {
         if (!pixCharge?.id_cobranca) return;
         setPixChecking(true);
         try {
             const statusData = await consultarCobrancaPixArkhe(pixCharge.id_cobranca);
+            // Status 1 indica que a cobrança foi paga
             if (statusData?.status === 1) {
                 Alert.alert('Pagamento Confirmado!', 'O Pix foi pago com sucesso no Banco Arkhé.');
                 setPixCharge(null);
@@ -229,21 +260,24 @@ export default function Financeiro({ navigation }) {
         }
     };
 
-    // Criação Manual de Transação
+    // Salva uma movimentação financeira criada manualmente pelo fisioterapeuta
     const handleCreateManualTransaction = () => {
         const cleanTitle = txTitle.trim();
         const parsedAmount = parseFloat(txAmount.replace(',', '.'));
 
+        // Validação da descrição
         if (!cleanTitle) {
             Alert.alert('Atenção', 'Informe a descrição da transação.');
             return;
         }
 
+        // Validação do valor numérico
         if (isNaN(parsedAmount) || parsedAmount <= 0) {
             Alert.alert('Atenção', 'Informe um valor válido maior que zero.');
             return;
         }
 
+        // Criação do objeto da nova transação
         const newTx = {
             id: `tx-${Date.now()}`,
             title: cleanTitle,
@@ -253,6 +287,7 @@ export default function Financeiro({ navigation }) {
             amount: parsedAmount,
         };
 
+        // Atualização instantânea dos saldos locais
         if (txType === 'income') {
             setBalance((prev) => prev + parsedAmount);
             setMonthlyIncome((prev) => prev + parsedAmount);
@@ -261,6 +296,7 @@ export default function Financeiro({ navigation }) {
             setMonthlyExpenses((prev) => prev + parsedAmount);
         }
 
+        // Insere a nova transação no topo do extrato
         setTransactions((prev) => [newTx, ...prev]);
         setTxTitle('');
         setTxAmount('');
@@ -268,13 +304,16 @@ export default function Financeiro({ navigation }) {
         setIsModalOpen(false);
     };
 
+    // Filtra transações a exibir com base no estado 'showAll'
     const displayedTransactions = showAll ? transactions : transactions.slice(0, 5);
 
     return (
+        // Contêiner principal com tratamento de topo seguro
         <SafeAreaView edges={['top']} style={styles.safeArea}>
+            {/* Barra de status */}
             <StatusBar backgroundColor="#F6FAFD" barStyle="dark-content" />
 
-            {/* Cabeçalho */}
+            {/* Cabeçalho superior com botão de perfil, logo e notificações */}
             <View style={styles.header}>
                 <TouchableOpacity
                     accessibilityLabel="Voltar ao painel"
@@ -297,7 +336,7 @@ export default function Financeiro({ navigation }) {
                 </TouchableOpacity>
             </View>
 
-            {/* Conteúdo Rolável */}
+            {/* Conteúdo rolável com suporte a pull-to-refresh */}
             <ScrollView
                 contentContainerStyle={styles.scrollContent}
                 refreshControl={(
@@ -310,13 +349,13 @@ export default function Financeiro({ navigation }) {
                 )}
                 showsVerticalScrollIndicator={false}
             >
-                {/* Linha do Título com Botão de Ação */}
+                {/* Linha de título com identificador do banco e botão de nova transação */}
                 <View style={styles.titleRow}>
                     <View>
                         <Text style={styles.screenTitle}>
                             Visão Geral{'\n'}Financeira
                         </Text>
-                        {/* Indicador da Conta Integrada Arkhé */}
+                        {/* Indicador de status da conexão bancária Arkhé */}
                         <View style={styles.bankBadge}>
                             <View
                                 style={[
@@ -336,6 +375,7 @@ export default function Financeiro({ navigation }) {
                         </View>
                     </View>
 
+                    {/* Botão de ação para abrir o modal de nova transação / Pix */}
                     <TouchableOpacity
                         accessibilityLabel="Nova Transação ou Cobrança Pix"
                         activeOpacity={0.85}
@@ -349,9 +389,9 @@ export default function Financeiro({ navigation }) {
                     </TouchableOpacity>
                 </View>
 
-                {/* Hero Card de Saldo Atual */}
+                {/* Cartão de Destaque com o Saldo Atual em Conta */}
                 <View style={styles.heroCard}>
-                    {/* Marca d'água de Carteira (Mockup Watermark) */}
+                    {/* Marca d'água estilizada de carteira digital */}
                     <View pointerEvents="none" style={styles.watermarkContainer}>
                         <View style={styles.watermarkCard}>
                             <View style={styles.watermarkFlap}>
@@ -363,15 +403,16 @@ export default function Financeiro({ navigation }) {
                     <Text style={styles.heroLabel}>Saldo Atual (Arkhé)</Text>
                     <Text style={styles.heroBalance}>R$ {formatCurrency(balance)}</Text>
 
+                    {/* Emblema de crescimento positivo */}
                     <View style={styles.trendingBadge}>
                         <Feather color="#009766" name="trending-up" size={14} />
                         <Text style={styles.trendingText}>+15% este mês</Text>
                     </View>
                 </View>
 
-                {/* Linha de Métricas Mensais */}
+                {/* Linha com os dois cartões de métricas do mês (Receita e Despesas) */}
                 <View style={styles.metricsRow}>
-                    {/* Receita Mensal */}
+                    {/* Cartão de Receita Mensal */}
                     <View style={styles.metricCard}>
                         <View style={styles.metricHeader}>
                             <Text style={styles.metricLabel}>Receita Mensal</Text>
@@ -382,7 +423,7 @@ export default function Financeiro({ navigation }) {
                         </Text>
                     </View>
 
-                    {/* Despesas Mensais */}
+                    {/* Cartão de Despesas Mensais */}
                     <View style={styles.metricCard}>
                         <View style={styles.metricHeader}>
                             <Text style={styles.metricLabel}>Despesas Mensais</Text>
@@ -394,7 +435,7 @@ export default function Financeiro({ navigation }) {
                     </View>
                 </View>
 
-                {/* Seção de Transações Recentes */}
+                {/* Cabeçalho da seção de Transações Recentes */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>Transações Recentes</Text>
                     <TouchableOpacity
@@ -407,11 +448,13 @@ export default function Financeiro({ navigation }) {
                     </TouchableOpacity>
                 </View>
 
-                {/* Lista de Transações */}
+                {/* Cartão contêiner com a lista de transações do extrato */}
                 <View style={styles.transactionsCard}>
                     {displayedTransactions.map((item, index) => (
                         <View key={item.id}>
+                            {/* Linha individual da movimentação */}
                             <View style={styles.transactionRow}>
+                                {/* Ícone indicando entrada ou saída */}
                                 <View
                                     style={[
                                         styles.transactionIconContainer,
@@ -431,6 +474,7 @@ export default function Financeiro({ navigation }) {
                                     )}
                                 </View>
 
+                                {/* Informações de título e data da transação */}
                                 <View style={styles.transactionInfo}>
                                     <Text numberOfLines={1} style={styles.transactionTitle}>
                                         {item.title}
@@ -440,6 +484,7 @@ export default function Financeiro({ navigation }) {
                                     </Text>
                                 </View>
 
+                                {/* Valor da transação com sinal e cor condicional */}
                                 <Text
                                     style={[
                                         styles.transactionAmount,
@@ -452,6 +497,7 @@ export default function Financeiro({ navigation }) {
                                 </Text>
                             </View>
 
+                            {/* Linha divisória entre as transações */}
                             {index < displayedTransactions.length - 1 && (
                                 <View style={styles.transactionDivider} />
                             )}
@@ -469,6 +515,7 @@ export default function Financeiro({ navigation }) {
             >
                 <View style={styles.modalOverlay}>
                     <View style={styles.modalContent}>
+                        {/* Cabeçalho do modal */}
                         <View style={styles.modalHeader}>
                             <Text style={styles.modalTitle}>Ações Financeiras</Text>
                             <TouchableOpacity
@@ -541,6 +588,7 @@ export default function Financeiro({ navigation }) {
                                     value={pixAmount}
                                 />
 
+                                {/* Se o Pix já foi gerado, exibe o código para cópia e botão de verificação */}
                                 {pixCharge ? (
                                     <View style={styles.pixCodeContainer}>
                                         <Text style={styles.pixCodeHeader}>
@@ -553,6 +601,7 @@ export default function Financeiro({ navigation }) {
                                             {pixCharge.codigo_pagamento}
                                         </Text>
 
+                                        {/* Botão para consultar se o pagamento já foi recebido */}
                                         <TouchableOpacity
                                             activeOpacity={0.8}
                                             disabled={pixChecking}
@@ -572,6 +621,7 @@ export default function Financeiro({ navigation }) {
                                         </TouchableOpacity>
                                     </View>
                                 ) : (
+                                    /* Botão inicial para gerar a cobrança no banco */
                                     <TouchableOpacity
                                         activeOpacity={0.85}
                                         disabled={pixGenerating}
@@ -589,8 +639,9 @@ export default function Financeiro({ navigation }) {
                                 )}
                             </View>
                         ) : (
-                            /* Conteúdo da Aba Manual */
+                            /* Conteúdo da Aba Manual para lançamento de despesas ou receitas avulsas */
                             <View>
+                                {/* Seletor entre Receita e Despesa */}
                                 <View style={styles.typeSelectorRow}>
                                     <TouchableOpacity
                                         activeOpacity={0.8}
@@ -639,6 +690,7 @@ export default function Financeiro({ navigation }) {
                                     </TouchableOpacity>
                                 </View>
 
+                                {/* Campo de descrição */}
                                 <Text style={styles.inputLabel}>Descrição</Text>
                                 <TextInput
                                     onChangeText={setTxTitle}
@@ -648,6 +700,7 @@ export default function Financeiro({ navigation }) {
                                     value={txTitle}
                                 />
 
+                                {/* Campo de valor */}
                                 <Text style={styles.inputLabel}>Valor (R$)</Text>
                                 <TextInput
                                     keyboardType="decimal-pad"
@@ -658,6 +711,7 @@ export default function Financeiro({ navigation }) {
                                     value={txAmount}
                                 />
 
+                                {/* Campo de categoria */}
                                 <Text style={styles.inputLabel}>Categoria</Text>
                                 <TextInput
                                     onChangeText={setTxCategory}
@@ -667,6 +721,7 @@ export default function Financeiro({ navigation }) {
                                     value={txCategory}
                                 />
 
+                                {/* Botão para salvar o lançamento manual */}
                                 <TouchableOpacity
                                     activeOpacity={0.85}
                                     onPress={handleCreateManualTransaction}
@@ -682,17 +737,20 @@ export default function Financeiro({ navigation }) {
                 </View>
             </Modal>
 
-            {/* Menu Inferior do Fisioterapeuta */}
+            {/* Menu Inferior do Fisioterapeuta com a aba Financeiro selecionada */}
             <MenuFisioterapeuta activeTab="Financeiro" navigation={navigation} />
         </SafeAreaView>
     );
 }
 
+// Folha de estilos da tela Financeiro
 const styles = StyleSheet.create({
+    // Área segura da tela com fundo azul claro
     safeArea: {
         backgroundColor: '#F6FAFD',
         flex: 1,
     },
+    // Barra superior de cabeçalho
     header: {
         alignItems: 'center',
         flexDirection: 'row',
@@ -700,6 +758,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         paddingHorizontal: 16,
     },
+    // Botão circular de perfil
     profileButton: {
         alignItems: 'center',
         backgroundColor: '#E8F2FF',
@@ -708,6 +767,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         width: 40,
     },
+    // Logomarca central
     logo: {
         height: 43,
         left: '50%',
@@ -715,23 +775,27 @@ const styles = StyleSheet.create({
         transform: [{ translateX: -42 }],
         width: 84,
     },
+    // Botão do sino de notificações
     notificationButton: {
         alignItems: 'center',
         height: 40,
         justifyContent: 'center',
         width: 40,
     },
+    // Espaçamento interno do conteúdo rolável
     scrollContent: {
         paddingBottom: 28,
         paddingHorizontal: 16,
         paddingTop: 8,
     },
+    // Linha do título com botão de ação
     titleRow: {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginTop: 4,
     },
+    // Título da tela
     screenTitle: {
         color: '#171C1F',
         fontSize: 27,
@@ -739,28 +803,34 @@ const styles = StyleSheet.create({
         letterSpacing: -0.5,
         lineHeight: 33,
     },
+    // Emblema com status do banco
     bankBadge: {
         alignItems: 'center',
         flexDirection: 'row',
         gap: 6,
         marginTop: 4,
     },
+    // Ponto de status do banco
     bankDot: {
         borderRadius: 4,
         height: 8,
         width: 8,
     },
+    // Ponto verde quando online
     bankDotOnline: {
         backgroundColor: '#009766',
     },
+    // Ponto azul quando sincronizando
     bankDotSyncing: {
         backgroundColor: '#0058BC',
     },
+    // Texto do emblema do banco
     bankBadgeText: {
         color: '#64748B',
         fontSize: 12,
         fontWeight: '600',
     },
+    // Botão para criar nova transação
     newTransactionButton: {
         alignItems: 'center',
         backgroundColor: '#0058BC',
@@ -770,12 +840,14 @@ const styles = StyleSheet.create({
         paddingHorizontal: 13,
         paddingVertical: 9,
     },
+    // Texto do botão de nova transação
     newTransactionText: {
         color: '#FFFFFF',
         fontSize: 12,
         fontWeight: '700',
         lineHeight: 15,
     },
+    // Cartão principal com o saldo bancário
     heroCard: {
         backgroundColor: '#FFFFFF',
         borderRadius: 18,
@@ -790,6 +862,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.04,
         shadowRadius: 8,
     },
+    // Contêiner da marca d'água de carteira
     watermarkContainer: {
         alignItems: 'center',
         height: 94,
@@ -799,6 +872,7 @@ const styles = StyleSheet.create({
         top: 16,
         width: 94,
     },
+    // Corpo da carteira da marca d'água
     watermarkCard: {
         alignItems: 'flex-end',
         backgroundColor: '#E5EFF9',
@@ -808,6 +882,7 @@ const styles = StyleSheet.create({
         paddingRight: 6,
         width: 84,
     },
+    // Aba da carteira
     watermarkFlap: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
@@ -817,18 +892,21 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         width: 52,
     },
+    // Ponto decorativo da aba
     watermarkDot: {
         backgroundColor: '#E5EFF9',
         borderRadius: 7,
         height: 14,
         width: 14,
     },
+    // Rótulo do saldo atual
     heroLabel: {
         color: '#44474C',
         fontSize: 14,
         fontWeight: '500',
         marginBottom: 6,
     },
+    // Valor em destaque do saldo
     heroBalance: {
         color: '#171C1F',
         fontSize: 34,
@@ -836,6 +914,7 @@ const styles = StyleSheet.create({
         letterSpacing: -0.5,
         marginBottom: 12,
     },
+    // Emblema de tendência positiva
     trendingBadge: {
         alignItems: 'center',
         alignSelf: 'flex-start',
@@ -846,16 +925,19 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         paddingVertical: 5,
     },
+    // Texto do percentual de crescimento
     trendingText: {
         color: '#009766',
         fontSize: 12,
         fontWeight: '700',
     },
+    // Linha contendo os dois cartões de métricas
     metricsRow: {
         flexDirection: 'row',
         gap: 12,
         marginBottom: 22,
     },
+    // Cartão individual de métrica financeira
     metricCard: {
         backgroundColor: '#FFFFFF',
         borderRadius: 16,
@@ -867,40 +949,47 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.03,
         shadowRadius: 6,
     },
+    // Cabeçalho interno do cartão de métrica
     metricHeader: {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 16,
     },
+    // Rótulo da métrica
     metricLabel: {
         color: '#44474C',
         fontSize: 13,
         fontWeight: '600',
     },
+    // Valor monetário da métrica
     metricValue: {
         color: '#171C1F',
         fontSize: 22,
         fontWeight: '800',
         letterSpacing: -0.3,
     },
+    // Cabeçalho da seção de transações
     sectionHeader: {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 12,
     },
+    // Título da seção
     sectionTitle: {
         color: '#171C1F',
         fontSize: 21,
         fontWeight: '800',
         letterSpacing: -0.3,
     },
+    // Texto do botão "Ver tudo"
     seeAllText: {
         color: '#0058BC',
         fontSize: 14,
         fontWeight: '700',
     },
+    // Cartão contêiner com a lista de transações
     transactionsCard: {
         backgroundColor: '#FFFFFF',
         borderRadius: 16,
@@ -912,11 +1001,13 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.03,
         shadowRadius: 6,
     },
+    // Linha de cada transação
     transactionRow: {
         alignItems: 'center',
         flexDirection: 'row',
         paddingVertical: 12,
     },
+    // Círculo com o ícone da movimentação
     transactionIconContainer: {
         alignItems: 'center',
         borderRadius: 21,
@@ -924,40 +1015,50 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         width: 42,
     },
+    // Fundo azul claro para receitas
     incomeIconBg: {
         backgroundColor: '#DCE9FF',
     },
+    // Fundo vermelho claro para despesas
     expenseIconBg: {
         backgroundColor: '#FFDAD6',
     },
+    // Informações da transação
     transactionInfo: {
         flex: 1,
         marginLeft: 13,
     },
+    // Título da transação
     transactionTitle: {
         color: '#171C1F',
         fontSize: 15,
         fontWeight: '700',
     },
+    // Subtítulo com data e categoria
     transactionSubtitle: {
         color: '#74777F',
         fontSize: 12,
         marginTop: 3,
     },
+    // Valor da movimentação
     transactionAmount: {
         fontSize: 15,
         fontWeight: '700',
     },
+    // Cor verde para valor de entrada
     incomeAmount: {
         color: '#009766',
     },
+    // Cor vermelha para valor de saída
     expenseAmount: {
         color: '#BA1A1A',
     },
+    // Divisor entre as transações
     transactionDivider: {
         backgroundColor: '#F1F4F9',
         height: 1,
     },
+    // Camada escurecida sobreposta pelo modal
     modalOverlay: {
         alignItems: 'center',
         backgroundColor: 'rgba(0, 0, 0, 0.45)',
@@ -965,6 +1066,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         padding: 20,
     },
+    // Conteúdo branco do modal
     modalContent: {
         backgroundColor: '#FFFFFF',
         borderRadius: 20,
@@ -972,17 +1074,20 @@ const styles = StyleSheet.create({
         padding: 22,
         width: '100%',
     },
+    // Cabeçalho do modal
     modalHeader: {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 16,
     },
+    // Título do modal
     modalTitle: {
         color: '#171C1F',
         fontSize: 18,
         fontWeight: '700',
     },
+    // Linha das abas do modal
     modalTabRow: {
         backgroundColor: '#F1F5F9',
         borderRadius: 10,
@@ -990,6 +1095,7 @@ const styles = StyleSheet.create({
         marginBottom: 16,
         padding: 4,
     },
+    // Botão da aba
     modalTabButton: {
         alignItems: 'center',
         borderRadius: 8,
@@ -999,6 +1105,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         paddingVertical: 8,
     },
+    // Aba ativa
     modalTabActive: {
         backgroundColor: '#FFFFFF',
         elevation: 1,
@@ -1007,15 +1114,18 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.1,
         shadowRadius: 2,
     },
+    // Texto da aba inativa
     modalTabText: {
         color: '#64748B',
         fontSize: 13,
         fontWeight: '600',
     },
+    // Texto da aba ativa
     modalTabTextActive: {
         color: '#0058BC',
         fontWeight: '700',
     },
+    // Caixa com o código Pix gerado
     pixCodeContainer: {
         backgroundColor: '#F8FAFC',
         borderColor: '#E2E8F0',
@@ -1024,12 +1134,14 @@ const styles = StyleSheet.create({
         marginTop: 8,
         padding: 14,
     },
+    // Cabeçalho do código Pix
     pixCodeHeader: {
         color: '#334155',
         fontSize: 12,
         fontWeight: '700',
         marginBottom: 6,
     },
+    // Texto com o código Copia e Cola
     pixCodeText: {
         backgroundColor: '#EDF2F7',
         borderRadius: 6,
@@ -1038,6 +1150,7 @@ const styles = StyleSheet.create({
         fontSize: 12,
         padding: 10,
     },
+    // Botão para checar se o Pix foi pago
     checkPixButton: {
         alignItems: 'center',
         borderColor: '#0058BC',
@@ -1049,16 +1162,19 @@ const styles = StyleSheet.create({
         marginTop: 12,
         paddingVertical: 10,
     },
+    // Texto do botão de checar Pix
     checkPixButtonText: {
         color: '#0058BC',
         fontSize: 13,
         fontWeight: '700',
     },
+    // Linha com os seletores de tipo de transação (Receita / Despesa)
     typeSelectorRow: {
         flexDirection: 'row',
         gap: 10,
         marginBottom: 16,
     },
+    // Botão seletor de tipo
     typeSelectorButton: {
         alignItems: 'center',
         borderColor: '#E2E8F0',
@@ -1070,29 +1186,35 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         paddingVertical: 10,
     },
+    // Estilo ativo para receita
     typeSelectorIncomeActive: {
         backgroundColor: '#009766',
         borderColor: '#009766',
     },
+    // Estilo ativo para despesa
     typeSelectorExpenseActive: {
         backgroundColor: '#BA1A1A',
         borderColor: '#BA1A1A',
     },
+    // Texto do seletor de tipo
     typeSelectorText: {
         color: '#44474C',
         fontSize: 13,
         fontWeight: '600',
     },
+    // Texto do seletor ativo
     typeSelectorTextActive: {
         color: '#FFFFFF',
         fontWeight: '700',
     },
+    // Rótulo dos campos de entrada do modal
     inputLabel: {
         color: '#44474C',
         fontSize: 13,
         fontWeight: '600',
         marginBottom: 6,
     },
+    // Campo de entrada de texto do modal
     modalInput: {
         backgroundColor: '#F6FAFD',
         borderColor: '#DFE3E6',
@@ -1104,6 +1226,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 12,
         paddingVertical: 10,
     },
+    // Botão de salvar no rodapé do modal
     saveTransactionButton: {
         alignItems: 'center',
         backgroundColor: '#0058BC',
@@ -1111,6 +1234,7 @@ const styles = StyleSheet.create({
         marginTop: 6,
         paddingVertical: 12,
     },
+    // Texto do botão de salvar
     saveTransactionButtonText: {
         color: '#FFFFFF',
         fontSize: 15,

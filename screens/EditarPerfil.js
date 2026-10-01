@@ -1,6 +1,10 @@
+// Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
+// Importa o seletor de imagens da Expo para permitir upload da foto de perfil.
 import * as ImagePicker from 'expo-image-picker';
+// Importa o React e hooks para efeitos e controle de estados locais.
 import React, { useEffect, useState } from 'react';
+// Importa os blocos de construção de interface do React Native.
 import {
     ActivityIndicator,
     Alert,
@@ -16,11 +20,16 @@ import {
     TextInput,
     View,
 } from 'react-native';
+// Importa SafeAreaView para respeitar os limites de tela no topo e laterais.
 import { SafeAreaView } from 'react-native-safe-area-context';
+// Importa o cabeçalho padronizado do aplicativo.
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
+// Importa as funções de serviço para consulta e atualização de perfil do usuário.
 import { getUserProfile, updateUserProfile } from '../services/usuario/perfil';
+// Importa a leitura da sessão armazenada localmente no aparelho.
 import { getSession } from '../services/usuario/usuarioStorage';
 
+// Valores padrão iniciais do formulário caso ainda não tenham sido carregados.
 const DEFAULT_FORM = {
     name: 'Dr. Fisioterapeuta',
     email: 'usuario@mova.com',
@@ -30,34 +39,46 @@ const DEFAULT_FORM = {
     phone: '(11) 99999-9999',
 };
 
+// Tela de edição de dados pessoais e profissionais (CREFITO) com upload de foto de perfil.
 export default function EditarPerfil({ navigation, route }) {
+    // Estado unificado com todos os campos de texto do cadastro.
     const [form, setForm] = useState({
         ...DEFAULT_FORM,
         name: route?.params?.nome || DEFAULT_FORM.name,
         email: route?.params?.email || DEFAULT_FORM.email,
     });
+    // Identifica se o usuário logado é fisioterapeuta para exibir o campo CREFITO.
     const [isTherapist, setIsTherapist] = useState(Boolean(route?.params?.isFisioterapeuta));
+    // Controla o carregamento inicial dos dados vindos do backend.
     const [isLoading, setIsLoading] = useState(true);
+    // Controla o estado de envio durante a chamada assíncrona de salvamento.
     const [isSaving, setIsSaving] = useState(false);
+    // Controla a visibilidade do modal de confirmação antes de salvar.
     const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
+    // Guarda a URI da foto exibida na interface.
     const [profilePhoto, setProfilePhoto] = useState(null);
+    // Guarda o arquivo ou objeto de imagem preparado para envio multipart/form-data.
     const [selectedPhoto, setSelectedPhoto] = useState(null);
 
+    // Carrega os dados reais do perfil e da sessão ao montar a tela.
     useEffect(() => {
         let isMounted = true;
 
         async function loadUser() {
             try {
+                // Recupera sessão e perfil de forma assíncrona.
                 const session = await getSession();
                 const profile = await getUserProfile();
 
                 if (isMounted) {
+                    // Detecta se o usuário é fisioterapeuta pelo tipo de perfil ou presença de CREFITO.
                     const therapistDetected =
                         session?.user?.profileType === 1 ||
                         Boolean(route?.params?.isFisioterapeuta) ||
                         Boolean(profile?.crefito);
 
                     setIsTherapist(therapistDetected);
+                    // Atualiza os campos do formulário com os dados retornados pelo backend.
                     setForm((currentForm) => ({
                         ...currentForm,
                         name: profile?.nome || session?.user?.name || currentForm.name,
@@ -65,6 +86,7 @@ export default function EditarPerfil({ navigation, route }) {
                         cpf: formatCpf(profile?.cpf || ''),
                         crefito: profile?.crefito || '',
                     }));
+                    // Atualiza a foto de perfil cadastrada se houver.
                     setProfilePhoto(profile?.foto_perfil || null);
                 }
             } catch (error) {
@@ -85,11 +107,14 @@ export default function EditarPerfil({ navigation, route }) {
         };
     }, [route?.params?.isFisioterapeuta]);
 
+    // Atualiza um campo específico no estado do formulário.
     const updateField = (field, value) => {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
     };
 
+    // Abre a galeria de imagens ou a câmera do celular com validação de permissões.
     const openImagePicker = async (source) => {
+        // Solicita a permissão adequada conforme a origem escolhida.
         const permission = source === 'camera'
             ? await ImagePicker.requestCameraPermissionsAsync()
             : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -99,23 +124,28 @@ export default function EditarPerfil({ navigation, route }) {
             return;
         }
 
+        // Opções de recorte quadrado 1:1 e compressão suave.
         const options = {
             allowsEditing: true,
             aspect: [1, 1],
             mediaTypes: ['images'],
             quality: 0.8,
         };
+        // Abre o seletor nativo da plataforma.
         const result = source === 'camera'
             ? await ImagePicker.launchCameraAsync(options)
             : await ImagePicker.launchImageLibraryAsync(options);
 
+        // Se o usuário cancelou a escolha, não faz nada.
         if (result.canceled || !result.assets?.[0]) {
             return;
         }
 
+        // Obtém o primeiro arquivo selecionado e identifica sua extensão.
         const asset = result.assets[0];
         const extension = asset.uri.split('.').pop()?.toLowerCase() || 'jpg';
 
+        // Atualiza a pré-visualização e estrutura o objeto de envio multipart.
         setProfilePhoto(asset.uri);
         setSelectedPhoto(asset.file || {
             uri: asset.uri,
@@ -124,6 +154,7 @@ export default function EditarPerfil({ navigation, route }) {
         });
     };
 
+    // Abre diálogo para o usuário escolher entre tirar foto na Câmera ou selecionar da Galeria.
     const selectProfilePhoto = () => {
         Alert.alert('Foto de perfil', 'Escolha como deseja adicionar sua foto.', [
             { text: 'Cancelar', style: 'cancel' },
@@ -132,6 +163,7 @@ export default function EditarPerfil({ navigation, route }) {
         ]);
     };
 
+    // Valida o preenchimento dos campos obrigatórios antes de abrir o modal de confirmação.
     const handleSave = () => {
         if (!form.name.trim() || !form.email.trim()) {
             Alert.alert('Dados incompletos', 'Preencha seu nome completo e e-mail.');
@@ -148,9 +180,11 @@ export default function EditarPerfil({ navigation, route }) {
             return;
         }
 
+        // Abre o modal de confirmação.
         setIsConfirmationVisible(true);
     };
 
+    // Executa a requisição assíncrona de atualização no backend.
     const confirmSave = async () => {
         try {
             setIsSaving(true);
@@ -173,6 +207,7 @@ export default function EditarPerfil({ navigation, route }) {
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
+            {/* Cabeçalho com botão de voltar e título da tela. */}
             <ScreenHeader navigation={navigation} title="Editar perfil" />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -184,6 +219,7 @@ export default function EditarPerfil({ navigation, route }) {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
+                    {/* Botão interativo do Avatar com ícone de câmera e pré-visualização. */}
                     <Pressable
                         accessibilityLabel="Alterar foto de perfil"
                         accessibilityRole="button"
@@ -202,12 +238,16 @@ export default function EditarPerfil({ navigation, route }) {
                         </View>
                     </Pressable>
 
+                    {/* Exibe indicador giratório durante o carregamento inicial dos dados. */}
                     {isLoading ? (
                         <ActivityIndicator color="#146BE8" style={styles.loading} />
                     ) : (
                         <View style={styles.form}>
+                            {/* Campo de nome completo. */}
                             <Field label="Nome completo" onChangeText={(value) => updateField('name', value)} value={form.name} />
+                            {/* Campo de e-mail. */}
                             <Field label="E-mail" keyboardType="email-address" onChangeText={(value) => updateField('email', value)} value={form.email} />
+                            {/* Campo de registro profissional CREFITO exclusivo para fisioterapeutas. */}
                             {isTherapist && (
                                 <Field
                                     autoCapitalize="characters"
@@ -217,15 +257,19 @@ export default function EditarPerfil({ navigation, route }) {
                                     value={form.crefito}
                                 />
                             )}
+                            {/* Campo de CPF com máscara automática. */}
                             <Field label="CPF" keyboardType="numeric" maxLength={14} onChangeText={(value) => updateField('cpf', formatCpf(value))} value={form.cpf} />
+                            {/* Campo de data de nascimento. */}
                             <Field
                                 label="Data de nascimento"
                                 onChangeText={(value) => updateField('birthDate', value)}
                                 rightIcon="calendar"
                                 value={form.birthDate}
                             />
+                            {/* Campo de telefone. */}
                             <Field label="Telefone" keyboardType="phone-pad" onChangeText={(value) => updateField('phone', value)} value={form.phone} />
 
+                            {/* Botão para submeter as alterações feitas. */}
                             <Pressable
                                 accessibilityRole="button"
                                 disabled={isSaving}
@@ -235,6 +279,7 @@ export default function EditarPerfil({ navigation, route }) {
                                 {isSaving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Salvar alterações</Text>}
                             </Pressable>
 
+                            {/* Botão de atalho para navegar até a alteração de senha. */}
                             <Pressable
                                 accessibilityRole="button"
                                 onPress={() => navigation?.navigate('AlterarSenha')}
@@ -246,6 +291,7 @@ export default function EditarPerfil({ navigation, route }) {
                     )}
                 </ScrollView>
 
+                {/* Modal de diálogo para confirmação do salvamento. */}
                 <Modal
                     animationType="fade"
                     onRequestClose={() => !isSaving && setIsConfirmationVisible(false)}
@@ -288,6 +334,7 @@ export default function EditarPerfil({ navigation, route }) {
     );
 }
 
+// Componente auxiliar de campo com rótulo e caixa de texto estilizada.
 function Field({ label, rightIcon, ...inputProps }) {
     return (
         <View style={styles.fieldGroup}>
@@ -305,6 +352,7 @@ function Field({ label, rightIcon, ...inputProps }) {
     );
 }
 
+// Aplica a máscara brasileira de CPF: 000.000.000-00.
 function formatCpf(value) {
     return String(value)
         .replace(/\D/g, '')
@@ -314,6 +362,7 @@ function formatCpf(value) {
         .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 }
 
+// Estilos visuais do formulário de edição de perfil e modal de confirmação.
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F6F9FD' },
     keyboardView: { flex: 1 },

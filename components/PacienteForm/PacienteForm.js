@@ -1,5 +1,8 @@
+// Importa a coleção de ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
+// Importa o React e o hook de estado local useState.
 import React, { useState } from 'react';
+// Importa componentes visuais do React Native para construção de telas completas de formulário.
 import {
     ActivityIndicator,
     Alert,
@@ -10,8 +13,10 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+// Importa o componente SafeAreaView para respeitar os limites do topo da tela.
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+// Estrutura inicial vazia de dados de cadastro de um novo paciente.
 const EMPTY_PATIENT = {
     name: '',
     email: '',
@@ -22,6 +27,7 @@ const EMPTY_PATIENT = {
     notes: '',
 };
 
+// Metadados dos campos do formulário para renderização automatizada e padronizada.
 const PATIENT_FIELDS = [
     {
         key: 'name',
@@ -62,33 +68,44 @@ const PATIENT_FIELDS = [
     },
 ];
 
+// Componente de formulário reutilizável para criação e edição de prontuários de pacientes.
 export default function PacienteForm({ navigation, onDeactivate, onSubmit, patient, title }) {
+    // Inicializa o estado do formulário mesclando o modelo vazio com os dados existentes caso seja edição.
     const [form, setForm] = useState(() => ({ ...EMPTY_PATIENT, ...patient }));
+    // Controla o indicador de salvamento para evitar múltiplos envios simultâneos.
     const [isSaving, setIsSaving] = useState(false);
+    // Identifica se estamos em modo de edição (quando já existe um id atribuído).
     const isEditing = Boolean(patient?.id);
 
+    // Atualiza um campo específico no estado unificado do formulário.
     const updateField = (field, value) => {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
     };
 
+    // Submete os dados preenchidos acionando a função onSubmit injetada pelo componente pai.
     const handleSubmit = async () => {
+        // Ignora cliques adicionais se já estiver em processamento.
         if (isSaving) return;
 
         setIsSaving(true);
         try {
+            // Executa a operação assíncrona (create ou update).
             await onSubmit(form);
+            // Notifica o fisioterapeuta sobre o sucesso e retorna para a lista.
             Alert.alert(
                 'Sucesso',
                 isEditing ? 'Paciente atualizado com sucesso.' : 'Paciente cadastrado com sucesso.',
                 [{ text: 'OK', onPress: () => navigation.goBack() }],
             );
         } catch (error) {
+            // Exibe mensagem de erro caso o backend recuse os dados.
             Alert.alert('Não foi possível salvar', error.message);
         } finally {
             setIsSaving(false);
         }
     };
 
+    // Abre diálogo de confirmação para inativar o cadastro do paciente sem apagar o histórico clínico.
     const handleDeactivate = () => {
         Alert.alert(
             'Inativar paciente?',
@@ -101,7 +118,9 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
                     onPress: async () => {
                         setIsSaving(true);
                         try {
+                            // Chama a função de inativação no serviço de pacientes.
                             await onDeactivate(patient.id);
+                            // Retorna para a tela anterior.
                             navigation.goBack();
                         } catch (error) {
                             Alert.alert('Não foi possível inativar', error.message);
@@ -115,7 +134,9 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
     };
 
     return (
+        // Contêiner principal com safe area superior.
         <SafeAreaView style={styles.container} edges={['top']}>
+            {/* Cabeçalho da tela contendo botão voltar e título do formulário. */}
             <View style={styles.header}>
                 <TouchableOpacity
                     accessibilityLabel="Voltar"
@@ -129,14 +150,19 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
                 <View style={styles.headerSpacer} />
             </View>
 
+            {/* Conteúdo rolável do formulário para evitar que o teclado oculte os campos inferiores. */}
             <ScrollView
                 contentContainerStyle={styles.content}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
             >
+                {/* Seção visual do avatar e foto do paciente. */}
                 <PatientAvatar />
 
+                {/* Título da seção de dados cadastrais. */}
                 <Text style={styles.sectionTitle}>Dados pessoais</Text>
+
+                {/* Renderização dinâmica de cada um dos campos do formulário. */}
                 {PATIENT_FIELDS.map((field) => (
                     <View key={field.key} style={styles.fieldGroup}>
                         <Text style={styles.label}>{field.label}</Text>
@@ -152,6 +178,7 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
                     </View>
                 ))}
 
+                {/* Seção adicional para anotações clínicas e observações do fisioterapeuta. */}
                 <Text style={[styles.sectionTitle, styles.notesTitle]}>Observações</Text>
                 <TextInput
                     multiline
@@ -164,6 +191,7 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
                     value={form.notes}
                 />
 
+                {/* Botão de ação principal: Cadastrar ou Salvar alterações. */}
                 <TouchableOpacity
                     activeOpacity={0.86}
                     disabled={isSaving}
@@ -179,6 +207,7 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
                     )}
                 </TouchableOpacity>
 
+                {/* Botão opcional exibido apenas durante a edição para inativação do paciente. */}
                 {isEditing ? (
                     <TouchableOpacity
                         activeOpacity={0.8}
@@ -195,6 +224,7 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
     );
 }
 
+// Subcomponente estético para exibição do avatar com ícone de câmera para adicionar foto.
 function PatientAvatar() {
     return (
         <View style={styles.avatarSection}>
@@ -213,6 +243,7 @@ function PatientAvatar() {
     );
 }
 
+// Estilos visuais do formulário de cadastro de paciente.
 const styles = StyleSheet.create({
     container: {
         backgroundColor: '#F6FAFD',

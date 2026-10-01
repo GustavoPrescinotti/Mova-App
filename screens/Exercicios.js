@@ -1,5 +1,8 @@
+// Importa ícones das famílias Feather e MaterialCommunityIcons da Expo.
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+// Importa a biblioteca React.
 import React from 'react';
+// Importa componentes visuais do React Native para rolagem, cabeçalho e toques.
 import {
     ScrollView,
     StatusBar,
@@ -8,10 +11,14 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+// Importa SafeAreaView para respeitar os limites superiores do dispositivo.
 import { SafeAreaView } from 'react-native-safe-area-context';
+// Importa o logotipo oficial do Mova.
 import AppLogo from '../components/AppLogo/AppLogo';
+// Importa a barra de navegação inferior do paciente.
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 
+// Lista de exercícios fisioterapêuticos prescritos e disponíveis para o paciente.
 const EXERCISES = [
     {
         id: 'alongamento',
@@ -42,12 +49,15 @@ const EXERCISES = [
     },
 ];
 
+// Tela do Plano de Exercícios diários prescritos para o paciente.
 export default function Exercicios({ navigation }) {
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6FAFD" />
+            {/* Cabeçalho do paciente com avatar de perfil e sino de notificações. */}
             <PatientHeader navigation={navigation} />
 
+            {/* Conteúdo rolável contendo o resumo de progresso diário e os cards de exercícios. */}
             <ScrollView
                 bounces={false}
                 contentContainerStyle={styles.content}
@@ -58,8 +68,10 @@ export default function Exercicios({ navigation }) {
                     Siga seu plano de tratamento e complete os exercícios de hoje.
                 </Text>
 
+                {/* Resumo do progresso de conclusão das atividades de hoje. */}
                 <DailyProgress />
 
+                {/* Seção com a lista dos exercícios prescritos. */}
                 <Text style={styles.sectionTitle}>Seu plano</Text>
                 <View style={styles.exerciseList}>
                     {EXERCISES.map((exercise) => (
@@ -68,14 +80,17 @@ export default function Exercicios({ navigation }) {
                 </View>
             </ScrollView>
 
+            {/* Barra de navegação inferior com a aba Exercícios ativa. */}
             <MenuUsuario activeTab="Exercises" navigation={navigation} />
         </SafeAreaView>
     );
 }
 
+// Subcomponente de cabeçalho superior do paciente com atalhos para Perfil e Notificações.
 function PatientHeader({ navigation }) {
     return (
         <View style={styles.header}>
+            {/* Botão de avatar que direciona para a tela de Perfil. */}
             <TouchableOpacity
                 accessibilityLabel="Abrir perfil"
                 activeOpacity={0.8}
@@ -84,7 +99,11 @@ function PatientHeader({ navigation }) {
             >
                 <Feather name="user" size={20} color="#0867CF" />
             </TouchableOpacity>
+
+            {/* Logotipo Mova centralizado no topo. */}
             <AppLogo style={styles.logo} />
+
+            {/* Botão de sino que abre a Central de Notificações. */}
             <TouchableOpacity
                 accessibilityLabel="Abrir notificações"
                 activeOpacity={0.8}
@@ -97,6 +116,7 @@ function PatientHeader({ navigation }) {
     );
 }
 
+// Subcomponente do card de progresso diário indicando o total de exercícios completados.
 function DailyProgress() {
     return (
         <View style={styles.progressSummary}>
@@ -112,6 +132,7 @@ function DailyProgress() {
     );
 }
 
+// Subcomponente do card individual do exercício com ícone temático, descrição e botão de play.
 function ExerciseCard({ exercise }) {
     return (
         <TouchableOpacity
@@ -119,6 +140,7 @@ function ExerciseCard({ exercise }) {
             activeOpacity={0.84}
             style={styles.exerciseCard}
         >
+            {/* Ilustração / ícone vetorial da atividade em fundo pastel. */}
             <View style={[
                 styles.exerciseArtwork,
                 { backgroundColor: exercise.iconBackground },
@@ -130,6 +152,7 @@ function ExerciseCard({ exercise }) {
                 />
             </View>
 
+            {/* Informações detalhadas do exercício: título, descrição e tempo. */}
             <View style={styles.exerciseInfo}>
                 <Text numberOfLines={2} style={styles.exerciseTitle}>
                     {exercise.title}
@@ -143,6 +166,7 @@ function ExerciseCard({ exercise }) {
                 </View>
             </View>
 
+            {/* Botão circular de play para iniciar o exercício com câmera e IA. */}
             <View style={styles.playButton}>
                 <Feather name="play" size={16} color="#FFFFFF" />
             </View>
@@ -150,6 +174,7 @@ function ExerciseCard({ exercise }) {
     );
 }
 
+// Estilos visuais da tela de exercícios do paciente.
 const styles = StyleSheet.create({
     container: {
         backgroundColor: '#F6FAFD',

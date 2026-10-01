@@ -1,5 +1,8 @@
+// Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
+// Importa o React e hooks para efeitos e estados locais.
 import React, { useEffect, useState } from 'react';
+// Importa blocos de UI do React Native para construção de telas de agendamento.
 import {
     ActivityIndicator,
     Alert,
@@ -11,10 +14,14 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+// Importa SafeAreaView para respeitar as bordas seguras no topo.
 import { SafeAreaView } from 'react-native-safe-area-context';
+// Importa o serviço que consulta os pacientes com status ativo.
 import { listActivePatients } from '../services/fisioterapeuta/pacientes';
+// Importa o serviço que cadastra as sessões no backend.
 import { createSessions } from '../services/fisioterapeuta/sessoes';
 
+// Converte datas brasileiras no formato dd/mm/aaaa para o formato padrão do banco: aaaa-mm-dd.
 function normalizeDate(value) {
     const parts = value.split('/');
     if (parts.length === 3) {
@@ -23,26 +30,41 @@ function normalizeDate(value) {
     return value;
 }
 
+// Tela de agendamento de novas sessões e prescrição de pacotes fisioterapêuticos.
 export default function NovaSessao({ navigation, route }) {
+    // Controla se o paciente deve receber notificação da sessão agendada.
     const [shouldNotifyPatient, setShouldNotifyPatient] = useState(true);
+    // Lista de pacientes ativos disponíveis para atendimento.
     const [patients, setPatients] = useState([]);
+    // Índice do paciente atualmente selecionado no seletor cíclico.
     const [selectedPatientIndex, setSelectedPatientIndex] = useState(-1);
+    // CPF do paciente selecionado para envio ao backend.
     const [patientCpf, setPatientCpf] = useState('');
+    // Data agendada da sessão.
     const [date, setDate] = useState('');
+    // Horário previsto para início do atendimento.
     const [time, setTime] = useState('');
+    // Duração estimada em minutos da sessão (padrão 45 min).
     const [duration, setDuration] = useState('45');
+    // Quantidade total de sessões do pacote contratado (padrão 1).
     const [quantity, setQuantity] = useState('1');
+    // Valor em reais cobrado por sessão.
     const [value, setValue] = useState('100');
+    // Indicador de carregamento durante a criação da sessão.
     const [isSaving, setIsSaving] = useState(false);
+    // Quantidade de exercícios já selecionados vindos da tela AdicionarExercicios.
     const selectedExerciseCount = route.params?.selectedCount || 0;
+    // Paciente selecionado com base no índice atual.
     const selectedPatient = patients[selectedPatientIndex];
 
+    // Carrega a lista de pacientes ativos do fisioterapeuta ao abrir a tela.
     useEffect(() => {
         listActivePatients()
             .then((response) => setPatients(response.pacientes || []))
             .catch((error) => Alert.alert('Não foi possível carregar os pacientes', error.message));
     }, []);
 
+    // Alterna para o próximo paciente da lista a cada toque no campo de seleção.
     const selectNextPatient = () => {
         if (!patients.length) {
             Alert.alert('Nenhum paciente ativo foi encontrado.');
@@ -53,6 +75,7 @@ export default function NovaSessao({ navigation, route }) {
         setPatientCpf(patients[nextIndex].cpf || '');
     };
 
+    // Submete o agendamento da sessão para o serviço da API.
     const handleSubmit = async () => {
         if (!patientCpf.trim()) {
             Alert.alert('Selecione um paciente ou informe o CPF.');
@@ -81,9 +104,12 @@ export default function NovaSessao({ navigation, route }) {
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
+            {/* Cabeçalho da página com botão voltar. */}
             <PageHeader title="Nova sessão" onBack={() => navigation.goBack()} />
 
+            {/* Conteúdo com os campos do formulário de agendamento. */}
             <ScrollView contentContainerStyle={styles.content}>
+                {/* Seletor do paciente ativo. */}
                 <SelectField
                     label="Paciente"
                     onPress={selectNextPatient}
@@ -91,6 +117,7 @@ export default function NovaSessao({ navigation, route }) {
                     value={selectedPatient?.nome}
                 />
 
+                {/* Campo para visualização ou edição direta do CPF do paciente. */}
                 <FormField
                     keyboardType="numeric"
                     label="CPF do paciente"
@@ -99,6 +126,7 @@ export default function NovaSessao({ navigation, route }) {
                     value={patientCpf}
                 />
 
+                {/* Linha horizontal para data e horário da sessão. */}
                 <View style={styles.fieldRow}>
                     <View style={styles.halfField}>
                         <FormField
@@ -120,6 +148,7 @@ export default function NovaSessao({ navigation, route }) {
                     </View>
                 </View>
 
+                {/* Linha horizontal para duração estimada e tipo da sessão. */}
                 <View style={styles.fieldRow}>
                     <View style={styles.halfField}>
                         <FormField
@@ -136,6 +165,7 @@ export default function NovaSessao({ navigation, route }) {
                     </View>
                 </View>
 
+                {/* Linha horizontal para quantidade de sessões do pacote e valor cobrado. */}
                 <View style={styles.fieldRow}>
                     <View style={styles.halfField}>
                         <FormField
@@ -157,12 +187,14 @@ export default function NovaSessao({ navigation, route }) {
                     </View>
                 </View>
 
+                {/* Seletor e contador de exercícios a prescrever na sessão. */}
                 <SectionTitle>Exercícios da sessão</SectionTitle>
                 <ExerciseSelector
                     count={selectedExerciseCount}
                     onPress={() => navigation.navigate('AdicionarExercicios')}
                 />
 
+                {/* Área para anotações do plano de tratamento e objetivos da sessão. */}
                 <SectionTitle>Objetivo e observações</SectionTitle>
                 <TextInput
                     multiline
@@ -172,6 +204,7 @@ export default function NovaSessao({ navigation, route }) {
                     textAlignVertical="top"
                 />
 
+                {/* Card com interruptor para notificar o paciente sobre o agendamento. */}
                 <View style={styles.notificationCard}>
                     <Feather name="bell" size={25} color="#1471E6" />
                     <View style={styles.flexContent}>
@@ -186,6 +219,7 @@ export default function NovaSessao({ navigation, route }) {
                     />
                 </View>
 
+                {/* Banner informativo de confirmação na agenda. */}
                 <View style={styles.infoBanner}>
                     <Feather name="info" size={19} color="#1471E6" />
                     <Text style={styles.infoText}>
@@ -193,6 +227,7 @@ export default function NovaSessao({ navigation, route }) {
                     </Text>
                 </View>
 
+                {/* Botão de confirmação para agendar e cadastrar a sessão. */}
                 <TouchableOpacity
                     activeOpacity={0.85}
                     disabled={isSaving}
@@ -213,6 +248,7 @@ export default function NovaSessao({ navigation, route }) {
     );
 }
 
+// Subcomponente de cabeçalho da página de agendamento.
 function PageHeader({ title, onBack }) {
     return (
         <View style={styles.header}>
@@ -225,10 +261,12 @@ function PageHeader({ title, onBack }) {
     );
 }
 
+// Subcomponente de título de seção em negrito.
 function SectionTitle({ children }) {
     return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
+// Subcomponente de campo de formulário com rótulo e ícone.
 function FormField({ label, icon, ...inputProps }) {
     return (
         <View style={styles.fieldGroup}>
@@ -245,6 +283,7 @@ function FormField({ label, icon, ...inputProps }) {
     );
 }
 
+// Subcomponente de seleção com chevron e rótulo descritivo.
 function SelectField({ label, icon, onPress, placeholder, value }) {
     return (
         <View style={styles.fieldGroup}>
@@ -258,6 +297,7 @@ function SelectField({ label, icon, onPress, placeholder, value }) {
     );
 }
 
+// Subcomponente do seletor de exercícios com contador e botão de mais (+).
 function ExerciseSelector({ count, onPress }) {
     const description = count
         ? `${count} exercícios selecionados`
@@ -279,6 +319,7 @@ function ExerciseSelector({ count, onPress }) {
     );
 }
 
+// Estilos visuais da tela de agendamento de sessão.
 const styles = StyleSheet.create({
     container: {
         backgroundColor: '#F6FAFE',

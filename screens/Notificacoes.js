@@ -1,5 +1,8 @@
+// Importa ícones das famílias Feather e MaterialCommunityIcons da Expo.
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+// Importa o React e hooks para memorização (useMemo) e estado (useState).
 import React, { useMemo, useState } from 'react';
+// Importa componentes visuais do React Native para lista rolável, textos e toques.
 import {
     Pressable,
     ScrollView,
@@ -8,9 +11,12 @@ import {
     Text,
     View,
 } from 'react-native';
+// Importa o componente SafeAreaView para respeitar os entalhes superiores e laterais.
 import { SafeAreaView } from 'react-native-safe-area-context';
+// Importa o cabeçalho padronizado do aplicativo.
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 
+// Notificações iniciais demonstrativas sobre sessões, exercícios e progresso.
 const INITIAL_NOTIFICATIONS = [
     {
         id: 'appointment',
@@ -58,43 +64,55 @@ const INITIAL_NOTIFICATIONS = [
     },
 ];
 
+// Tela da Central de Notificações com filtro de lidas/não lidas e agrupamento por período.
 export default function Notificacoes({ navigation }) {
+    // Filtro ativo: 'all' (todas) ou 'unread' (somente não lidas).
     const [activeFilter, setActiveFilter] = useState('all');
+    // Lista de notificações armazenada em memória.
     const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
 
+    // Filtra dinamicamente as notificações visíveis com base na aba de filtro selecionada.
     const visibleNotifications = useMemo(
         () => notifications.filter((notification) => activeFilter === 'all' || notification.unread),
         [activeFilter, notifications],
     );
 
+    // Marca uma notificação individual como lida ao tocar sobre ela.
     const markAsRead = (id) => {
         setNotifications((currentNotifications) => currentNotifications.map((notification) => (
             notification.id === id ? { ...notification, unread: false } : notification
         )));
     };
 
+    // Períodos temporais de agrupamento dos avisos.
     const periods = ['Hoje', 'Ontem'];
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
+            {/* Cabeçalho superior com botão voltar. */}
             <ScreenHeader navigation={navigation} title="Notificações" />
 
+            {/* Abas superiores para alternar entre "Todas" e "Não lidas". */}
             <View style={styles.filters}>
                 <FilterButton active={activeFilter === 'all'} label="Todas" onPress={() => setActiveFilter('all')} />
                 <FilterButton active={activeFilter === 'unread'} label="Não lidas" onPress={() => setActiveFilter('unread')} />
             </View>
 
+            {/* Lista rolável agrupada por período temporal. */}
             <ScrollView bounces={false} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                 {periods.map((period) => {
+                    // Filtra as notificações deste período que estão visíveis no filtro atual.
                     const periodNotifications = visibleNotifications.filter((notification) => notification.period === period);
 
+                    // Se não houver avisos neste período, não renderiza a seção.
                     if (!periodNotifications.length) {
                         return null;
                     }
 
                     return (
                         <View key={period} style={styles.periodSection}>
+                            {/* Título do agrupamento temporal (ex: "Hoje", "Ontem"). */}
                             <Text style={styles.periodTitle}>{period}</Text>
                             {periodNotifications.map((notification) => (
                                 <Pressable
@@ -104,14 +122,17 @@ export default function Notificacoes({ navigation }) {
                                     onPress={() => markAsRead(notification.id)}
                                     style={({ pressed }) => [styles.notificationCard, pressed && styles.cardPressed]}
                                 >
+                                    {/* Ícone contextual colorido dentro de um círculo suave. */}
                                     <View style={[styles.notificationIcon, { backgroundColor: notification.background }]}>
                                         <MaterialCommunityIcons color={notification.color} name={notification.icon} size={25} />
                                     </View>
+                                    {/* Conteúdo do aviso: título, descrição e tempo decorrido. */}
                                     <View style={styles.notificationContent}>
                                         <Text style={styles.notificationTitle}>{notification.title}</Text>
                                         <Text style={styles.description}>{notification.description}</Text>
                                         <Text style={styles.time}>{notification.time}</Text>
                                     </View>
+                                    {/* Bolinha azul indicadora de mensagem não lida. */}
                                     {notification.unread && <View style={styles.unreadDot} />}
                                 </Pressable>
                             ))}
@@ -119,6 +140,7 @@ export default function Notificacoes({ navigation }) {
                     );
                 })}
 
+                {/* Exibição amigável de estado vazio quando não há notificações no filtro. */}
                 {!visibleNotifications.length && (
                     <View style={styles.emptyState}>
                         <Feather color="#94A3B8" name="check-circle" size={32} />
@@ -131,6 +153,7 @@ export default function Notificacoes({ navigation }) {
     );
 }
 
+// Botão de seleção de filtro com destaque em azul quando ativo.
 function FilterButton({ active, label, onPress }) {
     return (
         <Pressable accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={onPress} style={[styles.filterButton, active && styles.filterButtonActive]}>
@@ -139,6 +162,7 @@ function FilterButton({ active, label, onPress }) {
     );
 }
 
+// Estilos visuais da tela de notificações.
 const styles = StyleSheet.create({
     container: { backgroundColor: '#F6F9FD', flex: 1 },
     filters: { backgroundColor: '#E9EFF7', borderRadius: 11, flexDirection: 'row', height: 46, marginHorizontal: 20, marginTop: 4, padding: 4 },
@@ -158,6 +182,6 @@ const styles = StyleSheet.create({
     time: { color: '#94A3B8', fontSize: 11, marginTop: 5 },
     unreadDot: { backgroundColor: '#146BE8', borderRadius: 5, height: 9, marginTop: 3, width: 9 },
     emptyState: { alignItems: 'center', marginTop: 110 },
-    emptyTitle: { color: '#0B1B3B', fontSize: 19, fontWeight: '800', marginTop: 12 },
-    emptyText: { color: '#667085', fontSize: 14, marginTop: 6 },
+    emptyTitle: { color: '#0B1B3B', fontSize: 17, fontWeight: '800', marginTop: 14 },
+    emptyText: { color: '#667085', fontSize: 13, marginTop: 4 },
 });

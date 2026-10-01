@@ -1,6 +1,9 @@
+// Importa o container essencial de navegação do React Navigation.
 import { NavigationContainer } from "@react-navigation/native";
+// Importa o criador de pilha nativa de telas para transições fluidas e performáticas.
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
+// Importa todas as telas do aplicativo para compor a árvore de rotas.
 import Dashboard from "./screens/Dashboard";
 import DashboardFisioterapeuta from "./screens/DashboardFisioterapeuta";
 import AlterarSenha from "./screens/AlterarSenha";
@@ -26,25 +29,46 @@ import VerificarEmail from "./screens/VerificarEmail";
 import Financeiro from "./screens/Financeiro";
 import Seguranca from "./screens/Seguranca";
 
+// Cria a instância do navegador em pilha (Stack Navigator).
 const Stack = createNativeStackNavigator();
+
+// Configura o mapeamento de todas as rotas e componentes correspondentes do app.
 const screens = [
+    // Tela inicial de apresentação / onboarding.
     { name: "Home", component: Home },
+    // Tela de autenticação por CPF e senha com suporte a biometria.
     { name: "Login", component: Login },
+    // Tela da 1ª etapa de recuperação de senha por e-mail.
     { name: "RedefinirSenha", component: RedefinirSenha },
+    // Tela da 2ª etapa para validação do código de 6 dígitos recebido.
     { name: "VerificarEmail", component: VerificarEmail },
+    // Tela da 3ª etapa para digitação e confirmação da nova senha.
     { name: "NovaSenha", component: NovaSenha },
+    // Dashboard principal do paciente com planos de exercícios.
     { name: "Dashboard", component: Dashboard },
+    // Catálogo e acompanhamento de exercícios prescritos para o paciente.
     { name: "Exercicios", component: Exercicios },
+    // Gestão e catálogo de exercícios sob a visão do fisioterapeuta.
     { name: "ExerciciosFisioterapeuta", component: ExerciciosFisioterapeuta },
+    // Visualização geral do perfil e dados cadastrais.
     { name: "Perfil", component: Perfil },
+    // Listagem e busca de pacientes atendidos pelo fisioterapeuta.
     { name: "Pacientes", component: Pacientes },
+    // Formulário de edição dos dados pessoais, profissionais e foto de perfil.
     { name: "EditarPerfil", component: EditarPerfil },
+    // Formulário para cadastro de novos pacientes.
     { name: "CadastrarPaciente", component: CadastrarPaciente },
+    // Formulário de alteração de dados de pacientes já existentes.
     { name: "EditarPaciente", component: EditarPaciente },
+    // Listagem e agenda de sessões de fisioterapia.
     { name: "Sessoes", component: Sessoes },
+    // Formulário de agendamento de novas sessões de fisioterapia.
     { name: "NovaSessao", component: NovaSessao },
+    // Seleção de exercícios adicionais para inclusão na sessão.
     { name: "AdicionarExercicios", component: AdicionarExercicios },
+    // Cadastro de novos modelos de exercícios no catálogo.
     { name: "CadastrarExercicio", component: CadastrarExercicio },
+    // Modal transparente para edição de exercícios já cadastrados.
     {
         name: "EditarExercicio",
         component: EditarExercicio,
@@ -54,6 +78,7 @@ const screens = [
             presentation: "transparentModal",
         },
     },
+    // Modal transparente para alteração rápida da senha de acesso.
     {
         name: "AlterarSenha",
         component: AlterarSenha,
@@ -63,20 +88,29 @@ const screens = [
             presentation: "transparentModal",
         },
     },
+    // Central de notificações e avisos do aplicativo.
     { name: "Notificacoes", component: Notificacoes },
+    // Central de suporte ao usuário, canal por e-mail e perguntas frequentes (FAQ).
     { name: "AjudaSuporte", component: AjudaSuporte },
+    // Dashboard consolidado para o fisioterapeuta com métricas e atalhos rápidos.
     { name: "DashboardFisioterapeuta", component: DashboardFisioterapeuta },
+    // Painel de gestão financeira e integração bancária Pix via Arkhé Bank.
     { name: "Financeiro", component: Financeiro },
+    // Painel de controle de segurança, biometria, 2FA, sessões e conformidade LGPD.
     { name: "Seguranca", component: Seguranca },
 ];
 
+// Componente principal App que engloba toda a navegação do sistema.
 export default function App() {
     return (
+        // Fornece o contexto de navegação para toda a árvore de componentes.
         <NavigationContainer>
+            {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
             <Stack.Navigator
                 initialRouteName="Home"
                 screenOptions={{ headerShown: false }}
             >
+                {/* Itera sobre a lista de telas registrando cada Stack.Screen dinamicamente. */}
                 {screens.map((screen) => (
                     <Stack.Screen key={screen.name} {...screen} />
                 ))}

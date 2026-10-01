@@ -1,13 +1,24 @@
+// Importa o conjunto de ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
+// Importa o React.
 import React from 'react';
+// Importa componentes nativos para estruturar o campo de digitação de senha.
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+// Campo especializado para senhas, contendo ícone de cadeado e alternador de visibilidade (olho).
 export default function PasswordInput({ label, onToggleVisibility, secureTextEntry, ...inputProps }) {
     return (
+        // Grupo que alinha o rótulo superior e a caixa de digitação.
         <View style={styles.fieldGroup}>
+            {/* Rótulo superior do campo de senha (ex: "Senha atual", "Nova senha"). */}
             <Text style={styles.label}>{label}</Text>
+
+            {/* Caixa visual estilizada com borda contendo o ícone, o texto e o botão de visualização. */}
             <View style={styles.inputBox}>
+                {/* Ícone fixo de cadeado à esquerda. */}
                 <Feather color="#64748B" name="lock" size={19} strokeWidth={1.7} />
+
+                {/* Caixa nativa de entrada de texto com autocapitalização e autocorretor desativados. */}
                 <TextInput
                     accessibilityLabel={label}
                     autoCapitalize="none"
@@ -17,14 +28,26 @@ export default function PasswordInput({ label, onToggleVisibility, secureTextEnt
                     style={styles.input}
                     {...inputProps}
                 />
-                <Pressable accessibilityLabel="Mostrar ou ocultar senha" hitSlop={8} onPress={onToggleVisibility}>
-                    <Feather color="#718096" name={secureTextEntry ? 'eye-off' : 'eye'} size={22} strokeWidth={1.6} />
+
+                {/* Botão de toque à direita para alternar entre ver e ocultar a senha. */}
+                <Pressable
+                    accessibilityLabel="Mostrar ou ocultar senha"
+                    hitSlop={8}
+                    onPress={onToggleVisibility}
+                >
+                    <Feather
+                        color="#718096"
+                        name={secureTextEntry ? 'eye-off' : 'eye'}
+                        size={22}
+                        strokeWidth={1.6}
+                    />
                 </Pressable>
             </View>
         </View>
     );
 }
 
+// Estilos específicos para inputs de senha seguros com borda definida.
 const styles = StyleSheet.create({
     fieldGroup: {
         marginBottom: 16,
