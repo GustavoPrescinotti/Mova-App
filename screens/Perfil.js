@@ -212,6 +212,13 @@ export default function Perfil({ navigation, route }) {
                                     return;
                                 }
 
+                                if (option.id === 'privacy') {
+                                    navigation?.navigate('Seguranca', {
+                                        isFisioterapeuta: isTherapist,
+                                    });
+                                    return;
+                                }
+
                                 showUnavailableMessage(option.label);
                             }}
                             showDivider={index < options.length - 1}
