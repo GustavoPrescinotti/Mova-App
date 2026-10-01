@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const tabs = [
     {
@@ -36,16 +37,16 @@ const tabs = [
 ];
 
 export default function MenuFisioterapeuta({ navigation, activeTab = 'Home' }) {
-    const handlePress = (tab) => {
-        const availableRoutes = navigation?.getState?.()?.routeNames || [];
+    const insets = useSafeAreaInsets();
 
-        if (tab.id !== activeTab && availableRoutes.includes(tab.screen)) {
+    const handlePress = (tab) => {
+        if (tab.id !== activeTab && navigation?.navigate) {
             navigation.navigate(tab.screen);
         }
     };
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 6) }]}>
             {tabs.map((tab) => {
                 const isActive = activeTab === tab.id;
 
@@ -61,11 +62,16 @@ export default function MenuFisioterapeuta({ navigation, activeTab = 'Home' }) {
                     >
                         <View style={[styles.content, isActive && styles.activeContent]}>
                             <Feather
-                                name={tab.icon}
-                                size={17}
                                 color={isActive ? '#FFFFFF' : '#2E3742'}
+                                name={tab.icon}
+                                size={18}
                             />
-                            <Text style={[styles.label, isActive && styles.activeLabel]}>
+                            <Text
+                                adjustsFontSizeToFit
+                                minimumFontScale={0.8}
+                                numberOfLines={1}
+                                style={[styles.label, isActive && styles.activeLabel]}
+                            >
                                 {tab.label}
                             </Text>
                         </View>
@@ -78,13 +84,13 @@ export default function MenuFisioterapeuta({ navigation, activeTab = 'Home' }) {
 
 const styles = StyleSheet.create({
     container: {
-        minHeight: 62,
         backgroundColor: '#FFFFFF',
         borderTopColor: '#E9EEF5',
         borderTopWidth: StyleSheet.hairlineWidth,
         flexDirection: 'row',
-        paddingHorizontal: 5,
-        paddingTop: 5,
+        minHeight: 64,
+        paddingHorizontal: 4,
+        paddingTop: 6,
     },
     tab: {
         alignItems: 'center',
@@ -94,19 +100,21 @@ const styles = StyleSheet.create({
     content: {
         alignItems: 'center',
         borderRadius: 22,
-        height: 46,
+        height: 48,
         justifyContent: 'center',
-        minWidth: 48,
+        maxWidth: 72,
         paddingHorizontal: 4,
+        width: '100%',
     },
     activeContent: {
-        backgroundColor: '#1976E9',
+        backgroundColor: '#0058BC',
     },
     label: {
         color: '#303945',
-        fontSize: 8,
+        fontSize: 10,
         fontWeight: '500',
-        marginTop: 3,
+        marginTop: 2,
+        textAlign: 'center',
     },
     activeLabel: {
         color: '#FFFFFF',

@@ -23,6 +23,7 @@ import Perfil from "./screens/Perfil";
 import Pacientes from "./screens/Pacientes";
 import RedefinirSenha from "./screens/RedefinirSenha";
 import VerificarEmail from "./screens/VerificarEmail";
+import Financeiro from "./screens/Financeiro";
 
 const Stack = createNativeStackNavigator();
 const screens = [
@@ -64,6 +65,7 @@ const screens = [
     { name: "Notificacoes", component: Notificacoes },
     { name: "AjudaSuporte", component: AjudaSuporte },
     { name: "DashboardFisioterapeuta", component: DashboardFisioterapeuta },
+    { name: "Financeiro", component: Financeiro },
 ];
 
 export default function App() {

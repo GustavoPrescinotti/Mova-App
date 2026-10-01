@@ -13,7 +13,21 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
+import { getPatientDashboard } from '../services/dashboard/getPatientDashboard';
 import { getSession } from '../services/usuario/usuarioStorage';
+
+function formatAppointmentDay(date) {
+    if (!date || date === 'hoje') return 'Hoje';
+    const today = new Date().toISOString().slice(0, 10);
+    if (date === today) return 'Hoje';
+    const tomorrowDate = new Date();
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const tomorrow = tomorrowDate.toISOString().slice(0, 10);
+    if (date === tomorrow) return 'Amanhã';
+
+    const [, month, day] = String(date).split('-');
+    return day && month ? `${day}/${month}` : date;
+}
 
 // Valores usados como demonstração enquanto não há dados reais de desempenho.
 const DEFAULT_PERFORMANCE = {
@@ -35,19 +49,30 @@ export default function Dashboard({ navigation, route, userPerformance }) {
     const [activeTab, setActiveTab] = useState('Home');
     // Começa com o nome recebido pela navegação e o atualiza pela sessão salva.
     const [nomeUsuario, setNomeUsuario] = useState(route?.params?.nome || 'João');
+    const [dashboardData, setDashboardData] = useState(null);
     const [loadingSession, setLoadingSession] = useState(true);
 
-    // Busca o nome salvo após um login anterior.
+    // Busca o nome salvo e dados da API após o login.
     useEffect(() => {
         let isMounted = true;
 
-        async function loadSession() {
+        async function loadSessionAndDashboard() {
             try {
                 const session = await getSession();
 
                 if (isMounted && session?.user?.name) {
                     setNomeUsuario(session.user.name);
                 }
+
+                const data = await getPatientDashboard();
+                if (isMounted && data) {
+                    setDashboardData(data);
+                    if (data.paciente?.nome) {
+                        setNomeUsuario(data.paciente.nome);
+                    }
+                }
+            } catch {
+                // Se a API estiver indisponível ou em desenvolvimento, mantém valores seguros
             } finally {
                 if (isMounted) {
                     setLoadingSession(false);
@@ -55,17 +80,36 @@ export default function Dashboard({ navigation, route, userPerformance }) {
             }
         }
 
-        loadSession();
+        loadSessionAndDashboard();
 
         return () => {
             isMounted = false;
         };
     }, []);
 
-    const performance = useMemo(
-        () => ({ ...DEFAULT_PERFORMANCE, ...userPerformance }),
-        [userPerformance],
-    );
+    const performance = useMemo(() => {
+        if (!dashboardData) {
+            return { ...DEFAULT_PERFORMANCE, ...userPerformance };
+        }
+
+        const totalExercicios = dashboardData.total_exercicios ?? DEFAULT_PERFORMANCE.exerciciosTotal;
+        const sessoesConcluidas = dashboardData.sessoes_concluidas ?? DEFAULT_PERFORMANCE.exerciciosConcluidos;
+        const proximas = dashboardData.proximas_sessoes || [];
+        const primeiraSessao = proximas[0];
+
+        return {
+            ...DEFAULT_PERFORMANCE,
+            exerciciosTotal: totalExercicios,
+            exerciciosConcluidos: sessoesConcluidas,
+            exerciciosPendentes: Math.max(0, totalExercicios - sessoesConcluidas),
+            proximaConsulta: primeiraSessao ? {
+                quando: formatAppointmentDay(primeiraSessao.data),
+                horario: primeiraSessao.hora || '10:00',
+                tipo: primeiraSessao.fisioterapeuta ? `Dr(a). ${primeiraSessao.fisioterapeuta}` : 'Fisioterapia',
+            } : DEFAULT_PERFORMANCE.proximaConsulta,
+            ...userPerformance,
+        };
+    }, [dashboardData, userPerformance]);
     const { proximaConsulta } = performance;
 
     // Abre o plano de exercícios do paciente.
@@ -74,7 +118,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView edges={['top']} style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
 
             {/* Área rolável que contém as informações do paciente. */}
@@ -417,10 +461,3 @@ const styles = StyleSheet.create({
         marginTop: 12,
     },
 });
-    // Indica se a sessão ainda está sendo carregada.
-        // Evita atualizar estado se a tela for fechada durante a leitura.
-                // Lê a sessão armazenada no aparelho.
-                // Atualiza o nome somente quando a sessão possui essa informação.
-            // Remove a proteção ao sair da tela.
-    // Combina dados padrão com dados recebidos do backend ou de outra tela.
-    // Mantém a próxima consulta em uma variável de leitura mais simples.

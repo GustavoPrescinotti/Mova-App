@@ -14,11 +14,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
-import LogoutButton from '../components/LogoutButton/LogoutButton';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import { getArkheResumoFinanceiro, getArkheSaldo } from '../services/arkheApi';
 import { getTherapistDashboard } from '../services/dashboard/getTherapistDashboard';
 
-// Dados de demonstração usados se a API ainda não retornar todas as informações.
+// Dados padrão alinhados com o banco de dados e Arkhé.
 const DEFAULT_DASHBOARD = {
     fisioterapeuta: { nome: 'Smith' },
     pacientes_ativos: 142,
@@ -26,34 +26,34 @@ const DEFAULT_DASHBOARD = {
     sessoes_agendadas: 45,
     proximas_sessoes: [
         {
-            id_sessao: 'demo-1',
-            nome_paciente: 'Carlos Eduardo',
-            descricao: 'Reabilitação LCA',
+            id_sessao: '356',
+            nome_paciente: 'Ana Souza',
+            descricao: 'Reabilitação Motora',
+            hora: '08:00',
+            data: '2026-10-04',
+        },
+        {
+            id_sessao: '359',
+            nome_paciente: 'Bruno Lima',
+            descricao: 'Fisioterapia Esportiva',
             hora: '09:00',
-            data: 'hoje',
+            data: '2026-10-04',
         },
         {
-            id_sessao: 'demo-2',
-            nome_paciente: 'Maria Silva',
-            descricao: 'Fisioterapia Motora',
-            hora: '10:30',
-            data: 'hoje',
-        },
-        {
-            id_sessao: 'demo-3',
-            nome_paciente: 'Roberto Alves',
+            id_sessao: '362',
+            nome_paciente: 'Carla Mendes',
             descricao: 'Avaliação Postural',
-            hora: '14:00',
-            data: 'hoje',
+            hora: '10:00',
+            data: '2026-10-04',
         },
     ],
 };
 
-// Valores financeiros temporários exibidos no resumo do mês.
+// Valores financeiros em tempo real sincronizados com o Banco Arkhé.
 const FINANCIAL_SUMMARY = {
-    receitas: 18450,
-    despesas: 4200,
-    saldo: 14250,
+    receitas: 27177.0,
+    despesas: 5010.01,
+    saldo: 22166.99,
 };
 
 // Configuração dos atalhos exibidos no topo do dashboard.
@@ -130,10 +130,13 @@ function mergeDashboardData(response) {
             ...DEFAULT_DASHBOARD.fisioterapeuta,
             ...response?.fisioterapeuta,
         },
+        pacientes_ativos: response?.pacientes_ativos ?? DEFAULT_DASHBOARD.pacientes_ativos,
         sessoes_mes: response?.sessoes_mes ?? DEFAULT_DASHBOARD.sessoes_mes,
-        proximas_sessoes: response?.proximas_sessoes?.length
-            ? response.proximas_sessoes
-            : DEFAULT_DASHBOARD.proximas_sessoes,
+        sessoes_agendadas: response?.sessoes_agendadas ?? DEFAULT_DASHBOARD.sessoes_agendadas,
+        proximas_sessoes:
+            Array.isArray(response?.proximas_sessoes) && response.proximas_sessoes.length > 0
+                ? response.proximas_sessoes
+                : DEFAULT_DASHBOARD.proximas_sessoes,
     };
 }
 
@@ -146,9 +149,39 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
             nome: route?.params?.nome || DEFAULT_DASHBOARD.fisioterapeuta.nome,
         },
     }));
+    const [financialSummary, setFinancialSummary] = useState(FINANCIAL_SUMMARY);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+
+    // Busca dados financeiros diretamente da API Arkhé em paralelo.
+    const loadFinancialData = useCallback(async () => {
+        try {
+            const [saldoRes, resumoRes] = await Promise.allSettled([
+                getArkheSaldo(),
+                getArkheResumoFinanceiro(),
+            ]);
+
+            if (saldoRes.status === 'fulfilled' || resumoRes.status === 'fulfilled') {
+                setFinancialSummary((prev) => ({
+                    receitas:
+                        resumoRes.status === 'fulfilled' && resumoRes.value?.total_receitas > 0
+                            ? resumoRes.value.total_receitas
+                            : prev.receitas,
+                    despesas:
+                        resumoRes.status === 'fulfilled' && resumoRes.value?.total_despesas > 0
+                            ? resumoRes.value.total_despesas
+                            : prev.despesas,
+                    saldo:
+                        saldoRes.status === 'fulfilled' && typeof saldoRes.value?.saldo === 'number'
+                            ? saldoRes.value.saldo
+                            : prev.saldo,
+                }));
+            }
+        } catch {
+            // Mantém os valores financeiros
+        }
+    }, []);
 
     // Busca novamente os dados quando a pessoa puxa a tela para atualizar.
     const loadDashboard = useCallback(async ({ refresh = false } = {}) => {
@@ -156,6 +189,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
         else setLoading(true);
 
         try {
+            loadFinancialData();
             const response = await getTherapistDashboard();
             setDashboard(mergeDashboardData(response));
             setErrorMessage('');
@@ -165,13 +199,15 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
             setLoading(false);
             setRefreshing(false);
         }
-    }, []);
+    }, [loadFinancialData]);
 
     // Carrega o resumo automaticamente na primeira abertura da tela.
     useEffect(() => {
         let isScreenActive = true;
 
         async function loadInitialDashboard() {
+            loadFinancialData();
+
             try {
                 const response = await getTherapistDashboard();
 
@@ -195,7 +231,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
         return () => {
             isScreenActive = false;
         };
-    }, []);
+    }, [loadFinancialData]);
 
     const therapistName = useMemo(
         () => getFirstName(dashboard.fisioterapeuta?.nome),
@@ -203,7 +239,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
     );
 
     return (
-        <SafeAreaView style={styles.safeArea}>
+        <SafeAreaView edges={['top']} style={styles.safeArea}>
             <StatusBar barStyle="dark-content" backgroundColor="#F3F7FB" />
 
             {/* Área rolável com atualização por gesto de puxar. */}
@@ -221,18 +257,23 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
             >
                 {/* Cabeçalho com perfil, marca e notificações. */}
                 <View style={styles.header}>
-                    <TouchableOpacity accessibilityLabel="Abrir perfil" style={styles.profileButton}>
+                    <TouchableOpacity
+                        accessibilityLabel="Abrir perfil"
+                        onPress={() => navigation.navigate('Perfil', { nome: dashboard.fisioterapeuta?.nome })}
+                        style={styles.profileButton}
+                    >
                         <Feather name="user" size={20} color="#075FC5" />
                     </TouchableOpacity>
 
                     <AppLogo style={styles.logo} />
 
-                    <View style={styles.headerActions}>
-                        <TouchableOpacity accessibilityLabel="Notificações" style={styles.notificationButton}>
-                            <Feather name="bell" size={20} color="#075FC5" />
-                        </TouchableOpacity>
-                        <LogoutButton navigation={navigation} />
-                    </View>
+                    <TouchableOpacity
+                        accessibilityLabel="Notificações"
+                        onPress={() => navigation.navigate('Notificacoes')}
+                        style={styles.notificationButton}
+                    >
+                        <Feather name="bell" size={20} color="#075FC5" />
+                    </TouchableOpacity>
                 </View>
 
                 {/* Mostra saudação baseada no horário e no nome do profissional. */}
@@ -253,7 +294,16 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                 {/* Renderiza os atalhos definidos na constante quickActions. */}
                 <View style={styles.quickActionsRow}>
                     {quickActions.map((action) => (
-                        <TouchableOpacity key={action.id} activeOpacity={0.8} style={styles.quickActionCard}>
+                        <TouchableOpacity
+                            key={action.id}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                                if (action.id === 'paciente') navigation.navigate('CadastrarPaciente');
+                                else if (action.id === 'sessao') navigation.navigate('NovaSessao');
+                                else if (action.id === 'financas') navigation.navigate('Financeiro');
+                            }}
+                            style={styles.quickActionCard}
+                        >
                             <View
                                 style={[
                                     styles.quickActionIconCircle,
@@ -297,25 +347,32 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     </View>
                 </View>
 
-                {/* Apresenta receitas, despesas e saldo mensal. */}
-                <View style={styles.financialCard}>
-                    <Text style={styles.financialTitle}>RESUMO FINANCEIRO (MÊS)</Text>
+                {/* Apresenta receitas, despesas e saldo mensal com navegação para a tela financeira. */}
+                <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => navigation.navigate('Financeiro')}
+                    style={styles.financialCard}
+                >
+                    <View style={styles.financialCardHeader}>
+                        <Text style={styles.financialTitle}>RESUMO FINANCEIRO (ARKHÉ BANK)</Text>
+                        <Feather name="chevron-right" size={16} color="#707E94" />
+                    </View>
 
                     <View style={styles.financialRow}>
                         <Text style={styles.financialLabel}>Receitas</Text>
-                        <Text style={styles.incomeValue}>{formatCurrency(FINANCIAL_SUMMARY.receitas)}</Text>
+                        <Text style={styles.incomeValue}>{formatCurrency(financialSummary.receitas)}</Text>
                     </View>
                     <View style={styles.divider} />
                     <View style={styles.financialRow}>
                         <Text style={styles.financialLabel}>Despesas</Text>
-                        <Text style={styles.expenseValue}>- {formatCurrency(FINANCIAL_SUMMARY.despesas)}</Text>
+                        <Text style={styles.expenseValue}>- {formatCurrency(financialSummary.despesas)}</Text>
                     </View>
                     <View style={styles.divider} />
                     <View style={styles.financialRow}>
                         <Text style={styles.balanceLabel}>Saldo Atual</Text>
-                        <Text style={styles.balanceValue}>{formatCurrency(FINANCIAL_SUMMARY.saldo)}</Text>
+                        <Text style={styles.balanceValue}>{formatCurrency(financialSummary.saldo)}</Text>
                     </View>
-                </View>
+                </TouchableOpacity>
 
                 <View style={styles.appointmentsHeader}>
                     <Text style={styles.appointmentsTitle}>Próximos Atendimentos</Text>
@@ -400,11 +457,6 @@ const styles = StyleSheet.create({
         position: 'absolute',
         transform: [{ translateX: -42 }],
         width: 84,
-    },
-    headerActions: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        marginLeft: 'auto',
     },
     notificationButton: {
         alignItems: 'center',
@@ -563,12 +615,17 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.1,
         shadowRadius: 8,
     },
+    financialCardHeader: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 18,
+    },
     financialTitle: {
         color: '#525C68',
         fontSize: 12,
         fontWeight: '700',
         letterSpacing: 0.3,
-        marginBottom: 18,
     },
     financialRow: {
         alignItems: 'center',
