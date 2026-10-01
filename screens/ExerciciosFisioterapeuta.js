@@ -1,6 +1,7 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+    ActivityIndicator,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -9,55 +10,71 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import { listExercises } from '../services/fisioterapeuta/exercicios';
 
-const EXERCISES = [
-    {
-        id: 'alongamento',
-        name: 'Alongamento de pernas',
-        category: 'Mobilidade',
-        duration: '8 min',
-        repetitions: '3 x 12',
-        icon: 'human-handsup',
-        iconColor: '#0867CF',
-        iconBackground: '#D6E3FA',
-    },
-    {
-        id: 'joelho',
-        name: 'Fortalecimento do joelho',
-        category: 'Fortalecimento',
-        duration: '12 min',
-        repetitions: '3 x 10',
-        icon: 'run-fast',
-        iconColor: '#087C53',
-        iconBackground: '#DDF8E9',
-    },
-    {
-        id: 'ombros',
-        name: 'Mobilidade de ombros',
-        category: 'Mobilidade',
-        duration: '10 min',
-        repetitions: '2 x 15',
-        icon: 'arm-flex-outline',
-        iconColor: '#5B55C9',
-        iconBackground: '#D8E2FF',
-    },
+const ICON_STYLES = [
+    { icon: 'human-handsup', color: '#0867CF', background: '#D6E3FA' },
+    { icon: 'run-fast', color: '#087C53', background: '#DDF8E9' },
+    { icon: 'arm-flex-outline', color: '#5B55C9', background: '#D8E2FF' },
 ];
+
+function mapExercise(exercise, index) {
+    const iconStyle = ICON_STYLES[index % ICON_STYLES.length];
+
+    return {
+        id: exercise.id_exercicio,
+        name: exercise.nome,
+        observationPoint: exercise.articulacao,
+        category: exercise.articulacao,
+        initialAngle: exercise.angulo_inicial,
+        angle: exercise.angulo_final,
+        tolerance: exercise.tolerancia,
+        description: exercise.orientacao || '',
+        series: exercise.series || '3',
+        repetitions: exercise.repeticoes || '12',
+        duration: exercise.tempo ? `${exercise.tempo} min` : '',
+        icon: iconStyle.icon,
+        iconColor: iconStyle.color,
+        iconBackground: iconStyle.background,
+    };
+}
 
 export default function ExerciciosFisioterapeuta({ navigation }) {
     const [searchText, setSearchText] = useState('');
+    const [exercises, setExercises] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+
+    const loadExercises = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const response = await listExercises();
+            setExercises((response || []).map(mapExercise));
+            setErrorMessage('');
+        } catch (error) {
+            setErrorMessage(error.message);
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useFocusEffect(useCallback(() => {
+        loadExercises();
+    }, [loadExercises]));
 
     const filteredExercises = useMemo(() => {
         const normalizedSearch = searchText.trim().toLocaleLowerCase('pt-BR');
 
-        if (!normalizedSearch) return EXERCISES;
+        if (!normalizedSearch) return exercises;
 
-        return EXERCISES.filter((exercise) => (
+        return exercises.filter((exercise) => (
             exercise.name.toLocaleLowerCase('pt-BR').includes(normalizedSearch)
         ));
-    }, [searchText]);
+    }, [exercises, searchText]);
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -83,13 +100,20 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                 </View>
 
                 <View style={styles.metrics}>
-                    <MetricCard icon="activity" label="Exercícios" value="24" />
-                    <MetricCard icon="users" label="Em uso" value="18" />
+                    <MetricCard icon="activity" label="Exercícios" value={exercises.length} />
+                    <MetricCard icon="users" label="Em uso" value={exercises.length} />
                 </View>
 
                 <Text style={styles.sectionTitle}>Catálogo de exercícios</Text>
 
                 <View style={styles.exerciseList}>
+                    {isLoading ? <ActivityIndicator color="#1471E6" /> : null}
+                    {errorMessage ? (
+                        <TouchableOpacity onPress={loadExercises} style={styles.errorBanner}>
+                            <Text style={styles.errorText}>{errorMessage}</Text>
+                            <Feather name="refresh-cw" size={16} color="#B42318" />
+                        </TouchableOpacity>
+                    ) : null}
                     {filteredExercises.map((exercise) => (
                         <ExerciseCard
                             key={exercise.id}
@@ -337,5 +361,18 @@ const styles = StyleSheet.create({
         position: 'absolute',
         right: 16,
         width: 56,
+    },
+    errorBanner: {
+        alignItems: 'center',
+        backgroundColor: '#FEF3F2',
+        borderRadius: 10,
+        flexDirection: 'row',
+        gap: 10,
+        padding: 12,
+    },
+    errorText: {
+        color: '#B42318',
+        flex: 1,
+        fontSize: 12,
     },
 });

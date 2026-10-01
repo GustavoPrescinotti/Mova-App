@@ -1,6 +1,8 @@
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     ScrollView,
     StyleSheet,
     Text,
@@ -9,60 +11,42 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { listExercises } from '../services/fisioterapeuta/exercicios';
 
 const FILTER_OPTIONS = ['Todos', 'Membros inferiores', 'Membros superiores'];
 
-const INITIAL_EXERCISES = [
-    {
-        id: 1,
-        name: 'Extensão de joelho',
-        joint: 'Joelho',
-        angle: '180° alvo',
-        duration: '5 min',
-        prescription: '3 séries • 12 repetições',
-        icon: 'seat',
-        group: 'lower',
-        selected: true,
-    },
-    {
-        id: 2,
-        name: 'Rotação de ombro',
-        joint: 'Ombro',
-        angle: '120° alvo',
-        duration: '8 min',
-        prescription: '3 séries • 10 repetições',
-        icon: 'human-handsup',
-        group: 'upper',
-        selected: true,
-    },
-    {
-        id: 3,
-        name: 'Dorsiflexão do tornozelo',
-        joint: 'Tornozelo',
-        angle: '20° alvo',
-        duration: '3 min',
-        prescription: '3 séries • 15 repetições',
-        icon: 'walk',
-        group: 'lower',
+function mapExercise(exercise) {
+    const joint = exercise.articulacao || '';
+    const upperJoints = ['ombro', 'cotovelo', 'punho'];
+    const isUpperBody = upperJoints.includes(joint.toLocaleLowerCase('pt-BR'));
+
+    return {
+        id: exercise.id_exercicio,
+        name: exercise.nome,
+        joint,
+        angle: `${exercise.angulo_final ?? 0}° alvo`,
+        duration: exercise.tempo ? `${exercise.tempo} min` : 'Por repetições',
+        prescription: exercise.series
+            ? `${exercise.series} séries • ${exercise.repeticoes || 0} repetições`
+            : 'Configurar na sessão',
+        icon: isUpperBody ? 'human-handsup' : 'walk',
+        group: isUpperBody ? 'upper' : 'lower',
         selected: false,
-    },
-    {
-        id: 4,
-        name: 'Flexão de ombro',
-        joint: 'Ombro',
-        angle: '160° alvo',
-        duration: '6 min',
-        prescription: '4 séries • 10 repetições',
-        icon: 'seat',
-        group: 'upper',
-        selected: false,
-    },
-];
+    };
+}
 
 export default function AdicionarExercicios({ navigation }) {
-    const [exercises, setExercises] = useState(INITIAL_EXERCISES);
+    const [exercises, setExercises] = useState([]);
     const [searchText, setSearchText] = useState('');
     const [selectedFilter, setSelectedFilter] = useState('Todos');
+    const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        listExercises()
+            .then((response) => setExercises((response || []).map(mapExercise)))
+            .catch((error) => Alert.alert('Não foi possível carregar os exercícios', error.message))
+            .finally(() => setIsLoading(false));
+    }, []);
 
     const selectedExercises = exercises.filter((exercise) => exercise.selected);
 
@@ -128,6 +112,8 @@ export default function AdicionarExercicios({ navigation }) {
                 </View>
 
                 <Text style={styles.sectionTitle}>Selecione os exercícios</Text>
+
+                {isLoading ? <ActivityIndicator color="#1471E6" /> : null}
 
                 {visibleExercises.map((exercise) => (
                     <ExerciseCard

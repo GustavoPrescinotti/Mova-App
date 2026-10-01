@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+    ActivityIndicator,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -9,65 +10,75 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import { listPatients } from '../services/fisioterapeuta/pacientes';
 
-const FILTER_OPTIONS = ['Todos', 'Ativos', 'Concluídos'];
+const FILTER_OPTIONS = ['Todos', 'Ativos', 'Inativos'];
 
-const PATIENTS = [
-    {
-        id: 'carlos',
-        name: 'Carlos Eduardo',
-        treatment: 'Reabilitação de joelho',
-        session: 'Sessão hoje, 09:00',
-        progress: 80,
-        status: 'Em tratamento',
-        initials: 'CE',
-        avatarColor: '#DDEBFF',
-        progressColor: '#0058BC',
-    },
-    {
-        id: 'maria',
-        name: 'Maria Silva',
-        treatment: 'Fisioterapia motora',
-        session: 'Sessão hoje, 10:30',
-        progress: 17,
-        status: 'Em tratamento',
-        initials: 'MS',
-        avatarColor: '#F3EAFE',
-        progressColor: '#0058BC',
-    },
-    {
-        id: 'roberto',
-        name: 'Roberto Alves',
-        treatment: 'Avaliação postural',
-        session: 'Próxima sessão: amanhã',
-        progress: 100,
-        status: 'Plano concluído',
-        initials: 'RA',
-        avatarColor: '#E7F8F0',
-        progressColor: '#50DEA1',
-    },
-];
+function mapPatient(patient, index) {
+    const initials = String(patient.nome || '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part.charAt(0))
+        .join('')
+        .toUpperCase();
+
+    const avatarColors = ['#DDEBFF', '#F3EAFE', '#E7F8F0'];
+
+    return {
+        id: patient.id_usuario,
+        name: patient.nome,
+        email: patient.email,
+        cpf: patient.cpf,
+        birthDate: patient.data_nascimento || '',
+        active: Number(patient.status) === 0,
+        status: Number(patient.status) === 0 ? 'Ativo' : 'Inativo',
+        initials: initials || 'P',
+        avatarColor: avatarColors[index % avatarColors.length],
+    };
+}
 
 export default function Pacientes({ navigation }) {
     const [searchText, setSearchText] = useState('');
     const [selectedFilter, setSelectedFilter] = useState('Todos');
+    const [patients, setPatients] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+
+    const loadPatients = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const response = await listPatients();
+            setPatients((response.pacientes || []).map(mapPatient));
+            setErrorMessage('');
+        } catch (error) {
+            setErrorMessage(error.message);
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useFocusEffect(useCallback(() => {
+        loadPatients();
+    }, [loadPatients]));
 
     const filteredPatients = useMemo(() => {
         const query = searchText.trim().toLocaleLowerCase('pt-BR');
 
-        return PATIENTS.filter((patient) => {
+        return patients.filter((patient) => {
             const matchesSearch = !query
                 || patient.name.toLocaleLowerCase('pt-BR').includes(query);
             const matchesFilter = selectedFilter === 'Todos'
-                || (selectedFilter === 'Ativos' && patient.progress < 100)
-                || (selectedFilter === 'Concluídos' && patient.progress === 100);
+                || (selectedFilter === 'Ativos' && patient.active)
+                || (selectedFilter === 'Inativos' && !patient.active);
 
             return matchesSearch && matchesFilter;
         });
-    }, [searchText, selectedFilter]);
+    }, [patients, searchText, selectedFilter]);
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -105,6 +116,13 @@ export default function Pacientes({ navigation }) {
                 </View>
 
                 <View style={styles.patientList}>
+                    {isLoading ? <ActivityIndicator color="#1471E6" /> : null}
+                    {errorMessage ? (
+                        <TouchableOpacity onPress={loadPatients} style={styles.errorBanner}>
+                            <Text style={styles.errorText}>{errorMessage}</Text>
+                            <Feather name="refresh-cw" size={16} color="#B42318" />
+                        </TouchableOpacity>
+                    ) : null}
                     {filteredPatients.map((patient) => (
                         <PatientCard
                             key={patient.id}
@@ -113,7 +131,7 @@ export default function Pacientes({ navigation }) {
                         />
                     ))}
 
-                    {!filteredPatients.length ? (
+                    {!isLoading && !errorMessage && !filteredPatients.length ? (
                         <Text style={styles.emptyText}>Nenhum paciente encontrado.</Text>
                     ) : null}
                 </View>
@@ -195,7 +213,7 @@ function PatientCard({ patient, onPress }) {
                             <Feather name="more-horizontal" size={20} color="#516074" />
                         </View>
                     </View>
-                    <Text style={styles.treatment}>{patient.treatment}</Text>
+                    <Text style={styles.treatment}>{patient.email}</Text>
                     <View style={styles.statusPill}>
                         <Text style={styles.statusText}>{patient.status}</Text>
                     </View>
@@ -204,21 +222,7 @@ function PatientCard({ patient, onPress }) {
 
             <View style={styles.sessionRow}>
                 <Feather name="calendar" size={15} color="#617087" />
-                <Text style={styles.sessionText}>{patient.session}</Text>
-            </View>
-
-            <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>Progresso do tratamento</Text>
-                <Text style={styles.progressValue}>{patient.progress}%</Text>
-            </View>
-            <View style={styles.progressTrack}>
-                <View style={[
-                    styles.progressFill,
-                    {
-                        backgroundColor: patient.progressColor,
-                        width: `${patient.progress}%`,
-                    },
-                ]} />
+                <Text style={styles.sessionText}>CPF: {patient.cpf}</Text>
             </View>
         </TouchableOpacity>
     );
@@ -441,5 +445,18 @@ const styles = StyleSheet.create({
         fontSize: 14,
         marginTop: 20,
         textAlign: 'center',
+    },
+    errorBanner: {
+        alignItems: 'center',
+        backgroundColor: '#FEF3F2',
+        borderRadius: 10,
+        flexDirection: 'row',
+        gap: 10,
+        padding: 12,
+    },
+    errorText: {
+        color: '#B42318',
+        flex: 1,
+        fontSize: 12,
     },
 });

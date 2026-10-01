@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     ScrollView,
     StyleSheet,
     Switch,
@@ -23,6 +25,14 @@ const EMPTY_EXERCISE = {
     active: true,
 };
 
+const JOINT_OPTIONS = ['Joelho', 'Ombro', 'Tornozelo', 'Quadril', 'Cotovelo'];
+const TYPE_OPTIONS = ['Mobilidade', 'Fortalecimento', 'Alongamento', 'Equilíbrio'];
+
+function nextOption(options, currentValue) {
+    const currentIndex = options.indexOf(currentValue);
+    return options[(currentIndex + 1) % options.length];
+}
+
 function getInitialForm(exercise, isEditing) {
     return {
         ...EMPTY_EXERCISE,
@@ -38,12 +48,56 @@ function getInitialForm(exercise, isEditing) {
     };
 }
 
-export default function ExercicioForm({ navigation, exercise, title }) {
+export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit, title }) {
     const isEditing = Boolean(exercise?.id);
     const [form, setForm] = useState(() => getInitialForm(exercise, isEditing));
+    const [isSaving, setIsSaving] = useState(false);
 
     const updateField = (field, value) => {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
+    };
+
+    const handleSubmit = async () => {
+        if (isSaving) return;
+
+        setIsSaving(true);
+        try {
+            await onSubmit(form);
+            Alert.alert(
+                'Sucesso',
+                isEditing ? 'Exercício atualizado com sucesso.' : 'Exercício cadastrado com sucesso.',
+                [{ text: 'OK', onPress: () => navigation.goBack() }],
+            );
+        } catch (error) {
+            Alert.alert('Não foi possível salvar', error.message);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleDelete = () => {
+        Alert.alert(
+            'Excluir exercício?',
+            'Esta ação remove o exercício do catálogo.',
+            [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                    text: 'Excluir',
+                    style: 'destructive',
+                    onPress: async () => {
+                        setIsSaving(true);
+                        try {
+                            await onDelete(exercise.id);
+                            navigation.goBack();
+                        } catch (error) {
+                            Alert.alert('Não foi possível excluir', error.message);
+                        } finally {
+                            setIsSaving(false);
+                        }
+                    },
+                },
+            ],
+        );
     };
 
     const fields = (
@@ -58,8 +112,10 @@ export default function ExercicioForm({ navigation, exercise, title }) {
         return (
             <EditExerciseSheet
                 fields={fields}
+                isSaving={isSaving}
                 onClose={() => navigation.goBack()}
-                onSave={() => navigation.goBack()}
+                onDelete={handleDelete}
+                onSave={handleSubmit}
                 title={title}
             />
         );
@@ -68,8 +124,9 @@ export default function ExercicioForm({ navigation, exercise, title }) {
     return (
         <CreateExerciseScreen
             fields={fields}
+            isSaving={isSaving}
             onBack={() => navigation.goBack()}
-            onSubmit={() => navigation.goBack()}
+            onSubmit={handleSubmit}
             title={title}
         />
     );
@@ -89,6 +146,10 @@ function ExerciseFields({ form, isEditing, updateField }) {
 
             <SelectField
                 label="Ponto de observação"
+                onPress={() => updateField(
+                    'observationPoint',
+                    nextOption(JOINT_OPTIONS, form.observationPoint),
+                )}
                 placeholder="Selecionar articulação"
                 value={form.observationPoint}
             />
@@ -96,6 +157,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
             {!isEditing ? (
                 <SelectField
                     label="Tipo de exercício"
+                    onPress={() => updateField('type', nextOption(TYPE_OPTIONS, form.type))}
                     placeholder="Selecionar tipo"
                     value={form.type}
                 />
@@ -173,7 +235,7 @@ function ExerciseFields({ form, isEditing, updateField }) {
     );
 }
 
-function CreateExerciseScreen({ fields, onBack, onSubmit, title }) {
+function CreateExerciseScreen({ fields, isSaving, onBack, onSubmit, title }) {
     return (
         <SafeAreaView style={styles.createScreen} edges={['top']}>
             <View style={styles.createHeader}>
@@ -189,16 +251,27 @@ function CreateExerciseScreen({ fields, onBack, onSubmit, title }) {
                 showsVerticalScrollIndicator={false}
             >
                 {fields}
-                <TouchableOpacity activeOpacity={0.85} onPress={onSubmit} style={styles.createButton}>
-                    <Feather name="plus" size={18} color="#FFFFFF" />
-                    <Text style={styles.createButtonText}>Cadastrar exercício</Text>
+                <TouchableOpacity
+                    activeOpacity={0.85}
+                    disabled={isSaving}
+                    onPress={onSubmit}
+                    style={styles.createButton}
+                >
+                    {isSaving ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <>
+                            <Feather name="plus" size={18} color="#FFFFFF" />
+                            <Text style={styles.createButtonText}>Cadastrar exercício</Text>
+                        </>
+                    )}
                 </TouchableOpacity>
             </ScrollView>
         </SafeAreaView>
     );
 }
 
-function EditExerciseSheet({ fields, onClose, onSave, title }) {
+function EditExerciseSheet({ fields, isSaving, onClose, onDelete, onSave, title }) {
     return (
         <SafeAreaView style={styles.editOverlay} edges={['top', 'bottom']}>
             <View style={styles.sheet}>
@@ -223,12 +296,25 @@ function EditExerciseSheet({ fields, onClose, onSave, title }) {
                 </ScrollView>
 
                 <View style={styles.editActions}>
-                    <TouchableOpacity onPress={onClose} style={styles.cancelButton}>
+                    <TouchableOpacity
+                        disabled={isSaving}
+                        onPress={onDelete}
+                        style={styles.deleteButton}
+                    >
+                        <Feather name="trash-2" size={16} color="#D92D20" />
+                    </TouchableOpacity>
+                    <TouchableOpacity disabled={isSaving} onPress={onClose} style={styles.cancelButton}>
                         <Text style={styles.cancelText}>Cancelar</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={onSave} style={styles.saveButton}>
-                        <Feather name="check" size={16} color="#FFFFFF" />
-                        <Text style={styles.saveText}>Salvar alterações</Text>
+                    <TouchableOpacity disabled={isSaving} onPress={onSave} style={styles.saveButton}>
+                        {isSaving ? (
+                            <ActivityIndicator color="#FFFFFF" />
+                        ) : (
+                            <>
+                                <Feather name="check" size={16} color="#FFFFFF" />
+                                <Text style={styles.saveText}>Salvar alterações</Text>
+                            </>
+                        )}
                     </TouchableOpacity>
                 </View>
             </View>
@@ -254,11 +340,11 @@ function FormInput({ icon, label, ...inputProps }) {
     );
 }
 
-function SelectField({ label, placeholder, value }) {
+function SelectField({ label, onPress, placeholder, value }) {
     return (
         <View style={styles.fieldGroup}>
             <Text style={styles.label}>{label}</Text>
-            <TouchableOpacity activeOpacity={0.8} style={styles.selectControl}>
+            <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={styles.selectControl}>
                 <Text style={[styles.selectText, !value && styles.selectPlaceholder]}>
                     {value || placeholder}
                 </Text>
@@ -478,6 +564,14 @@ const styles = StyleSheet.create({
         flex: 1,
         height: 37,
         justifyContent: 'center',
+    },
+    deleteButton: {
+        alignItems: 'center',
+        backgroundColor: '#FFF1F0',
+        borderRadius: 8,
+        height: 37,
+        justifyContent: 'center',
+        width: 40,
     },
     cancelText: {
         color: '#1268E8',

@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     ScrollView,
     StyleSheet,
     Switch,
@@ -10,33 +12,148 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { listActivePatients } from '../services/fisioterapeuta/pacientes';
+import { createSessions } from '../services/fisioterapeuta/sessoes';
+
+function normalizeDate(value) {
+    const parts = value.split('/');
+    if (parts.length === 3) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return value;
+}
 
 export default function NovaSessao({ navigation, route }) {
     const [shouldNotifyPatient, setShouldNotifyPatient] = useState(true);
+    const [patients, setPatients] = useState([]);
+    const [selectedPatientIndex, setSelectedPatientIndex] = useState(-1);
+    const [patientCpf, setPatientCpf] = useState('');
+    const [date, setDate] = useState('');
+    const [time, setTime] = useState('');
+    const [duration, setDuration] = useState('45');
+    const [quantity, setQuantity] = useState('1');
+    const [value, setValue] = useState('100');
+    const [isSaving, setIsSaving] = useState(false);
     const selectedExerciseCount = route.params?.selectedCount || 0;
+    const selectedPatient = patients[selectedPatientIndex];
+
+    useEffect(() => {
+        listActivePatients()
+            .then((response) => setPatients(response.pacientes || []))
+            .catch((error) => Alert.alert('Não foi possível carregar os pacientes', error.message));
+    }, []);
+
+    const selectNextPatient = () => {
+        if (!patients.length) {
+            Alert.alert('Nenhum paciente ativo foi encontrado.');
+            return;
+        }
+        const nextIndex = (selectedPatientIndex + 1) % patients.length;
+        setSelectedPatientIndex(nextIndex);
+        setPatientCpf(patients[nextIndex].cpf || '');
+    };
+
+    const handleSubmit = async () => {
+        if (!patientCpf.trim()) {
+            Alert.alert('Selecione um paciente ou informe o CPF.');
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            await createSessions({
+                patientCpf,
+                quantity: Number(quantity),
+                time,
+                startDate: normalizeDate(date),
+                value: Number(value.replace(',', '.')),
+                duration: Number(duration),
+            });
+            Alert.alert('Sucesso', 'Sessão agendada com sucesso.', [
+                { text: 'OK', onPress: () => navigation.goBack() },
+            ]);
+        } catch (error) {
+            Alert.alert('Não foi possível agendar', error.message);
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
             <PageHeader title="Nova sessão" onBack={() => navigation.goBack()} />
 
             <ScrollView contentContainerStyle={styles.content}>
-                <SelectField label="Paciente" placeholder="Selecionar paciente" />
+                <SelectField
+                    label="Paciente"
+                    onPress={selectNextPatient}
+                    placeholder="Selecionar paciente"
+                    value={selectedPatient?.nome}
+                />
+
+                <FormField
+                    keyboardType="numeric"
+                    label="CPF do paciente"
+                    onChangeText={setPatientCpf}
+                    placeholder="000.000.000-00"
+                    value={patientCpf}
+                />
 
                 <View style={styles.fieldRow}>
                     <View style={styles.halfField}>
-                        <DisplayField icon="calendar" label="Data da sessão" placeholder="dd/mm/aaaa" />
+                        <FormField
+                            icon="calendar"
+                            label="Data da sessão"
+                            onChangeText={setDate}
+                            placeholder="dd/mm/aaaa"
+                            value={date}
+                        />
                     </View>
                     <View style={styles.halfField}>
-                        <DisplayField icon="clock" label="Horário" placeholder="00:00" />
+                        <FormField
+                            icon="clock"
+                            label="Horário"
+                            onChangeText={setTime}
+                            placeholder="00:00"
+                            value={time}
+                        />
                     </View>
                 </View>
 
                 <View style={styles.fieldRow}>
                     <View style={styles.halfField}>
-                        <SelectField icon="clock" label="Duração" placeholder="45 minutos" />
+                        <FormField
+                            icon="clock"
+                            keyboardType="numeric"
+                            label="Duração (min)"
+                            onChangeText={setDuration}
+                            placeholder="45"
+                            value={duration}
+                        />
                     </View>
                     <View style={styles.halfField}>
                         <SelectField icon="clipboard" label="Tipo de sessão" placeholder="Avaliação" />
+                    </View>
+                </View>
+
+                <View style={styles.fieldRow}>
+                    <View style={styles.halfField}>
+                        <FormField
+                            keyboardType="numeric"
+                            label="Quantidade"
+                            onChangeText={setQuantity}
+                            placeholder="1"
+                            value={quantity}
+                        />
+                    </View>
+                    <View style={styles.halfField}>
+                        <FormField
+                            keyboardType="decimal-pad"
+                            label="Valor da sessão"
+                            onChangeText={setValue}
+                            placeholder="100,00"
+                            value={value}
+                        />
                     </View>
                 </View>
 
@@ -78,11 +195,18 @@ export default function NovaSessao({ navigation, route }) {
 
                 <TouchableOpacity
                     activeOpacity={0.85}
-                    onPress={() => navigation.goBack()}
+                    disabled={isSaving}
+                    onPress={handleSubmit}
                     style={styles.submitButton}
                 >
-                    <Feather name="calendar" size={22} color="#FFFFFF" />
-                    <Text style={styles.submitText}>Agendar sessão</Text>
+                    {isSaving ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <>
+                            <Feather name="calendar" size={22} color="#FFFFFF" />
+                            <Text style={styles.submitText}>Agendar sessão</Text>
+                        </>
+                    )}
                 </TouchableOpacity>
             </ScrollView>
         </SafeAreaView>
@@ -105,25 +229,29 @@ function SectionTitle({ children }) {
     return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-function DisplayField({ label, icon, placeholder }) {
+function FormField({ label, icon, ...inputProps }) {
     return (
         <View style={styles.fieldGroup}>
             <Text style={styles.label}>{label}</Text>
             <View style={styles.fieldControl}>
-                <Feather name={icon} size={20} color="#62718A" />
-                <Text style={styles.fieldPlaceholder}>{placeholder}</Text>
+                {icon ? <Feather name={icon} size={20} color="#62718A" /> : null}
+                <TextInput
+                    placeholderTextColor="#8897AA"
+                    style={styles.fieldInput}
+                    {...inputProps}
+                />
             </View>
         </View>
     );
 }
 
-function SelectField({ label, icon, placeholder }) {
+function SelectField({ label, icon, onPress, placeholder, value }) {
     return (
         <View style={styles.fieldGroup}>
             <Text style={styles.label}>{label}</Text>
-            <TouchableOpacity activeOpacity={0.8} style={styles.fieldControl}>
+            <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={styles.fieldControl}>
                 {icon ? <Feather name={icon} size={20} color="#62718A" /> : null}
-                <Text style={styles.fieldPlaceholder}>{placeholder}</Text>
+                <Text style={styles.fieldPlaceholder}>{value || placeholder}</Text>
                 <Feather name="chevron-down" size={21} color="#62718A" />
             </TouchableOpacity>
         </View>
@@ -213,6 +341,13 @@ const styles = StyleSheet.create({
         color: '#8897AA',
         flex: 1,
         fontSize: 14,
+        marginLeft: 10,
+    },
+    fieldInput: {
+        color: '#334155',
+        flex: 1,
+        fontSize: 14,
+        height: '100%',
         marginLeft: 10,
     },
     sectionTitle: {

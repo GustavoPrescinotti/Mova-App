@@ -1,6 +1,8 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
+    ActivityIndicator,
+    Alert,
     ScrollView,
     StyleSheet,
     Text,
@@ -15,6 +17,7 @@ const EMPTY_PATIENT = {
     email: '',
     phone: '',
     cpf: '',
+    birthDate: '',
     treatment: '',
     notes: '',
 };
@@ -46,6 +49,12 @@ const PATIENT_FIELDS = [
         keyboardType: 'numeric',
     },
     {
+        key: 'birthDate',
+        label: 'Data de nascimento',
+        placeholder: 'AAAA-MM-DD',
+        keyboardType: 'numeric',
+    },
+    {
         key: 'treatment',
         label: 'Tratamento',
         placeholder: 'Ex.: Reabilitação de joelho',
@@ -53,12 +62,56 @@ const PATIENT_FIELDS = [
     },
 ];
 
-export default function PacienteForm({ navigation, patient, title }) {
+export default function PacienteForm({ navigation, onDeactivate, onSubmit, patient, title }) {
     const [form, setForm] = useState(() => ({ ...EMPTY_PATIENT, ...patient }));
+    const [isSaving, setIsSaving] = useState(false);
     const isEditing = Boolean(patient?.id);
 
     const updateField = (field, value) => {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
+    };
+
+    const handleSubmit = async () => {
+        if (isSaving) return;
+
+        setIsSaving(true);
+        try {
+            await onSubmit(form);
+            Alert.alert(
+                'Sucesso',
+                isEditing ? 'Paciente atualizado com sucesso.' : 'Paciente cadastrado com sucesso.',
+                [{ text: 'OK', onPress: () => navigation.goBack() }],
+            );
+        } catch (error) {
+            Alert.alert('Não foi possível salvar', error.message);
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleDeactivate = () => {
+        Alert.alert(
+            'Inativar paciente?',
+            'O histórico será preservado e o acesso do paciente será desativado.',
+            [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                    text: 'Inativar',
+                    style: 'destructive',
+                    onPress: async () => {
+                        setIsSaving(true);
+                        try {
+                            await onDeactivate(patient.id);
+                            navigation.goBack();
+                        } catch (error) {
+                            Alert.alert('Não foi possível inativar', error.message);
+                        } finally {
+                            setIsSaving(false);
+                        }
+                    },
+                },
+            ],
+        );
     };
 
     return (
@@ -113,18 +166,28 @@ export default function PacienteForm({ navigation, patient, title }) {
 
                 <TouchableOpacity
                     activeOpacity={0.86}
-                    onPress={() => navigation.goBack()}
+                    disabled={isSaving}
+                    onPress={handleSubmit}
                     style={styles.saveButton}
                 >
-                    <Text style={styles.saveButtonText}>
-                        {isEditing ? 'Salvar alterações' : 'Cadastrar paciente'}
-                    </Text>
+                    {isSaving ? (
+                        <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.saveButtonText}>
+                            {isEditing ? 'Salvar alterações' : 'Cadastrar paciente'}
+                        </Text>
+                    )}
                 </TouchableOpacity>
 
                 {isEditing ? (
-                    <TouchableOpacity activeOpacity={0.8} style={styles.deleteButton}>
-                        <Feather name="trash-2" size={17} color="#D92D20" />
-                        <Text style={styles.deleteButtonText}>Excluir paciente</Text>
+                    <TouchableOpacity
+                        activeOpacity={0.8}
+                        disabled={isSaving}
+                        onPress={handleDeactivate}
+                        style={styles.deleteButton}
+                    >
+                        <Feather name="user-x" size={17} color="#D92D20" />
+                        <Text style={styles.deleteButtonText}>Inativar paciente</Text>
                     </TouchableOpacity>
                 ) : null}
             </ScrollView>

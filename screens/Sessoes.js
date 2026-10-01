@@ -1,6 +1,7 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+    ActivityIndicator,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -9,69 +10,80 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import { listSessions } from '../services/fisioterapeuta/sessoes';
 
 const FILTER_OPTIONS = ['Hoje', 'Semana', 'Todas'];
 const PERIODS = ['Hoje', 'Amanhã'];
 
-const DEMO_SESSIONS = [
-    {
-        id: 'carlos',
-        period: 'Hoje',
-        date: '01 de agosto',
-        time: '09:00',
-        patient: 'Carlos Silva',
-        status: 'Concluída',
-        detail: 'Avaliação de mobilidade • 45 minutos',
-        statusColor: '#00A86B',
-    },
-    {
-        id: 'rafael',
-        period: 'Hoje',
-        date: '01 de agosto',
-        time: '14:00',
-        patient: 'Rafael Nunes',
-        status: 'Próxima',
-        detail: 'Fortalecimento do joelho • 60 minutos',
-        statusColor: '#1471E6',
-        featured: true,
-    },
-    {
-        id: 'mariana',
-        period: 'Hoje',
-        date: '01 de agosto',
-        time: '16:30',
-        patient: 'Mariana Costa',
-        status: 'Agendada',
-        detail: 'Reabilitação do ombro • 45 minutos',
-        statusColor: '#B76B00',
-    },
-    {
-        id: 'joao',
-        period: 'Amanhã',
-        date: '02 de agosto',
-        time: '09:30',
-        patient: 'João Souza',
-        detail: 'Avaliação de retorno',
-        statusColor: '#1471E6',
-    },
-];
+function localIsoDate(offset = 0) {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return date.toISOString().slice(0, 10);
+}
+
+function formatDate(date) {
+    if (!date) return '';
+    return new Intl.DateTimeFormat('pt-BR', {
+        day: '2-digit',
+        month: 'long',
+    }).format(new Date(`${date}T12:00:00`));
+}
+
+function mapSessionGroup(item, index) {
+    const nextSession = item.proxima_sessao;
+    const date = nextSession?.data;
+    const period = date === localIsoDate(0) ? 'Hoje' : 'Amanhã';
+
+    return {
+        id: item.id_paciente,
+        period,
+        date: formatDate(date),
+        time: String(nextSession?.hora || '--:--').slice(0, 5),
+        patient: item.nome_paciente,
+        status: nextSession ? 'Próxima' : 'Sem agenda',
+        detail: `${item.sessoes_ativas} ativas • ${item.sessoes_realizadas} realizadas`,
+        statusColor: nextSession ? '#1471E6' : '#64748B',
+        featured: index === 0 && Boolean(nextSession),
+    };
+}
 
 export default function Sessoes({ navigation }) {
     const [selectedFilter, setSelectedFilter] = useState('Hoje');
     const [searchText, setSearchText] = useState('');
+    const [sessions, setSessions] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState('');
+
+    const loadSessions = useCallback(async () => {
+        setIsLoading(true);
+        try {
+            const response = await listSessions();
+            setSessions((response.sessoes || []).map(mapSessionGroup));
+            setErrorMessage('');
+        } catch (error) {
+            setErrorMessage(error.message);
+        } finally {
+            setIsLoading(false);
+        }
+    }, []);
+
+    useFocusEffect(useCallback(() => {
+        loadSessions();
+    }, [loadSessions]));
 
     const filteredSessions = useMemo(() => {
         const normalizedSearch = searchText.trim().toLocaleLowerCase('pt-BR');
 
-        if (!normalizedSearch) return DEMO_SESSIONS;
+        if (!normalizedSearch) return sessions;
 
-        return DEMO_SESSIONS.filter((session) => (
+        return sessions.filter((session) => (
             session.patient.toLocaleLowerCase('pt-BR').includes(normalizedSearch)
         ));
-    }, [searchText]);
+    }, [searchText, sessions]);
 
     return (
         <SafeAreaView style={styles.container} edges={['top']}>
@@ -115,6 +127,14 @@ export default function Sessoes({ navigation }) {
                         );
                     })}
                 </View>
+
+                {isLoading ? <ActivityIndicator color="#1471E6" style={styles.loader} /> : null}
+                {errorMessage ? (
+                    <TouchableOpacity onPress={loadSessions} style={styles.errorBanner}>
+                        <Text style={styles.errorText}>{errorMessage}</Text>
+                        <Feather name="refresh-cw" size={16} color="#B42318" />
+                    </TouchableOpacity>
+                ) : null}
 
                 {PERIODS.map((period) => (
                     <SessionPeriod
@@ -399,5 +419,22 @@ const styles = StyleSheet.create({
         fontSize: 12,
         marginTop: 10,
         width: '100%',
+    },
+    loader: {
+        marginTop: 24,
+    },
+    errorBanner: {
+        alignItems: 'center',
+        backgroundColor: '#FEF3F2',
+        borderRadius: 10,
+        flexDirection: 'row',
+        gap: 10,
+        marginTop: 20,
+        padding: 12,
+    },
+    errorText: {
+        color: '#B42318',
+        flex: 1,
+        fontSize: 12,
     },
 });
