@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -13,6 +13,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import SettingsRow, { SettingsCard } from '../components/SettingsRow/SettingsRow';
 import { logout } from '../services/usuario/logout';
@@ -28,10 +29,12 @@ const PROFILE_OPTIONS = [
 
 export default function Perfil({ navigation, route }) {
     const [user, setUser] = useState({
-        name: route?.params?.nome || 'João da Silva',
-        email: route?.params?.email || 'joao@exemplo.com',
+        name: route?.params?.nome || 'Dr. Fisioterapeuta',
+        email: route?.params?.email || 'usuario@mova.com',
         photo: null,
     });
+    const [isTherapist, setIsTherapist] = useState(Boolean(route?.params?.isFisioterapeuta));
+    const [crefito, setCrefito] = useState('');
     const [isLoading, setIsLoading] = useState(true);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -48,17 +51,24 @@ export default function Perfil({ navigation, route }) {
                         name: session.user.name || currentUser.name,
                         email: session.user.email || currentUser.email,
                     }));
+                    if (session.user.profileType === 1) {
+                        setIsTherapist(true);
+                    }
                 }
 
                 const profile = await getUserProfile();
 
-                if (isMounted) {
+                if (isMounted && profile) {
                     setUser((currentUser) => ({
                         ...currentUser,
                         name: profile.nome || currentUser.name,
                         email: profile.email || currentUser.email,
                         photo: profile.foto_perfil || null,
                     }));
+                    if (profile.crefito) {
+                        setCrefito(profile.crefito);
+                        setIsTherapist(true);
+                    }
                 }
             } catch {
                 // Mantém os dados locais caso a API esteja temporariamente indisponível.
@@ -75,6 +85,17 @@ export default function Perfil({ navigation, route }) {
             isMounted = false;
         };
     }, []));
+
+    const options = useMemo(() => {
+        if (isTherapist) {
+            return [
+                { id: 'personal', label: 'Dados profissionais e pessoais', icon: 'user' },
+                { id: 'notifications', label: 'Notificações', icon: 'bell' },
+                { id: 'privacy', label: 'Privacidade e segurança', icon: 'shield' },
+            ];
+        }
+        return PROFILE_OPTIONS;
+    }, [isTherapist]);
 
     const showUnavailableMessage = (label) => {
         Alert.alert(label, 'Esta área será disponibilizada em breve.');
@@ -102,21 +123,42 @@ export default function Perfil({ navigation, route }) {
     };
 
     return (
-        <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
+            <StatusBar backgroundColor="#F6F9FD" barStyle="dark-content" />
+
+            <View style={styles.topHeader}>
+                {navigation?.canGoBack?.() ? (
+                    <Pressable
+                        accessibilityLabel="Voltar"
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        onPress={() => navigation.goBack()}
+                        style={styles.backButton}
+                    >
+                        <Feather color="#0058BC" name="arrow-left" size={22} />
+                    </Pressable>
+                ) : (
+                    <View style={styles.headerSpacer} />
+                )}
+                <Text style={styles.headerTitle}>Meu perfil</Text>
+                <View style={styles.headerSpacer} />
+            </View>
 
             <ScrollView
                 bounces={false}
                 contentContainerStyle={styles.content}
                 showsVerticalScrollIndicator={false}
             >
-                <Text style={styles.title}>Meu perfil</Text>
-
                 <View style={styles.profileSummary}>
                     <Pressable
                         accessibilityLabel="Alterar foto de perfil"
                         accessibilityRole="button"
-                        onPress={() => navigation?.navigate('EditarPerfil', { nome: user.name, email: user.email })}
+                        onPress={() =>
+                            navigation?.navigate('EditarPerfil', {
+                                nome: user.name,
+                                email: user.email,
+                                isFisioterapeuta: isTherapist,
+                            })
+                        }
                         style={styles.avatarWrapper}
                     >
                         <View style={styles.avatar}>
@@ -137,19 +179,31 @@ export default function Perfil({ navigation, route }) {
                         <>
                             <Text style={styles.userName}>{user.name}</Text>
                             <Text style={styles.email}>{user.email}</Text>
+                            {isTherapist && (
+                                <View style={styles.therapistBadge}>
+                                    <Feather color="#0058BC" name="award" size={13} />
+                                    <Text style={styles.therapistBadgeText}>
+                                        Fisioterapeuta{crefito ? ` • CREFITO: ${crefito}` : ''}
+                                    </Text>
+                                </View>
+                            )}
                         </>
                     )}
                 </View>
 
                 <SettingsCard style={styles.optionCard}>
-                    {PROFILE_OPTIONS.map((option, index) => (
+                    {options.map((option, index) => (
                         <SettingsRow
                             key={option.id}
                             icon={option.icon}
                             label={option.label}
                             onPress={() => {
                                 if (option.id === 'personal') {
-                                    navigation?.navigate('EditarPerfil', { nome: user.name, email: user.email });
+                                    navigation?.navigate('EditarPerfil', {
+                                        nome: user.name,
+                                        email: user.email,
+                                        isFisioterapeuta: isTherapist,
+                                    });
                                     return;
                                 }
 
@@ -160,13 +214,17 @@ export default function Perfil({ navigation, route }) {
 
                                 showUnavailableMessage(option.label);
                             }}
-                            showDivider={index < PROFILE_OPTIONS.length - 1}
+                            showDivider={index < options.length - 1}
                         />
                     ))}
                 </SettingsCard>
 
                 <SettingsCard style={styles.optionCard}>
-                    <SettingsRow icon="help-circle" label="Ajuda e suporte" onPress={() => navigation?.navigate('AjudaSuporte')} />
+                    <SettingsRow
+                        icon="help-circle"
+                        label="Ajuda e suporte"
+                        onPress={() => navigation?.navigate('AjudaSuporte')}
+                    />
                 </SettingsCard>
 
                 <Pressable
@@ -186,7 +244,11 @@ export default function Perfil({ navigation, route }) {
                 </Pressable>
             </ScrollView>
 
-            <MenuUsuario activeTab="Profile" navigation={navigation} />
+            {isTherapist ? (
+                <MenuFisioterapeuta activeTab="" navigation={navigation} />
+            ) : (
+                <MenuUsuario activeTab="Profile" navigation={navigation} />
+            )}
         </SafeAreaView>
     );
 }
@@ -202,12 +264,42 @@ const styles = StyleSheet.create({
         paddingTop: 27,
         paddingBottom: 30,
     },
-    title: {
+    topHeader: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        height: 52,
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+    },
+    backButton: {
+        alignItems: 'center',
+        height: 40,
+        justifyContent: 'center',
+        width: 40,
+    },
+    headerSpacer: {
+        width: 40,
+    },
+    headerTitle: {
         color: '#0B1B3B',
-        fontSize: 23,
+        fontSize: 20,
         fontWeight: '800',
-        lineHeight: 29,
         textAlign: 'center',
+    },
+    therapistBadge: {
+        alignItems: 'center',
+        backgroundColor: '#E8F2FF',
+        borderRadius: 12,
+        flexDirection: 'row',
+        gap: 5,
+        marginTop: 6,
+        paddingHorizontal: 10,
+        paddingVertical: 4,
+    },
+    therapistBadgeText: {
+        color: '#0058BC',
+        fontSize: 12,
+        fontWeight: '700',
     },
     profileSummary: {
         alignItems: 'center',

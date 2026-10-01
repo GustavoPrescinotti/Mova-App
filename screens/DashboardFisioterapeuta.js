@@ -259,7 +259,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                 <View style={styles.header}>
                     <TouchableOpacity
                         accessibilityLabel="Abrir perfil"
-                        onPress={() => navigation.navigate('Perfil', { nome: dashboard.fisioterapeuta?.nome })}
+                        onPress={() => navigation.navigate('Perfil', { isFisioterapeuta: true, nome: dashboard.fisioterapeuta?.nome })}
                         style={styles.profileButton}
                     >
                         <Feather name="user" size={20} color="#075FC5" />

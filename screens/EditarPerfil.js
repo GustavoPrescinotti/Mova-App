@@ -22,9 +22,10 @@ import { getUserProfile, updateUserProfile } from '../services/usuario/perfil';
 import { getSession } from '../services/usuario/usuarioStorage';
 
 const DEFAULT_FORM = {
-    name: 'João da Silva',
-    email: 'joao@exemplo.com',
+    name: 'Dr. Fisioterapeuta',
+    email: 'usuario@mova.com',
     cpf: '',
+    crefito: '',
     birthDate: '15/04/1990',
     phone: '(11) 99999-9999',
 };
@@ -35,6 +36,7 @@ export default function EditarPerfil({ navigation, route }) {
         name: route?.params?.nome || DEFAULT_FORM.name,
         email: route?.params?.email || DEFAULT_FORM.email,
     });
+    const [isTherapist, setIsTherapist] = useState(Boolean(route?.params?.isFisioterapeuta));
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
@@ -50,13 +52,20 @@ export default function EditarPerfil({ navigation, route }) {
                 const profile = await getUserProfile();
 
                 if (isMounted) {
+                    const therapistDetected =
+                        session?.user?.profileType === 1 ||
+                        Boolean(route?.params?.isFisioterapeuta) ||
+                        Boolean(profile?.crefito);
+
+                    setIsTherapist(therapistDetected);
                     setForm((currentForm) => ({
                         ...currentForm,
-                        name: profile.nome || session?.user?.name || currentForm.name,
-                        email: profile.email || session?.user?.email || currentForm.email,
-                        cpf: formatCpf(profile.cpf || ''),
+                        name: profile?.nome || session?.user?.name || currentForm.name,
+                        email: profile?.email || session?.user?.email || currentForm.email,
+                        cpf: formatCpf(profile?.cpf || ''),
+                        crefito: profile?.crefito || '',
                     }));
-                    setProfilePhoto(profile.foto_perfil || null);
+                    setProfilePhoto(profile?.foto_perfil || null);
                 }
             } catch (error) {
                 if (isMounted) {
@@ -74,7 +83,7 @@ export default function EditarPerfil({ navigation, route }) {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [route?.params?.isFisioterapeuta]);
 
     const updateField = (field, value) => {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
@@ -134,6 +143,11 @@ export default function EditarPerfil({ navigation, route }) {
             return;
         }
 
+        if (isTherapist && !form.crefito?.trim()) {
+            Alert.alert('CREFITO obrigatório', 'Informe o seu registro profissional (CREFITO).');
+            return;
+        }
+
         setIsConfirmationVisible(true);
     };
 
@@ -144,6 +158,7 @@ export default function EditarPerfil({ navigation, route }) {
                 name: form.name,
                 email: form.email,
                 cpf: form.cpf,
+                crefito: isTherapist ? form.crefito : undefined,
                 photo: selectedPhoto,
             });
             setIsConfirmationVisible(false);
@@ -193,6 +208,15 @@ export default function EditarPerfil({ navigation, route }) {
                         <View style={styles.form}>
                             <Field label="Nome completo" onChangeText={(value) => updateField('name', value)} value={form.name} />
                             <Field label="E-mail" keyboardType="email-address" onChangeText={(value) => updateField('email', value)} value={form.email} />
+                            {isTherapist && (
+                                <Field
+                                    autoCapitalize="characters"
+                                    label="Registro Profissional (CREFITO)"
+                                    onChangeText={(value) => updateField('crefito', value.toUpperCase())}
+                                    placeholder="Ex: 123456-F"
+                                    value={form.crefito}
+                                />
+                            )}
                             <Field label="CPF" keyboardType="numeric" maxLength={14} onChangeText={(value) => updateField('cpf', formatCpf(value))} value={form.cpf} />
                             <Field
                                 label="Data de nascimento"
