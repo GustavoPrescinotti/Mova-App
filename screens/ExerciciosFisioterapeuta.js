@@ -152,14 +152,7 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                             Gerencie os movimentos e protocolos dos seus pacientes
                         </Text>
                     </View>
-                    <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => navigation.navigate('CadastrarExercicio')}
-                        style={styles.newButtonHeader}
-                    >
-                        <Feather color="#FFFFFF" name="plus" size={16} />
-                        <Text style={styles.newButtonHeaderText}>Novo</Text>
-                    </TouchableOpacity>
+    
                 </View>
 
                 {/* Métricas Rápidas */}
@@ -511,7 +504,7 @@ const styles = StyleSheet.create({
     },
     statLabel: {
         color: '#64748B',
-        fontSize: 10.5,
+        fontSize: 9.5,
         fontWeight: '600',
     },
     searchBar: {
