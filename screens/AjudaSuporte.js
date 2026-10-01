@@ -1,4 +1,4 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
     ActivityIndicator,
@@ -18,6 +18,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
+
+const SUPPORT_EMAIL = 'movasistema7@gmail.com';
 
 const CATEGORIES = [
     { id: 'todos', label: 'Todos' },
@@ -40,7 +42,7 @@ const FAQS_DATA = [
         category: 'exercicios',
         question: 'O que fazer se sentir dores durante a atividade?',
         answer:
-            'Interrompa imediatamente o movimento. Em seguida, entre em contato com o seu fisioterapeuta através dos canais de suporte ou registre a observação no final da sessão.',
+            'Interrompa imediatamente o movimento. Em seguida, entre em contato com o seu fisioterapeuta através do e-mail de suporte ou registre a observação no final da sessão.',
     },
     {
         id: 'faq-3',
@@ -82,7 +84,7 @@ const FAQS_DATA = [
         category: 'tecnico',
         question: 'O aplicativo travou ou não carrega os dados',
         answer:
-            'Puxe a tela para baixo para forçar a atualização (Pull-to-refresh). Se o problema persistir, confira sua conexão com a internet ou entre em contato direto pelo nosso WhatsApp de suporte.',
+            `Puxe a tela para baixo para forçar a atualização (Pull-to-refresh). Se o problema persistir, confira sua conexão com a internet ou nos envie um e-mail em ${SUPPORT_EMAIL}.`,
     },
 ];
 
@@ -126,33 +128,11 @@ export default function AjudaSuporte({ navigation }) {
         }));
     };
 
-    // Abertura de WhatsApp Oficial
-    const openWhatsApp = async () => {
-        const phone = '5511999999999';
-        const text = encodeURIComponent('Olá equipe de suporte Mova! Preciso de ajuda com o aplicativo.');
-        const url = `https://wa.me/${phone}?text=${text}`;
-
-        try {
-            const canOpen = await Linking.canOpenURL(url);
-            if (canOpen) {
-                await Linking.openURL(url);
-            } else {
-                Alert.alert(
-                    'WhatsApp indisponível',
-                    'Não foi possível abrir o WhatsApp automaticamente neste dispositivo.',
-                );
-            }
-        } catch {
-            Alert.alert(
-                'WhatsApp indisponível',
-                'Não foi possível abrir o WhatsApp neste dispositivo.',
-            );
-        }
-    };
-
     // Abertura de E-mail de Suporte
-    const openEmail = async () => {
-        const emailUrl = 'mailto:suporte@mova.com?subject=Suporte%20Mova%20App';
+    const openEmail = async (subject = 'Suporte Mova App', body = '') => {
+        const emailUrl = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}${
+            body ? `&body=${encodeURIComponent(body)}` : ''
+        }`;
 
         try {
             const canOpen = await Linking.canOpenURL(emailUrl);
@@ -160,25 +140,15 @@ export default function AjudaSuporte({ navigation }) {
                 await Linking.openURL(emailUrl);
             } else {
                 Alert.alert(
-                    'E-mail indisponível',
-                    'Não foi possível abrir um aplicativo de e-mail neste dispositivo.',
+                    'E-mail de Suporte',
+                    `Envie sua mensagem para nosso e-mail oficial:\n\n${SUPPORT_EMAIL}`,
                 );
             }
         } catch {
             Alert.alert(
-                'E-mail indisponível',
-                'Não foi possível abrir um aplicativo de e-mail neste dispositivo.',
+                'E-mail de Suporte',
+                `Envie sua mensagem para nosso e-mail oficial:\n\n${SUPPORT_EMAIL}`,
             );
-        }
-    };
-
-    // Abertura de Ligação Telefônica
-    const openPhone = async () => {
-        const phoneUrl = 'tel:08007771234';
-        try {
-            await Linking.openURL(phoneUrl);
-        } catch {
-            Alert.alert('Telefone', 'Central de atendimento: 0800 777 1234');
         }
     };
 
@@ -192,13 +162,26 @@ export default function AjudaSuporte({ navigation }) {
         setIsSending(true);
         setTimeout(() => {
             setIsSending(false);
+            const currentBody = messageBody;
+            const currentSubj = `[Suporte Mova] ${messageSubject}`;
             setIsMessageModalOpen(false);
             setMessageBody('');
+
             Alert.alert(
-                'Mensagem enviada com sucesso!',
-                'Nossa equipe técnica já recebeu sua solicitação e entrará em contato em breve pelo seu e-mail cadastrado.',
+                'Mensagem pronta',
+                `Deseja abrir seu aplicativo de e-mail para enviar agora para ${SUPPORT_EMAIL}?`,
+                [
+                    {
+                        text: 'Concluído',
+                        style: 'cancel',
+                    },
+                    {
+                        text: 'Abrir E-mail',
+                        onPress: () => openEmail(currentSubj, currentBody),
+                    },
+                ],
             );
-        }, 800);
+        }, 400);
     };
 
     return (
@@ -220,7 +203,7 @@ export default function AjudaSuporte({ navigation }) {
                     </View>
                     <Text style={styles.heroTitle}>Como podemos te ajudar hoje?</Text>
                     <Text style={styles.heroSubtitle}>
-                        Tire suas dúvidas rápidas, consulte tutoriais ou fale em tempo real com nossa equipe.
+                        Tire suas dúvidas ou fale diretamente com a equipe técnica pelo nosso e-mail oficial.
                     </Text>
 
                     {/* Barra de Pesquisa */}
@@ -291,7 +274,7 @@ export default function AjudaSuporte({ navigation }) {
                         <Feather color="#94A3B8" name="help-circle" size={40} />
                         <Text style={styles.emptyTitle}>Nenhuma dúvida encontrada</Text>
                         <Text style={styles.emptySubtitle}>
-                            Tente buscar com outros termos ou fale diretamente com nosso time abaixo.
+                            Tente buscar com outros termos ou envie um e-mail para nossa equipe abaixo.
                         </Text>
                     </View>
                 ) : (
@@ -397,71 +380,35 @@ export default function AjudaSuporte({ navigation }) {
                     </View>
                 )}
 
-                {/* Canais de Atendimento Rápido */}
-                <Text style={[styles.sectionTitle, { marginTop: 32 }]}>Canais de Atendimento</Text>
+                {/* Canal de Atendimento Único: E-mail */}
+                <Text style={[styles.sectionTitle, { marginTop: 32 }]}>Canal de Atendimento</Text>
                 <Text style={styles.sectionSubtitle}>
-                    Fale diretamente com a equipe de suporte e fisioterapeutas
+                    Fale diretamente com nossa equipe por e-mail oficial
                 </Text>
 
                 <View style={styles.contactList}>
-                    {/* Canal WhatsApp */}
                     <TouchableOpacity
                         activeOpacity={0.85}
-                        onPress={openWhatsApp}
-                        style={[styles.contactCard, styles.contactCardWhatsApp]}
+                        onPress={() => openEmail()}
+                        style={[styles.contactCard, styles.contactCardEmail]}
                     >
-                        <View style={[styles.contactIconBg, { backgroundColor: '#E8F8F0' }]}>
-                            <MaterialCommunityIcons color="#00A859" name="whatsapp" size={24} />
+                        <View style={[styles.contactIconBg, { backgroundColor: '#EAF2FF' }]}>
+                            <Feather color="#0058BC" name="mail" size={22} />
                         </View>
                         <View style={styles.contactInfo}>
                             <View style={styles.contactTitleRow}>
-                                <Text style={styles.contactTitle}>WhatsApp Suporte</Text>
+                                <Text style={styles.contactTitle}>E-mail de Suporte</Text>
                                 <View style={styles.onlineBadge}>
                                     <View style={styles.onlineDot} />
-                                    <Text style={styles.onlineText}>Online</Text>
+                                    <Text style={styles.onlineText}>Ativo</Text>
                                 </View>
                             </View>
+                            <Text style={styles.contactEmailText}>{SUPPORT_EMAIL}</Text>
                             <Text style={styles.contactDescription}>
-                                Converse em tempo real • Resposta média: 5 min
+                                Toque para abrir seu e-mail e nos enviar uma mensagem
                             </Text>
                         </View>
-                        <Feather color="#00A859" name="arrow-up-right" size={20} />
-                    </TouchableOpacity>
-
-                    {/* Canal E-mail */}
-                    <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={openEmail}
-                        style={styles.contactCard}
-                    >
-                        <View style={[styles.contactIconBg, { backgroundColor: '#EAF2FF' }]}>
-                            <Feather color="#0058BC" name="mail" size={20} />
-                        </View>
-                        <View style={styles.contactInfo}>
-                            <Text style={styles.contactTitle}>E-mail Oficial</Text>
-                            <Text style={styles.contactDescription}>
-                                suporte@mova.com • Resposta em até 24h
-                            </Text>
-                        </View>
-                        <Feather color="#64748B" name="chevron-right" size={20} />
-                    </TouchableOpacity>
-
-                    {/* Canal Telefone / 0800 */}
-                    <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={openPhone}
-                        style={styles.contactCard}
-                    >
-                        <View style={[styles.contactIconBg, { backgroundColor: '#F1F5F9' }]}>
-                            <Feather color="#334155" name="phone-call" size={19} />
-                        </View>
-                        <View style={styles.contactInfo}>
-                            <Text style={styles.contactTitle}>Central Telefônica</Text>
-                            <Text style={styles.contactDescription}>
-                                0800 777 1234 • Seg a Sex, das 08h às 18h
-                            </Text>
-                        </View>
-                        <Feather color="#64748B" name="chevron-right" size={20} />
+                        <Feather color="#0058BC" name="arrow-up-right" size={22} />
                     </TouchableOpacity>
                 </View>
 
@@ -476,7 +423,7 @@ export default function AjudaSuporte({ navigation }) {
                                 Não encontrou o que precisava?
                             </Text>
                             <Text style={styles.messageBannerSubtitle}>
-                                Deixe sua dúvida ou relato. Nossa equipe retornará no seu e-mail.
+                                Deixe sua dúvida ou relato para {SUPPORT_EMAIL}.
                             </Text>
                         </View>
                     </View>
@@ -486,10 +433,10 @@ export default function AjudaSuporte({ navigation }) {
                         onPress={() => setIsMessageModalOpen(true)}
                         style={styles.messageBannerButton}
                     >
+                        <Feather color="#FFFFFF" name="mail" size={16} />
                         <Text style={styles.messageBannerButtonText}>
-                            Enviar Mensagem Direta
+                            Escrever E-mail de Suporte
                         </Text>
-                        <Feather color="#FFFFFF" name="chevron-right" size={16} />
                     </TouchableOpacity>
                 </View>
             </ScrollView>
@@ -515,6 +462,10 @@ export default function AjudaSuporte({ navigation }) {
                                 <Feather color="#64748B" name="x" size={22} />
                             </TouchableOpacity>
                         </View>
+
+                        <Text style={styles.modalRecipient}>
+                            Destinatário: <Text style={styles.modalRecipientHighlight}>{SUPPORT_EMAIL}</Text>
+                        </Text>
 
                         <Text style={styles.modalLabel}>Assunto</Text>
                         <View style={styles.subjectRow}>
@@ -828,8 +779,8 @@ const styles = StyleSheet.create({
         paddingHorizontal: 14,
         paddingVertical: 13,
     },
-    contactCardWhatsApp: {
-        borderColor: '#B7EBCE',
+    contactCardEmail: {
+        borderColor: '#B8D3F8',
     },
     contactIconBg: {
         alignItems: 'center',
@@ -871,6 +822,12 @@ const styles = StyleSheet.create({
         color: '#00A859',
         fontSize: 10,
         fontWeight: '700',
+    },
+    contactEmailText: {
+        color: '#0058BC',
+        fontSize: 13.5,
+        fontWeight: '700',
+        marginTop: 2,
     },
     contactDescription: {
         color: '#64748B',
@@ -942,19 +899,28 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginBottom: 16,
+        marginBottom: 12,
     },
     modalTitle: {
         color: '#101820',
         fontSize: 17,
         fontWeight: '800',
     },
+    modalRecipient: {
+        color: '#64748B',
+        fontSize: 12,
+        marginBottom: 10,
+    },
+    modalRecipientHighlight: {
+        color: '#0058BC',
+        fontWeight: '700',
+    },
     modalLabel: {
         color: '#334155',
         fontSize: 13,
         fontWeight: '700',
         marginBottom: 8,
-        marginTop: 6,
+        marginTop: 4,
     },
     subjectRow: {
         flexDirection: 'row',
