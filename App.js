@@ -24,7 +24,15 @@ const screens = [
     { name: "Dashboard", component: Dashboard },
     { name: "Perfil", component: Perfil },
     { name: "EditarPerfil", component: EditarPerfil },
-    { name: "AlterarSenha", component: AlterarSenha },
+    {
+        name: "AlterarSenha",
+        component: AlterarSenha,
+        options: {
+            animation: "fade",
+            contentStyle: { backgroundColor: "transparent" },
+            presentation: "transparentModal",
+        },
+    },
     { name: "Notificacoes", component: Notificacoes },
     { name: "AjudaSuporte", component: AjudaSuporte },
     { name: "DashboardFisioterapeuta", component: DashboardFisioterapeuta },

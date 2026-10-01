@@ -11,6 +11,14 @@
         {
           "faceIDPermission": "Permita que o Mova use o Face ID para confirmar sua identidade."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permita que o Mova acesse suas fotos para atualizar a imagem de perfil.",
+          "cameraPermission": "Permita que o Mova use a câmera para atualizar a imagem de perfil.",
+          "microphonePermission": false
+        }
       ]
     ],
     "ios": {

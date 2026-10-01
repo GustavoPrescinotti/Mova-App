@@ -1,8 +1,10 @@
 import { Feather } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    Image,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -16,12 +18,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
-import { getSession, updateSessionUser } from '../services/usuario/usuarioStorage';
+import { getUserProfile, updateUserProfile } from '../services/usuario/perfil';
+import { getSession } from '../services/usuario/usuarioStorage';
 
 const DEFAULT_FORM = {
     name: 'João da Silva',
     email: 'joao@exemplo.com',
-    cpf: '000.000.000-00',
+    cpf: '',
     birthDate: '15/04/1990',
     phone: '(11) 99999-9999',
 };
@@ -35,6 +38,8 @@ export default function EditarPerfil({ navigation, route }) {
     const [isLoading, setIsLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const [isConfirmationVisible, setIsConfirmationVisible] = useState(false);
+    const [profilePhoto, setProfilePhoto] = useState(null);
+    const [selectedPhoto, setSelectedPhoto] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -42,13 +47,20 @@ export default function EditarPerfil({ navigation, route }) {
         async function loadUser() {
             try {
                 const session = await getSession();
+                const profile = await getUserProfile();
 
-                if (isMounted && session?.user) {
+                if (isMounted) {
                     setForm((currentForm) => ({
                         ...currentForm,
-                        name: session.user.name || currentForm.name,
-                        email: session.user.email || currentForm.email,
+                        name: profile.nome || session?.user?.name || currentForm.name,
+                        email: profile.email || session?.user?.email || currentForm.email,
+                        cpf: formatCpf(profile.cpf || ''),
                     }));
+                    setProfilePhoto(profile.foto_perfil || null);
+                }
+            } catch (error) {
+                if (isMounted) {
+                    Alert.alert('Não foi possível carregar o perfil', error.message);
                 }
             } finally {
                 if (isMounted) {
@@ -68,9 +80,57 @@ export default function EditarPerfil({ navigation, route }) {
         setForm((currentForm) => ({ ...currentForm, [field]: value }));
     };
 
+    const openImagePicker = async (source) => {
+        const permission = source === 'camera'
+            ? await ImagePicker.requestCameraPermissionsAsync()
+            : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+        if (!permission.granted) {
+            Alert.alert('Permissão necessária', `Permita o acesso ${source === 'camera' ? 'à câmera' : 'às fotos'} para atualizar sua imagem de perfil.`);
+            return;
+        }
+
+        const options = {
+            allowsEditing: true,
+            aspect: [1, 1],
+            mediaTypes: ['images'],
+            quality: 0.8,
+        };
+        const result = source === 'camera'
+            ? await ImagePicker.launchCameraAsync(options)
+            : await ImagePicker.launchImageLibraryAsync(options);
+
+        if (result.canceled || !result.assets?.[0]) {
+            return;
+        }
+
+        const asset = result.assets[0];
+        const extension = asset.uri.split('.').pop()?.toLowerCase() || 'jpg';
+
+        setProfilePhoto(asset.uri);
+        setSelectedPhoto(asset.file || {
+            uri: asset.uri,
+            name: asset.fileName || `perfil.${extension}`,
+            type: asset.mimeType || `image/${extension === 'jpg' ? 'jpeg' : extension}`,
+        });
+    };
+
+    const selectProfilePhoto = () => {
+        Alert.alert('Foto de perfil', 'Escolha como deseja adicionar sua foto.', [
+            { text: 'Cancelar', style: 'cancel' },
+            { text: 'Galeria', onPress: () => openImagePicker('library') },
+            { text: 'Câmera', onPress: () => openImagePicker('camera') },
+        ]);
+    };
+
     const handleSave = () => {
         if (!form.name.trim() || !form.email.trim()) {
             Alert.alert('Dados incompletos', 'Preencha seu nome completo e e-mail.');
+            return;
+        }
+
+        if (form.cpf.replace(/\D/g, '').length !== 11) {
+            Alert.alert('CPF inválido', 'Digite os 11 números do CPF.');
             return;
         }
 
@@ -80,7 +140,12 @@ export default function EditarPerfil({ navigation, route }) {
     const confirmSave = async () => {
         try {
             setIsSaving(true);
-            await updateSessionUser({ name: form.name.trim(), email: form.email.trim() });
+            await updateUserProfile({
+                name: form.name,
+                email: form.email,
+                cpf: form.cpf,
+                photo: selectedPhoto,
+            });
             setIsConfirmationVisible(false);
             navigation?.goBack();
         } catch (error) {
@@ -93,6 +158,7 @@ export default function EditarPerfil({ navigation, route }) {
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
+            <ScreenHeader navigation={navigation} title="Editar perfil" />
             <KeyboardAvoidingView
                 behavior={Platform.OS === 'ios' ? 'padding' : undefined}
                 style={styles.keyboardView}
@@ -103,16 +169,18 @@ export default function EditarPerfil({ navigation, route }) {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <ScreenHeader navigation={navigation} title="Editar perfil" />
-
                     <Pressable
                         accessibilityLabel="Alterar foto de perfil"
                         accessibilityRole="button"
-                        onPress={() => Alert.alert('Foto de perfil', 'O envio de foto será disponibilizado em breve.')}
+                        onPress={selectProfilePhoto}
                         style={styles.avatarWrapper}
                     >
                         <View style={styles.avatar}>
-                            <Feather color="#146BE8" name="user" size={40} strokeWidth={2.3} />
+                            {profilePhoto ? (
+                                <Image source={{ uri: profilePhoto }} style={styles.avatarImage} />
+                            ) : (
+                                <Feather color="#146BE8" name="user" size={40} strokeWidth={2.3} />
+                            )}
                         </View>
                         <View style={styles.cameraBadge}>
                             <Feather color="#FFFFFF" name="camera" size={14} strokeWidth={2.5} />
@@ -125,7 +193,7 @@ export default function EditarPerfil({ navigation, route }) {
                         <View style={styles.form}>
                             <Field label="Nome completo" onChangeText={(value) => updateField('name', value)} value={form.name} />
                             <Field label="E-mail" keyboardType="email-address" onChangeText={(value) => updateField('email', value)} value={form.email} />
-                            <Field label="CPF" keyboardType="numeric" onChangeText={(value) => updateField('cpf', value)} value={form.cpf} />
+                            <Field label="CPF" keyboardType="numeric" maxLength={14} onChangeText={(value) => updateField('cpf', formatCpf(value))} value={form.cpf} />
                             <Field
                                 label="Data de nascimento"
                                 onChangeText={(value) => updateField('birthDate', value)}
@@ -213,12 +281,22 @@ function Field({ label, rightIcon, ...inputProps }) {
     );
 }
 
+function formatCpf(value) {
+    return String(value)
+        .replace(/\D/g, '')
+        .slice(0, 11)
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
+
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F6F9FD' },
     keyboardView: { flex: 1 },
-    content: { paddingBottom: 28, paddingHorizontal: 16 },
-    avatarWrapper: { alignSelf: 'center', height: 73, marginBottom: 14, marginTop: 3, position: 'relative', width: 73 },
+    content: { paddingBottom: 28, paddingHorizontal: 16, paddingTop: 7 },
+    avatarWrapper: { alignSelf: 'center', height: 73, marginBottom: 18, position: 'relative', width: 73 },
     avatar: { alignItems: 'center', backgroundColor: '#EAF2FF', borderColor: '#C4D4E9', borderRadius: 37, borderWidth: 1.2, height: 68, justifyContent: 'center', width: 68 },
+    avatarImage: { borderRadius: 34, height: '100%', width: '100%' },
     cameraBadge: { alignItems: 'center', backgroundColor: '#146BE8', borderColor: '#F6F9FD', borderRadius: 12, borderWidth: 1.5, bottom: 0, height: 25, justifyContent: 'center', position: 'absolute', right: 0, width: 25 },
     loading: { marginTop: 118 },
     form: { width: '100%' },

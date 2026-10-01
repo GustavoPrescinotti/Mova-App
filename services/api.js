@@ -33,13 +33,14 @@ export async function apiRequest(path, options = {}) {
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
 
     try {
         const response = await fetch(`${API_URL}${path}`, {
             ...options,
             headers: {
                 Accept: 'application/json',
-                'Content-Type': 'application/json',
+                ...(!isFormData && { 'Content-Type': 'application/json' }),
                 ...options.headers,
             },
             signal: controller.signal,

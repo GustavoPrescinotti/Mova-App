@@ -1,12 +1,29 @@
-import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const tabs = [
-    { id: 'Home', label: 'Home', screen: 'Dashboard', icon: 'home' },
-    { id: 'Exercises', label: 'Exercícios', screen: 'Exercicios', icon: 'activity' },
-    { id: 'Profile', label: 'Perfil', screen: 'Perfil', icon: 'user' },
+    {
+        id: 'Home',
+        label: 'Home',
+        screen: 'Dashboard',
+        activeIcon: require('../../assets/CasaBranca.png'),
+        inactiveIcon: require('../../assets/CasaPreta.png'),
+    },
+    {
+        id: 'Exercises',
+        label: 'Exercícios',
+        screen: 'Exercicios',
+        activeIcon: require('../../assets/ExercicioBranco.png'),
+        inactiveIcon: require('../../assets/ExercicioPreto.png'),
+    },
+    {
+        id: 'Profile',
+        label: 'Perfil',
+        screen: 'Perfil',
+        activeIcon: require('../../assets/PerfilBranco.png'),
+        inactiveIcon: require('../../assets/PerfilPreto.png'),
+    },
 ];
 
 export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
@@ -42,12 +59,17 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
                         onPress={() => handlePress(tab)}
                     >
                         <View style={[styles.tabContent, isActive && styles.tabContentActive]}>
-                            <Feather
-                                name={tab.icon}
-                                size={20}
-                                color={isActive ? '#FFFFFF' : '#4B5563'}
-                            />
-                            <Text style={[styles.tabLabel, isActive && styles.tabLabelActive]}>
+                            <View style={styles.iconSlot}>
+                                <Image
+                                    resizeMode="contain"
+                                    source={isActive ? tab.activeIcon : tab.inactiveIcon}
+                                    style={styles.tabIcon}
+                                />
+                            </View>
+                            <Text
+                                numberOfLines={1}
+                                style={[styles.tabLabel, isActive && styles.tabLabelActive]}
+                            >
                                 {tab.label}
                             </Text>
                         </View>
@@ -61,14 +83,14 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
 const styles = StyleSheet.create({
     bottomBar: {
         flexDirection: 'row',
-        minHeight: 68,
+        minHeight: 72,
         backgroundColor: '#FFFFFF',
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: '#E8EDF4',
-        paddingHorizontal: 18,
+        paddingHorizontal: 0,
         paddingTop: 6,
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: 'center',
         shadowColor: '#94A3B8',
         shadowOffset: { width: 0, height: -2 },
         shadowOpacity: 0.08,
@@ -76,28 +98,41 @@ const styles = StyleSheet.create({
         elevation: 8,
     },
     tabItem: {
-        flex: 1,
-        height: 52,
         alignItems: 'center',
+        flexBasis: '33.3333%',
+        flexGrow: 0,
+        flexShrink: 0,
+        height: 58,
         justifyContent: 'center',
     },
     tabContent: {
-        minWidth: 62,
-        height: 50,
-        borderRadius: 25,
         alignItems: 'center',
+        borderRadius: 27,
+        height: 54,
         justifyContent: 'center',
-        gap: 2,
-        paddingHorizontal: 9,
+        width: 94,
     },
     tabContentActive: {
-        backgroundColor: '#2375DC',
+        backgroundColor: '#1976E9',
+    },
+    iconSlot: {
+        alignItems: 'center',
+        height: 24,
+        justifyContent: 'center',
+        width: 24,
+    },
+    tabIcon: {
+        height: 21,
+        width: 21,
     },
     tabLabel: {
         color: '#4B5563',
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: '600',
-        lineHeight: 12,
+        lineHeight: 14,
+        marginTop: 2,
+        textAlign: 'center',
+        width: '100%',
     },
     tabLabelActive: {
         color: '#FFFFFF',

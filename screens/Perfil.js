@@ -1,8 +1,10 @@
 import { Feather } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    Image,
     Pressable,
     ScrollView,
     StatusBar,
@@ -14,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import SettingsRow, { SettingsCard } from '../components/SettingsRow/SettingsRow';
 import { logout } from '../services/usuario/logout';
+import { getUserProfile } from '../services/usuario/perfil';
 import { getSession } from '../services/usuario/usuarioStorage';
 
 const PROFILE_OPTIONS = [
@@ -27,11 +30,12 @@ export default function Perfil({ navigation, route }) {
     const [user, setUser] = useState({
         name: route?.params?.nome || 'João da Silva',
         email: route?.params?.email || 'joao@exemplo.com',
+        photo: null,
     });
     const [isLoading, setIsLoading] = useState(true);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         let isMounted = true;
 
         async function loadUser() {
@@ -40,10 +44,24 @@ export default function Perfil({ navigation, route }) {
 
                 if (isMounted && session?.user) {
                     setUser((currentUser) => ({
+                        ...currentUser,
                         name: session.user.name || currentUser.name,
                         email: session.user.email || currentUser.email,
                     }));
                 }
+
+                const profile = await getUserProfile();
+
+                if (isMounted) {
+                    setUser((currentUser) => ({
+                        ...currentUser,
+                        name: profile.nome || currentUser.name,
+                        email: profile.email || currentUser.email,
+                        photo: profile.foto_perfil || null,
+                    }));
+                }
+            } catch {
+                // Mantém os dados locais caso a API esteja temporariamente indisponível.
             } finally {
                 if (isMounted) {
                     setIsLoading(false);
@@ -56,7 +74,7 @@ export default function Perfil({ navigation, route }) {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, []));
 
     const showUnavailableMessage = (label) => {
         Alert.alert(label, 'Esta área será disponibilizada em breve.');
@@ -98,11 +116,15 @@ export default function Perfil({ navigation, route }) {
                     <Pressable
                         accessibilityLabel="Alterar foto de perfil"
                         accessibilityRole="button"
-                        onPress={() => showUnavailableMessage('Foto de perfil')}
+                        onPress={() => navigation?.navigate('EditarPerfil', { nome: user.name, email: user.email })}
                         style={styles.avatarWrapper}
                     >
                         <View style={styles.avatar}>
-                            <Feather color="#146BE8" name="user" size={52} strokeWidth={2.2} />
+                            {user.photo ? (
+                                <Image source={{ uri: user.photo }} style={styles.avatarImage} />
+                            ) : (
+                                <Feather color="#146BE8" name="user" size={52} strokeWidth={2.2} />
+                            )}
                         </View>
                         <View style={styles.cameraBadge}>
                             <Feather color="#FFFFFF" name="camera" size={17} strokeWidth={2.5} />
@@ -207,7 +229,12 @@ const styles = StyleSheet.create({
         borderWidth: 1.5,
         height: 110,
         justifyContent: 'center',
+        overflow: 'hidden',
         width: 110,
+    },
+    avatarImage: {
+        height: '100%',
+        width: '100%',
     },
     cameraBadge: {
         alignItems: 'center',

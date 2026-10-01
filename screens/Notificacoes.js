@@ -1,4 +1,4 @@
-import { Feather } from '@expo/vector-icons';
+import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import {
     Pressable,
@@ -18,7 +18,7 @@ const INITIAL_NOTIFICATIONS = [
         description: 'Sua sessão com a Dra. Ana está marcada para amanhã às 10:00.',
         period: 'Hoje',
         time: 'Há 10 minutos',
-        icon: 'calendar',
+        icon: 'calendar-blank-outline',
         color: '#146BE8',
         background: '#EAF2FF',
         unread: true,
@@ -29,7 +29,7 @@ const INITIAL_NOTIFICATIONS = [
         description: 'Você ainda possui 2 exercícios para concluir hoje.',
         period: 'Hoje',
         time: 'Há 1 hora',
-        icon: 'sliders',
+        icon: 'dumbbell',
         color: '#146BE8',
         background: '#EAF2FF',
         unread: true,
@@ -40,7 +40,7 @@ const INITIAL_NOTIFICATIONS = [
         description: 'Parabéns! Você concluiu 72% do seu plano de exercícios desta semana.',
         period: 'Ontem',
         time: 'Ontem, 18:30',
-        icon: 'trending-up',
+        icon: 'chart-line',
         color: '#19B878',
         background: '#E9FBF4',
         unread: false,
@@ -51,7 +51,7 @@ const INITIAL_NOTIFICATIONS = [
         description: 'Seu fisioterapeuta atualizou seu plano com um novo exercício.',
         period: 'Ontem',
         time: 'Ontem, 09:15',
-        icon: 'clipboard',
+        icon: 'clipboard-text-outline',
         color: '#7C5CE1',
         background: '#F0ECFF',
         unread: false,
@@ -105,7 +105,7 @@ export default function Notificacoes({ navigation }) {
                                     style={({ pressed }) => [styles.notificationCard, pressed && styles.cardPressed]}
                                 >
                                     <View style={[styles.notificationIcon, { backgroundColor: notification.background }]}>
-                                        <Feather color={notification.color} name={notification.icon} size={19} strokeWidth={2} />
+                                        <MaterialCommunityIcons color={notification.color} name={notification.icon} size={20} />
                                     </View>
                                     <View style={styles.notificationContent}>
                                         <Text style={styles.notificationTitle}>{notification.title}</Text>
@@ -141,22 +141,22 @@ function FilterButton({ active, label, onPress }) {
 
 const styles = StyleSheet.create({
     container: { backgroundColor: '#F6F9FD', flex: 1 },
-    filters: { backgroundColor: '#EAF0F8', borderRadius: 8, flexDirection: 'row', height: 36, marginHorizontal: 18, padding: 3 },
-    filterButton: { alignItems: 'center', borderRadius: 6, flex: 1, justifyContent: 'center' },
+    filters: { backgroundColor: '#E9EFF7', borderRadius: 10, flexDirection: 'row', height: 38, marginHorizontal: 16, padding: 3 },
+    filterButton: { alignItems: 'center', borderRadius: 8, flex: 1, justifyContent: 'center' },
     filterButtonActive: { backgroundColor: '#146BE8' },
-    filterText: { color: '#667085', fontSize: 11, fontWeight: '800' },
+    filterText: { color: '#667085', fontSize: 12, fontWeight: '700' },
     filterTextActive: { color: '#FFFFFF' },
-    content: { paddingBottom: 28, paddingHorizontal: 16, paddingTop: 20 },
-    periodSection: { marginBottom: 21 },
-    periodTitle: { color: '#0B1B3B', fontSize: 13, fontWeight: '800', marginBottom: 11 },
-    notificationCard: { backgroundColor: '#FFFFFF', borderColor: '#DCE5F0', borderRadius: 9, borderWidth: 1, flexDirection: 'row', marginBottom: 10, minHeight: 84, paddingHorizontal: 11, paddingVertical: 11 },
+    content: { paddingBottom: 28, paddingHorizontal: 16, paddingTop: 18 },
+    periodSection: { marginBottom: 12 },
+    periodTitle: { color: '#0B1B3B', fontSize: 14, fontWeight: '800', marginBottom: 10 },
+    notificationCard: { backgroundColor: '#FFFFFF', borderColor: '#DCE5F0', borderRadius: 12, borderWidth: 1, flexDirection: 'row', marginBottom: 10, minHeight: 78, paddingHorizontal: 12, paddingVertical: 10 },
     cardPressed: { backgroundColor: '#F4F8FF' },
-    notificationIcon: { alignItems: 'center', borderRadius: 17, height: 34, justifyContent: 'center', marginRight: 10, width: 34 },
-    notificationContent: { flex: 1, paddingRight: 7 },
-    notificationTitle: { color: '#0B1B3B', fontSize: 12, fontWeight: '800', marginTop: 1 },
-    description: { color: '#667085', fontSize: 10, lineHeight: 14, marginTop: 5 },
-    time: { color: '#94A3B8', fontSize: 9, marginTop: 4 },
-    unreadDot: { backgroundColor: '#146BE8', borderRadius: 4, height: 8, marginTop: 2, width: 8 },
+    notificationIcon: { alignItems: 'center', borderRadius: 18, height: 36, justifyContent: 'center', marginRight: 11, width: 36 },
+    notificationContent: { flex: 1, paddingRight: 8 },
+    notificationTitle: { color: '#0B1B3B', fontSize: 12.5, fontWeight: '800' },
+    description: { color: '#667085', fontSize: 10.5, lineHeight: 15, marginTop: 3 },
+    time: { color: '#94A3B8', fontSize: 9.5, marginTop: 3 },
+    unreadDot: { backgroundColor: '#146BE8', borderRadius: 4, height: 8, marginTop: 3, width: 8 },
     emptyState: { alignItems: 'center', marginTop: 110 },
     emptyTitle: { color: '#0B1B3B', fontSize: 16, fontWeight: '800', marginTop: 12 },
     emptyText: { color: '#667085', fontSize: 12, marginTop: 5 },

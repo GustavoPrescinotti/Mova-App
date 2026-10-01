@@ -7,7 +7,7 @@ export default function PasswordInput({ label, onToggleVisibility, secureTextEnt
         <View style={styles.fieldGroup}>
             <Text style={styles.label}>{label}</Text>
             <View style={styles.inputBox}>
-                <Feather color="#64748B" name="lock" size={21} strokeWidth={1.6} />
+                <Feather color="#64748B" name="lock" size={19} strokeWidth={1.7} />
                 <TextInput
                     accessibilityLabel={label}
                     autoCapitalize="none"
@@ -18,7 +18,7 @@ export default function PasswordInput({ label, onToggleVisibility, secureTextEnt
                     {...inputProps}
                 />
                 <Pressable accessibilityLabel="Mostrar ou ocultar senha" hitSlop={8} onPress={onToggleVisibility}>
-                    <Feather color="#718096" name={secureTextEntry ? 'eye-off' : 'eye'} size={25} strokeWidth={1.5} />
+                    <Feather color="#718096" name={secureTextEntry ? 'eye-off' : 'eye'} size={22} strokeWidth={1.6} />
                 </Pressable>
             </View>
         </View>
@@ -27,22 +27,22 @@ export default function PasswordInput({ label, onToggleVisibility, secureTextEnt
 
 const styles = StyleSheet.create({
     fieldGroup: {
-        marginBottom: 20,
+        marginBottom: 16,
     },
     label: {
         color: '#0B1B3B',
         fontSize: 12,
         fontWeight: '800',
-        marginBottom: 8,
+        marginBottom: 6,
     },
     inputBox: {
         alignItems: 'center',
         borderColor: '#CDD8E6',
-        borderRadius: 10,
-        borderWidth: 1.4,
+        borderRadius: 9,
+        borderWidth: 1.2,
         flexDirection: 'row',
-        height: 54,
-        paddingHorizontal: 13,
+        height: 50,
+        paddingHorizontal: 12,
     },
     input: {
         color: '#1F2937',

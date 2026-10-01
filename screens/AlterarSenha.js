@@ -1,22 +1,26 @@
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import {
+    ActivityIndicator,
     Alert,
     KeyboardAvoidingView,
     Platform,
     Pressable,
+    ScrollView,
     StyleSheet,
     Text,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import PasswordInput from '../components/PasswordInput/PasswordInput';
+import { changeUserPassword } from '../services/usuario/perfil';
 
 export default function AlterarSenha({ navigation }) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [passwordConfirmation, setPasswordConfirmation] = useState('');
     const [visibleFields, setVisibleFields] = useState({});
+    const [isSaving, setIsSaving] = useState(false);
 
     const hasMinimumLength = newPassword.length >= 8;
     const hasUppercase = /[A-Z]/.test(newPassword);
@@ -27,7 +31,7 @@ export default function AlterarSenha({ navigation }) {
         setVisibleFields((currentFields) => ({ ...currentFields, [field]: !currentFields[field] }));
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
         if (!currentPassword || !newPassword || !passwordConfirmation) {
             Alert.alert('Campos obrigatórios', 'Preencha todos os campos para alterar a senha.');
             return;
@@ -43,59 +47,73 @@ export default function AlterarSenha({ navigation }) {
             return;
         }
 
-        Alert.alert('Senha validada', 'A nova senha está pronta para ser salva quando o serviço de alteração autenticada estiver disponível.');
+        try {
+            setIsSaving(true);
+            await changeUserPassword(currentPassword, newPassword);
+            Alert.alert('Senha alterada', 'Sua senha foi atualizada com sucesso.', [
+                { text: 'OK', onPress: () => navigation?.goBack() },
+            ]);
+        } catch (error) {
+            Alert.alert('Não foi possível alterar a senha', error.message || 'Tente novamente em instantes.');
+        } finally {
+            setIsSaving(false);
+        }
     };
 
     return (
-        <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+        <SafeAreaView style={styles.overlay} edges={['top', 'bottom', 'left', 'right']}>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
-                <Text style={styles.screenLabel}>Alterar Senha</Text>
-                <View style={styles.backdrop}>
+                <ScrollView
+                    bounces={false}
+                    contentContainerStyle={styles.overlayContent}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
                     <View style={styles.dialog}>
                         <Pressable accessibilityLabel="Fechar" accessibilityRole="button" hitSlop={12} onPress={() => navigation?.goBack()} style={styles.closeButton}>
-                            <Feather color="#64748B" name="x" size={27} strokeWidth={1.7} />
+                            <Feather color="#64748B" name="x" size={25} strokeWidth={1.8} />
                         </Pressable>
 
                         <Text style={styles.title}>Alterar senha</Text>
-                        <Text style={styles.subtitle}>Para sua segurança, confirme sua senha{`\n`}atual antes de criar uma nova.</Text>
+                        <Text style={styles.subtitle}>Para sua segurança, confirme sua senha atual antes de criar uma nova.</Text>
 
                         <PasswordInput label="Senha atual" onChangeText={setCurrentPassword} onToggleVisibility={() => toggleVisibility('current')} placeholder="Digite sua senha atual" secureTextEntry={!visibleFields.current} value={currentPassword} />
                         <PasswordInput label="Nova senha" onChangeText={setNewPassword} onToggleVisibility={() => toggleVisibility('new')} placeholder="Digite sua nova senha" secureTextEntry={!visibleFields.new} value={newPassword} />
                         <PasswordInput label="Confirmar nova senha" onChangeText={setPasswordConfirmation} onToggleVisibility={() => toggleVisibility('confirmation')} placeholder="Confirme sua nova senha" secureTextEntry={!visibleFields.confirmation} value={passwordConfirmation} />
 
-                        <Text style={[styles.requirement, newPassword.length > 0 && !hasMinimumLength && styles.requirementInvalid]}>Use pelo menos 8 caracteres, uma letra maiúscula{`\n`}e um número.</Text>
+                        <Text style={[styles.requirement, newPassword.length > 0 && !hasMinimumLength && styles.requirementInvalid]}>Use pelo menos 8 caracteres, uma letra maiúscula e um número.</Text>
 
                         <View style={styles.actions}>
-                            <Pressable accessibilityRole="button" onPress={() => navigation?.goBack()} style={({ pressed }) => [styles.cancelButton, pressed && styles.cancelPressed]}>
+                            <Pressable accessibilityRole="button" disabled={isSaving} onPress={() => navigation?.goBack()} style={({ pressed }) => [styles.cancelButton, pressed && styles.cancelPressed]}>
                                 <Text style={styles.cancelText}>Cancelar</Text>
                             </Pressable>
-                            <Pressable accessibilityRole="button" onPress={handleSave} style={({ pressed }) => [styles.saveButton, pressed && styles.savePressed]}>
-                                <Text style={styles.saveText}>Salvar senha</Text>
+                            <Pressable accessibilityRole="button" disabled={isSaving} onPress={handleSave} style={({ pressed }) => [styles.saveButton, pressed && styles.savePressed, isSaving && styles.buttonDisabled]}>
+                                {isSaving ? <ActivityIndicator color="#FFFFFF" size="small" /> : <Text style={styles.saveText}>Salvar senha</Text>}
                             </Pressable>
                         </View>
                     </View>
-                </View>
+                </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
-    screen: { backgroundColor: '#4B4A4A', flex: 1 },
+    overlay: { backgroundColor: 'rgba(15, 23, 42, 0.58)', flex: 1 },
     keyboardView: { flex: 1 },
-    screenLabel: { color: '#C4C4C4', fontSize: 14, fontWeight: '600', marginLeft: 16, marginTop: 4 },
-    backdrop: { alignItems: 'center', backgroundColor: '#29364A', flex: 1, justifyContent: 'center', marginHorizontal: 16, marginTop: 11 },
-    dialog: { backgroundColor: '#FFFFFF', borderRadius: 17, paddingBottom: 35, paddingHorizontal: 20, paddingTop: 31, width: '89%' },
-    closeButton: { alignItems: 'center', height: 35, justifyContent: 'center', position: 'absolute', right: 10, top: 12, width: 35 },
-    title: { color: '#0B1B3B', fontSize: 23, fontWeight: '800', textAlign: 'center' },
-    subtitle: { color: '#667085', fontSize: 13, lineHeight: 18, marginBottom: 26, marginTop: 10, textAlign: 'center' },
-    requirement: { color: '#667085', fontSize: 12, lineHeight: 15, marginLeft: 4, marginTop: -2 },
+    overlayContent: { alignItems: 'center', flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 24 },
+    dialog: { backgroundColor: '#FFFFFF', borderRadius: 20, maxWidth: 380, paddingBottom: 24, paddingHorizontal: 22, paddingTop: 28, width: '100%' },
+    closeButton: { alignItems: 'center', height: 36, justifyContent: 'center', position: 'absolute', right: 10, top: 10, width: 36, zIndex: 1 },
+    title: { color: '#0B1B3B', fontSize: 22, fontWeight: '800', letterSpacing: -0.3, textAlign: 'center' },
+    subtitle: { color: '#667085', fontSize: 13, lineHeight: 19, marginBottom: 22, marginTop: 8, paddingHorizontal: 12, textAlign: 'center' },
+    requirement: { color: '#667085', fontSize: 12, lineHeight: 17, marginHorizontal: 2 },
     requirementInvalid: { color: '#B42318' },
-    actions: { flexDirection: 'row', gap: 14, marginTop: 22 },
-    cancelButton: { alignItems: 'center', borderColor: '#CDD8E6', borderRadius: 10, borderWidth: 1.3, flex: 1, height: 51, justifyContent: 'center' },
+    actions: { flexDirection: 'row', gap: 12, marginTop: 20 },
+    cancelButton: { alignItems: 'center', borderColor: '#CDD8E6', borderRadius: 10, borderWidth: 1.2, flex: 1, height: 48, justifyContent: 'center' },
     cancelPressed: { backgroundColor: '#F8FAFC' },
     cancelText: { color: '#46546A', fontSize: 14, fontWeight: '800' },
-    saveButton: { alignItems: 'center', backgroundColor: '#146BE8', borderRadius: 10, flex: 1.1, height: 51, justifyContent: 'center' },
+    saveButton: { alignItems: 'center', backgroundColor: '#146BE8', borderRadius: 10, flex: 1.08, height: 48, justifyContent: 'center' },
     savePressed: { backgroundColor: '#0F5FCF' },
+    buttonDisabled: { opacity: 0.72 },
     saveText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 });
