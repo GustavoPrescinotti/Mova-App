@@ -1,0 +1,502 @@
+import { Feather } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import {
+    ScrollView,
+    StyleSheet,
+    Switch,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+const EMPTY_EXERCISE = {
+    name: '',
+    observationPoint: '',
+    type: '',
+    angle: '',
+    duration: '',
+    series: '',
+    repetitions: '',
+    description: '',
+    active: true,
+};
+
+function getInitialForm(exercise, isEditing) {
+    return {
+        ...EMPTY_EXERCISE,
+        ...exercise,
+        observationPoint: exercise?.observationPoint || (isEditing ? 'Joelho' : ''),
+        duration: exercise?.duration || (isEditing ? '5 min' : ''),
+        angle: exercise?.angle || (isEditing ? '180° ± 5°' : ''),
+        description: exercise?.description || (
+            isEditing
+                ? 'Mantenha a coluna alinhada e estenda o joelho lentamente, respeitando o limite do movimento.'
+                : ''
+        ),
+    };
+}
+
+export default function ExercicioForm({ navigation, exercise, title }) {
+    const isEditing = Boolean(exercise?.id);
+    const [form, setForm] = useState(() => getInitialForm(exercise, isEditing));
+
+    const updateField = (field, value) => {
+        setForm((currentForm) => ({ ...currentForm, [field]: value }));
+    };
+
+    const fields = (
+        <ExerciseFields
+            form={form}
+            isEditing={isEditing}
+            updateField={updateField}
+        />
+    );
+
+    if (isEditing) {
+        return (
+            <EditExerciseSheet
+                fields={fields}
+                onClose={() => navigation.goBack()}
+                onSave={() => navigation.goBack()}
+                title={title}
+            />
+        );
+    }
+
+    return (
+        <CreateExerciseScreen
+            fields={fields}
+            onBack={() => navigation.goBack()}
+            onSubmit={() => navigation.goBack()}
+            title={title}
+        />
+    );
+}
+
+function ExerciseFields({ form, isEditing, updateField }) {
+    return (
+        <>
+            <Text style={styles.sectionTitle}>Informações do exercício</Text>
+
+            <FormInput
+                label="Nome do exercício"
+                onChangeText={(value) => updateField('name', value)}
+                placeholder="Ex.: Extensão de joelho"
+                value={form.name}
+            />
+
+            <SelectField
+                label="Ponto de observação"
+                placeholder="Selecionar articulação"
+                value={form.observationPoint}
+            />
+
+            {!isEditing ? (
+                <SelectField
+                    label="Tipo de exercício"
+                    placeholder="Selecionar tipo"
+                    value={form.type}
+                />
+            ) : null}
+
+            <View style={styles.fieldRow}>
+                <View style={styles.halfField}>
+                    <FormInput
+                        label="Ângulo alvo"
+                        onChangeText={(value) => updateField('angle', value)}
+                        placeholder="Ex.: 180°"
+                        value={form.angle}
+                    />
+                </View>
+                <View style={styles.halfField}>
+                    <FormInput
+                        icon="clock"
+                        label="Tempo estimado"
+                        onChangeText={(value) => updateField('duration', value)}
+                        placeholder="Ex.: 5 min"
+                        value={form.duration}
+                    />
+                </View>
+            </View>
+
+            <View style={styles.fieldRow}>
+                <View style={styles.halfField}>
+                    <FormInput
+                        label="Séries"
+                        onChangeText={(value) => updateField('series', value)}
+                        placeholder="Ex.: 3"
+                        value={form.series}
+                    />
+                </View>
+                <View style={styles.halfField}>
+                    <FormInput
+                        label="Repetições"
+                        onChangeText={(value) => updateField('repetitions', value)}
+                        placeholder="Ex.: 12"
+                        value={form.repetitions}
+                    />
+                </View>
+            </View>
+
+            <Text style={styles.label}>Orientações</Text>
+            <TextInput
+                multiline
+                numberOfLines={4}
+                onChangeText={(value) => updateField('description', value)}
+                placeholder="Descreva como o paciente deve realizar o exercício..."
+                placeholderTextColor="#98A5B7"
+                style={styles.textArea}
+                textAlignVertical="top"
+                value={form.description}
+            />
+
+            <View style={styles.activeRow}>
+                <View>
+                    <Text style={styles.activeTitle}>Exercício ativo</Text>
+                    <Text style={styles.activeDescription}>
+                        {isEditing
+                            ? 'Disponível para os pacientes'
+                            : 'Disponível para adicionar aos tratamentos'}
+                    </Text>
+                </View>
+                <Switch
+                    ios_backgroundColor="#CDD7E5"
+                    onValueChange={(value) => updateField('active', value)}
+                    thumbColor="#FFFFFF"
+                    trackColor={{ false: '#CDD7E5', true: '#1471E6' }}
+                    value={form.active}
+                />
+            </View>
+        </>
+    );
+}
+
+function CreateExerciseScreen({ fields, onBack, onSubmit, title }) {
+    return (
+        <SafeAreaView style={styles.createScreen} edges={['top']}>
+            <View style={styles.createHeader}>
+                <TouchableOpacity accessibilityLabel="Voltar" onPress={onBack} style={styles.backButton}>
+                    <Feather name="arrow-left" size={23} color="#1268E8" />
+                </TouchableOpacity>
+                <Text style={styles.createTitle}>{title}</Text>
+                <View style={styles.headerSpacer} />
+            </View>
+
+            <ScrollView
+                contentContainerStyle={styles.createContent}
+                showsVerticalScrollIndicator={false}
+            >
+                {fields}
+                <TouchableOpacity activeOpacity={0.85} onPress={onSubmit} style={styles.createButton}>
+                    <Feather name="plus" size={18} color="#FFFFFF" />
+                    <Text style={styles.createButtonText}>Cadastrar exercício</Text>
+                </TouchableOpacity>
+            </ScrollView>
+        </SafeAreaView>
+    );
+}
+
+function EditExerciseSheet({ fields, onClose, onSave, title }) {
+    return (
+        <SafeAreaView style={styles.editOverlay} edges={['top', 'bottom']}>
+            <View style={styles.sheet}>
+                <View style={styles.sheetHandle} />
+                <View style={styles.sheetHeader}>
+                    <Text style={styles.sheetTitle}>{title}</Text>
+                    <TouchableOpacity
+                        accessibilityLabel="Fechar edição"
+                        onPress={onClose}
+                        style={styles.closeButton}
+                    >
+                        <Feather name="x" size={20} color="#334155" />
+                    </TouchableOpacity>
+                </View>
+                <View style={styles.sheetDivider} />
+
+                <ScrollView
+                    contentContainerStyle={styles.sheetContent}
+                    showsVerticalScrollIndicator={false}
+                >
+                    {fields}
+                </ScrollView>
+
+                <View style={styles.editActions}>
+                    <TouchableOpacity onPress={onClose} style={styles.cancelButton}>
+                        <Text style={styles.cancelText}>Cancelar</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={onSave} style={styles.saveButton}>
+                        <Feather name="check" size={16} color="#FFFFFF" />
+                        <Text style={styles.saveText}>Salvar alterações</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        </SafeAreaView>
+    );
+}
+
+function FormInput({ icon, label, ...inputProps }) {
+    return (
+        <View style={styles.fieldGroup}>
+            <Text style={styles.label}>{label}</Text>
+            <View style={styles.inputWrapper}>
+                {icon ? (
+                    <Feather name={icon} size={16} color="#64748B" style={styles.inputIcon} />
+                ) : null}
+                <TextInput
+                    placeholderTextColor="#98A5B7"
+                    style={[styles.input, icon && styles.inputWithIcon]}
+                    {...inputProps}
+                />
+            </View>
+        </View>
+    );
+}
+
+function SelectField({ label, placeholder, value }) {
+    return (
+        <View style={styles.fieldGroup}>
+            <Text style={styles.label}>{label}</Text>
+            <TouchableOpacity activeOpacity={0.8} style={styles.selectControl}>
+                <Text style={[styles.selectText, !value && styles.selectPlaceholder]}>
+                    {value || placeholder}
+                </Text>
+                <Feather name="chevron-down" size={18} color="#64748B" />
+            </TouchableOpacity>
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    createScreen: {
+        backgroundColor: '#F5F9FD',
+        flex: 1,
+    },
+    createHeader: {
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderBottomColor: '#DDE6F0',
+        borderBottomWidth: 1,
+        flexDirection: 'row',
+        height: 48,
+        justifyContent: 'space-between',
+        paddingHorizontal: 12,
+    },
+    backButton: {
+        alignItems: 'center',
+        height: 40,
+        justifyContent: 'center',
+        width: 40,
+    },
+    createTitle: {
+        color: '#071B3D',
+        fontSize: 14,
+        fontWeight: '800',
+    },
+    headerSpacer: {
+        width: 40,
+    },
+    createContent: {
+        paddingBottom: 10,
+        paddingHorizontal: 14,
+        paddingTop: 12,
+    },
+    sectionTitle: {
+        color: '#10264A',
+        fontSize: 12,
+        fontWeight: '800',
+        marginBottom: 11,
+    },
+    fieldGroup: {
+        marginBottom: 11,
+    },
+    label: {
+        color: '#10264A',
+        fontSize: 9,
+        fontWeight: '800',
+        marginBottom: 5,
+    },
+    fieldRow: {
+        flexDirection: 'row',
+        gap: 9,
+    },
+    halfField: {
+        flex: 1,
+    },
+    inputWrapper: {
+        position: 'relative',
+    },
+    input: {
+        backgroundColor: '#FFFFFF',
+        borderColor: '#CBD8E8',
+        borderRadius: 8,
+        borderWidth: 1,
+        color: '#334155',
+        fontSize: 11,
+        height: 36,
+        paddingHorizontal: 10,
+    },
+    inputWithIcon: {
+        paddingLeft: 31,
+    },
+    inputIcon: {
+        left: 10,
+        position: 'absolute',
+        top: 10,
+        zIndex: 1,
+    },
+    selectControl: {
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#CBD8E8',
+        borderRadius: 8,
+        borderWidth: 1,
+        flexDirection: 'row',
+        height: 36,
+        justifyContent: 'space-between',
+        paddingHorizontal: 10,
+    },
+    selectText: {
+        color: '#334155',
+        fontSize: 11,
+    },
+    selectPlaceholder: {
+        color: '#98A5B7',
+    },
+    textArea: {
+        backgroundColor: '#FFFFFF',
+        borderColor: '#CBD8E8',
+        borderRadius: 8,
+        borderWidth: 1,
+        color: '#334155',
+        fontSize: 11,
+        height: 70,
+        padding: 10,
+    },
+    activeRow: {
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#E0E8F1',
+        borderRadius: 8,
+        borderWidth: 1,
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 12,
+        paddingHorizontal: 11,
+        paddingVertical: 9,
+    },
+    activeTitle: {
+        color: '#10264A',
+        fontSize: 10,
+        fontWeight: '800',
+    },
+    activeDescription: {
+        color: '#64748B',
+        fontSize: 8,
+        marginTop: 3,
+    },
+    createButton: {
+        alignItems: 'center',
+        backgroundColor: '#1471E6',
+        borderRadius: 8,
+        flexDirection: 'row',
+        gap: 10,
+        height: 38,
+        justifyContent: 'center',
+        marginTop: 12,
+    },
+    createButtonText: {
+        color: '#FFFFFF',
+        fontSize: 11,
+        fontWeight: '800',
+    },
+    editOverlay: {
+        backgroundColor: 'rgba(7, 27, 61, 0.52)',
+        flex: 1,
+        justifyContent: 'flex-end',
+    },
+    sheet: {
+        backgroundColor: '#F6FAFE',
+        borderTopLeftRadius: 21,
+        borderTopRightRadius: 21,
+        height: '79%',
+        overflow: 'hidden',
+    },
+    sheetHandle: {
+        alignSelf: 'center',
+        backgroundColor: '#C8D2DE',
+        borderRadius: 2,
+        height: 4,
+        marginTop: 5,
+        width: 33,
+    },
+    sheetHeader: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        height: 40,
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+    },
+    sheetTitle: {
+        color: '#071B3D',
+        fontSize: 14,
+        fontWeight: '800',
+    },
+    closeButton: {
+        alignItems: 'center',
+        backgroundColor: '#EDF2F7',
+        borderRadius: 14,
+        height: 28,
+        justifyContent: 'center',
+        width: 28,
+    },
+    sheetDivider: {
+        backgroundColor: '#DDE6F0',
+        height: 1,
+        marginHorizontal: 16,
+    },
+    sheetContent: {
+        paddingBottom: 13,
+        paddingHorizontal: 16,
+        paddingTop: 13,
+    },
+    editActions: {
+        backgroundColor: '#F6FAFE',
+        flexDirection: 'row',
+        gap: 9,
+        paddingBottom: 9,
+        paddingHorizontal: 16,
+        paddingTop: 7,
+    },
+    cancelButton: {
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#1471E6',
+        borderRadius: 8,
+        borderWidth: 1,
+        flex: 1,
+        height: 37,
+        justifyContent: 'center',
+    },
+    cancelText: {
+        color: '#1268E8',
+        fontSize: 10,
+        fontWeight: '800',
+    },
+    saveButton: {
+        alignItems: 'center',
+        backgroundColor: '#1471E6',
+        borderRadius: 8,
+        flex: 1.48,
+        flexDirection: 'row',
+        gap: 7,
+        height: 37,
+        justifyContent: 'center',
+    },
+    saveText: {
+        color: '#FFFFFF',
+        fontSize: 10,
+        fontWeight: '800',
+    },
+});

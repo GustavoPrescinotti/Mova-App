@@ -222,14 +222,14 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                 {/* Cabeçalho com perfil, marca e notificações. */}
                 <View style={styles.header}>
                     <TouchableOpacity accessibilityLabel="Abrir perfil" style={styles.profileButton}>
-                        <Feather name="user" size={16} color="#075FC5" />
+                        <Feather name="user" size={20} color="#075FC5" />
                     </TouchableOpacity>
 
                     <AppLogo style={styles.logo} />
 
                     <View style={styles.headerActions}>
                         <TouchableOpacity accessibilityLabel="Notificações" style={styles.notificationButton}>
-                            <Feather name="bell" size={17} color="#075FC5" />
+                            <Feather name="bell" size={20} color="#075FC5" />
                         </TouchableOpacity>
                         <LogoutButton navigation={navigation} />
                     </View>
@@ -260,7 +260,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                                     { backgroundColor: action.backgroundColor },
                                 ]}
                             >
-                                <Feather name={action.icon} size={15} color={action.color} />
+                                <Feather name={action.icon} size={20} color={action.color} />
                             </View>
                             <Text style={styles.quickActionLabel}>{action.label}</Text>
                         </TouchableOpacity>
@@ -274,7 +274,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                         <Text style={styles.activePatientsValue}>{dashboard.pacientes_ativos}</Text>
                     </View>
                     <View style={styles.patientsIconCircle}>
-                        <Feather name="users" size={17} color="#202833" />
+                        <Feather name="users" size={24} color="#202833" />
                     </View>
                 </View>
 
@@ -282,7 +282,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                 <View style={styles.metricsRow}>
                     <View style={styles.metricCard}>
                         <View style={styles.metricIconCircle}>
-                            <Feather name="calendar" size={14} color="#075FC5" />
+                            <Feather name="calendar" size={18} color="#075FC5" />
                         </View>
                         <Text style={styles.metricValue}>{dashboard.sessoes_mes}</Text>
                         <Text style={styles.metricLabel}>Sessões/Mês</Text>
@@ -290,7 +290,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
 
                     <View style={styles.metricCard}>
                         <View style={styles.metricIconCircle}>
-                            <Feather name="calendar" size={14} color="#075FC5" />
+                            <Feather name="calendar" size={18} color="#075FC5" />
                         </View>
                         <Text style={styles.metricValue}>{dashboard.sessoes_agendadas}</Text>
                         <Text style={styles.metricLabel}>Agendados</Text>
@@ -375,31 +375,31 @@ const styles = StyleSheet.create({
     },
     // Espaçamento do conteúdo que pode ser rolado.
     scrollContent: {
-        paddingBottom: 22,
-        paddingHorizontal: 12,
+        paddingBottom: 28,
+        paddingHorizontal: 16,
     },
     // Organiza os elementos visuais do cabeçalho em uma linha.
     header: {
         alignItems: 'center',
         flexDirection: 'row',
-        height: 54,
+        height: 64,
         justifyContent: 'space-between',
         position: 'relative',
     },
     profileButton: {
         alignItems: 'center',
         backgroundColor: '#E9F2FC',
-        borderRadius: 15,
-        height: 30,
+        borderRadius: 20,
+        height: 40,
         justifyContent: 'center',
-        width: 30,
+        width: 40,
     },
     logo: {
-        height: 36,
+        height: 43,
         left: '50%',
         position: 'absolute',
-        transform: [{ translateX: -32 }],
-        width: 64,
+        transform: [{ translateX: -42 }],
+        width: 84,
     },
     headerActions: {
         alignItems: 'center',
@@ -408,23 +408,23 @@ const styles = StyleSheet.create({
     },
     notificationButton: {
         alignItems: 'center',
-        height: 30,
+        height: 40,
         justifyContent: 'center',
-        width: 30,
+        width: 40,
     },
     greeting: {
-        marginBottom: 18,
-        marginTop: 5,
+        marginBottom: 29,
+        marginTop: 21,
     },
     greetingEyebrow: {
         color: '#525C68',
-        fontSize: 11,
-        marginBottom: 1,
+        fontSize: 14,
+        marginBottom: 3,
     },
     greetingTitle: {
         color: '#101820',
-        fontSize: 20,
-        fontWeight: '600',
+        fontSize: 24,
+        fontWeight: '800',
     },
     errorBanner: {
         alignItems: 'center',
@@ -443,48 +443,48 @@ const styles = StyleSheet.create({
     },
     quickActionsRow: {
         flexDirection: 'row',
-        gap: 8,
-        marginBottom: 29,
+        gap: 12,
+        marginBottom: 48,
     },
     // Estilo comum dos cartões de atalho no topo da tela.
     quickActionCard: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
-        borderRadius: 9,
+        borderRadius: 12,
         elevation: 2,
         flex: 1,
-        height: 55,
+        height: 84,
         justifyContent: 'center',
         shadowColor: '#9AA9BA',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.08,
+        shadowRadius: 10,
     },
     quickActionIconCircle: {
         alignItems: 'center',
         backgroundColor: '#DCE9FF',
-        borderRadius: 13,
-        height: 26,
+        borderRadius: 20,
+        height: 40,
         justifyContent: 'center',
-        marginBottom: 3,
-        width: 26,
+        marginBottom: 7,
+        width: 40,
     },
     quickActionLabel: {
         color: '#2E3742',
-        fontSize: 8,
-        fontWeight: '500',
+        fontSize: 11,
+        fontWeight: '600',
     },
     // Cartão que destaca a quantidade de pacientes ativos.
     activePatientsCard: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',
-        borderRadius: 9,
+        borderRadius: 12,
         elevation: 2,
         flexDirection: 'row',
-        height: 80,
+        height: 128,
         justifyContent: 'space-between',
-        marginBottom: 8,
-        paddingHorizontal: 15,
+        marginBottom: 12,
+        paddingHorizontal: 20,
         shadowColor: '#9AA9BA',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.1,
@@ -492,37 +492,37 @@ const styles = StyleSheet.create({
     },
     cardEyebrow: {
         color: '#303945',
-        fontSize: 9,
+        fontSize: 13,
         fontWeight: '500',
-        marginBottom: 5,
+        marginBottom: 8,
     },
     activePatientsValue: {
         color: '#151D26',
-        fontSize: 30,
+        fontSize: 36,
         fontWeight: '700',
-        lineHeight: 32,
+        lineHeight: 40,
     },
     patientsIconCircle: {
         alignItems: 'center',
         backgroundColor: '#E8EDF3',
-        borderRadius: 16,
-        height: 32,
+        borderRadius: 24,
+        height: 48,
         justifyContent: 'center',
-        width: 32,
+        width: 48,
     },
     metricsRow: {
         flexDirection: 'row',
-        gap: 8,
-        marginBottom: 29,
+        gap: 12,
+        marginBottom: 32,
     },
     metricCard: {
         backgroundColor: '#FFFFFF',
-        borderRadius: 9,
+        borderRadius: 12,
         elevation: 2,
         flex: 1,
-        height: 90,
+        height: 144,
         justifyContent: 'center',
-        paddingHorizontal: 15,
+        paddingHorizontal: 24,
         shadowColor: '#9AA9BA',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.1,
@@ -531,33 +531,33 @@ const styles = StyleSheet.create({
     metricIconCircle: {
         alignItems: 'center',
         backgroundColor: '#DDE8FF',
-        borderRadius: 11,
-        height: 23,
+        borderRadius: 16,
+        height: 32,
         justifyContent: 'center',
-        marginBottom: 6,
-        width: 23,
+        marginBottom: 10,
+        width: 32,
     },
     metricValue: {
         color: '#151D26',
-        fontSize: 20,
+        fontSize: 27,
         fontWeight: '700',
-        lineHeight: 21,
+        lineHeight: 31,
     },
     metricLabel: {
         color: '#525C68',
-        fontSize: 8,
+        fontSize: 11,
         marginTop: 1,
     },
     // Cartão do resumo financeiro mensal.
     financialCard: {
         backgroundColor: '#FFFFFF',
-        borderRadius: 9,
+        borderRadius: 12,
         borderTopColor: '#45E1AE',
-        borderTopWidth: 2,
+        borderTopWidth: 3,
         elevation: 2,
-        marginBottom: 29,
-        paddingHorizontal: 15,
-        paddingVertical: 15,
+        marginBottom: 32,
+        paddingHorizontal: 20,
+        paddingVertical: 20,
         shadowColor: '#9AA9BA',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.1,
@@ -565,29 +565,29 @@ const styles = StyleSheet.create({
     },
     financialTitle: {
         color: '#525C68',
-        fontSize: 9,
+        fontSize: 12,
         fontWeight: '700',
         letterSpacing: 0.3,
-        marginBottom: 15,
+        marginBottom: 18,
     },
     financialRow: {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
-        minHeight: 37,
+        minHeight: 48,
     },
     financialLabel: {
         color: '#303945',
-        fontSize: 10,
+        fontSize: 13,
     },
     incomeValue: {
         color: '#00A66A',
-        fontSize: 17,
+        fontSize: 19,
         fontWeight: '600',
     },
     expenseValue: {
         color: '#E12626',
-        fontSize: 17,
+        fontSize: 19,
         fontWeight: '600',
     },
     divider: {
@@ -596,35 +596,35 @@ const styles = StyleSheet.create({
     },
     balanceLabel: {
         color: '#303945',
-        fontSize: 9,
+        fontSize: 13,
         fontWeight: '700',
     },
     balanceValue: {
         color: '#202833',
-        fontSize: 17,
+        fontSize: 20,
         fontWeight: '700',
     },
     appointmentsHeader: {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginBottom: 8,
-        paddingHorizontal: 3,
+        marginBottom: 12,
+        paddingHorizontal: 2,
     },
     appointmentsTitle: {
         color: '#202833',
-        fontSize: 14,
+        fontSize: 18,
         fontWeight: '700',
     },
     seeAllText: {
         color: '#075FC5',
-        fontSize: 9,
+        fontSize: 12,
         fontWeight: '600',
     },
     // Cartão que contém a lista de atendimentos futuros.
     appointmentsCard: {
         backgroundColor: '#FFFFFF',
-        borderRadius: 9,
+        borderRadius: 12,
         elevation: 2,
         overflow: 'hidden',
         shadowColor: '#9AA9BA',
@@ -635,24 +635,24 @@ const styles = StyleSheet.create({
     appointmentRow: {
         alignItems: 'center',
         flexDirection: 'row',
-        minHeight: 47,
-        paddingHorizontal: 10,
+        minHeight: 73,
+        paddingHorizontal: 12,
     },
     avatar: {
         alignItems: 'center',
         backgroundColor: '#DDE8FF',
-        borderRadius: 15,
-        height: 30,
+        borderRadius: 24,
+        height: 48,
         justifyContent: 'center',
-        marginRight: 8,
-        width: 30,
+        marginRight: 12,
+        width: 48,
     },
     avatarAlternate: {
         backgroundColor: '#E7EEF3',
     },
     avatarText: {
         color: '#405167',
-        fontSize: 13,
+        fontSize: 17,
         fontWeight: '600',
     },
     appointmentInfo: {
@@ -660,32 +660,32 @@ const styles = StyleSheet.create({
     },
     patientName: {
         color: '#202833',
-        fontSize: 9,
+        fontSize: 13,
         fontWeight: '600',
-        marginBottom: 1,
+        marginBottom: 3,
     },
     appointmentDescription: {
         color: '#66717E',
-        fontSize: 7,
+        fontSize: 11,
     },
     appointmentTimeColumn: {
         alignItems: 'flex-end',
-        minWidth: 40,
+        minWidth: 54,
     },
     appointmentTime: {
         color: '#075FC5',
-        fontSize: 9,
+        fontSize: 13,
         fontWeight: '700',
     },
     appointmentDay: {
         color: '#66717E',
-        fontSize: 7,
+        fontSize: 10,
         marginTop: 2,
     },
     appointmentDivider: {
         backgroundColor: '#E7ECF2',
         height: StyleSheet.hairlineWidth,
-        marginLeft: 48,
+        marginLeft: 72,
     },
     loadingOverlay: {
         alignItems: 'center',

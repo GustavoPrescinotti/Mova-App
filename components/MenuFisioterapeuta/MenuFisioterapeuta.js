@@ -24,7 +24,7 @@ const tabs = [
     {
         id: 'Exercicios',
         label: 'Exercícios',
-        screen: 'Exercicios',
+        screen: 'ExerciciosFisioterapeuta',
         icon: 'activity',
     },
     {

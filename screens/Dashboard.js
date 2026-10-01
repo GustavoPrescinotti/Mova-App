@@ -3,7 +3,6 @@ import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -69,9 +68,9 @@ export default function Dashboard({ navigation, route, userPerformance }) {
     );
     const { proximaConsulta } = performance;
 
-    // Trata temporariamente o botão de exercícios até existir a tela correspondente.
+    // Abre o plano de exercícios do paciente.
     const handleTreatmentPress = () => {
-        Alert.alert('Exercícios', 'A tela de exercícios será conectada aqui assim que estiver disponível.');
+        navigation.navigate('Exercicios');
     };
 
     return (
