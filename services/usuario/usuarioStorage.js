@@ -32,6 +32,25 @@ export async function getSession() {
     }
 }
 
+export async function updateSessionUser(userData) {
+    const session = await getSession();
+
+    if (!session) {
+        return null;
+    }
+
+    const updatedSession = {
+        ...session,
+        user: {
+            ...session.user,
+            ...userData,
+        },
+    };
+
+    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(updatedSession));
+    return updatedSession;
+}
+
 export async function clearSession() {
     await AsyncStorage.removeItem(SESSION_KEY);
 }

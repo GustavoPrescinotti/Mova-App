@@ -87,7 +87,11 @@ export default function Dashboard({ navigation, route, userPerformance }) {
             >
                 {/* Cabeçalho com perfil, logo e notificações. */}
                 <View style={styles.header}>
-                    <TouchableOpacity accessibilityLabel="Abrir perfil" style={styles.avatarButton}>
+                    <TouchableOpacity
+                        accessibilityLabel="Abrir perfil"
+                        onPress={() => navigation?.navigate('Perfil', { nome: nomeUsuario })}
+                        style={styles.avatarButton}
+                    >
                         <Feather name="user" size={19} color="#0867CF" />
                     </TouchableOpacity>
 
