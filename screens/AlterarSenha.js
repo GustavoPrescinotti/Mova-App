@@ -7,10 +7,10 @@ import {
     Pressable,
     StyleSheet,
     Text,
-    TextInput,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import PasswordInput from '../components/PasswordInput/PasswordInput';
 
 export default function AlterarSenha({ navigation }) {
     const [currentPassword, setCurrentPassword] = useState('');
@@ -59,9 +59,9 @@ export default function AlterarSenha({ navigation }) {
                         <Text style={styles.title}>Alterar senha</Text>
                         <Text style={styles.subtitle}>Para sua segurança, confirme sua senha{`\n`}atual antes de criar uma nova.</Text>
 
-                        <PasswordField label="Senha atual" onChangeText={setCurrentPassword} onToggle={() => toggleVisibility('current')} placeholder="Digite sua senha atual" secureTextEntry={!visibleFields.current} value={currentPassword} />
-                        <PasswordField label="Nova senha" onChangeText={setNewPassword} onToggle={() => toggleVisibility('new')} placeholder="Digite sua nova senha" secureTextEntry={!visibleFields.new} value={newPassword} />
-                        <PasswordField label="Confirmar nova senha" onChangeText={setPasswordConfirmation} onToggle={() => toggleVisibility('confirmation')} placeholder="Confirme sua nova senha" secureTextEntry={!visibleFields.confirmation} value={passwordConfirmation} />
+                        <PasswordInput label="Senha atual" onChangeText={setCurrentPassword} onToggleVisibility={() => toggleVisibility('current')} placeholder="Digite sua senha atual" secureTextEntry={!visibleFields.current} value={currentPassword} />
+                        <PasswordInput label="Nova senha" onChangeText={setNewPassword} onToggleVisibility={() => toggleVisibility('new')} placeholder="Digite sua nova senha" secureTextEntry={!visibleFields.new} value={newPassword} />
+                        <PasswordInput label="Confirmar nova senha" onChangeText={setPasswordConfirmation} onToggleVisibility={() => toggleVisibility('confirmation')} placeholder="Confirme sua nova senha" secureTextEntry={!visibleFields.confirmation} value={passwordConfirmation} />
 
                         <Text style={[styles.requirement, newPassword.length > 0 && !hasMinimumLength && styles.requirementInvalid]}>Use pelo menos 8 caracteres, uma letra maiúscula{`\n`}e um número.</Text>
 
@@ -80,21 +80,6 @@ export default function AlterarSenha({ navigation }) {
     );
 }
 
-function PasswordField({ label, onToggle, secureTextEntry, ...inputProps }) {
-    return (
-        <View style={styles.fieldGroup}>
-            <Text style={styles.label}>{label}</Text>
-            <View style={styles.inputBox}>
-                <Feather color="#64748B" name="lock" size={21} strokeWidth={1.6} />
-                <TextInput accessibilityLabel={label} autoCapitalize="none" autoCorrect={false} placeholderTextColor="#9AA8BC" secureTextEntry={secureTextEntry} style={styles.input} {...inputProps} />
-                <Pressable accessibilityLabel="Mostrar ou ocultar senha" hitSlop={8} onPress={onToggle}>
-                    <Feather color="#718096" name={secureTextEntry ? 'eye-off' : 'eye'} size={25} strokeWidth={1.5} />
-                </Pressable>
-            </View>
-        </View>
-    );
-}
-
 const styles = StyleSheet.create({
     screen: { backgroundColor: '#4B4A4A', flex: 1 },
     keyboardView: { flex: 1 },
@@ -104,10 +89,6 @@ const styles = StyleSheet.create({
     closeButton: { alignItems: 'center', height: 35, justifyContent: 'center', position: 'absolute', right: 10, top: 12, width: 35 },
     title: { color: '#0B1B3B', fontSize: 23, fontWeight: '800', textAlign: 'center' },
     subtitle: { color: '#667085', fontSize: 13, lineHeight: 18, marginBottom: 26, marginTop: 10, textAlign: 'center' },
-    fieldGroup: { marginBottom: 20 },
-    label: { color: '#0B1B3B', fontSize: 12, fontWeight: '800', marginBottom: 8 },
-    inputBox: { alignItems: 'center', borderColor: '#CDD8E6', borderRadius: 10, borderWidth: 1.4, flexDirection: 'row', height: 54, paddingHorizontal: 13 },
-    input: { color: '#1F2937', flex: 1, fontSize: 13, height: '100%', marginLeft: 10, padding: 0 },
     requirement: { color: '#667085', fontSize: 12, lineHeight: 15, marginLeft: 4, marginTop: -2 },
     requirementInvalid: { color: '#B42318' },
     actions: { flexDirection: 'row', gap: 14, marginTop: 22 },

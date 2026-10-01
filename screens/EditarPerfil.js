@@ -15,6 +15,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import { getSession, updateSessionUser } from '../services/usuario/usuarioStorage';
 
 const DEFAULT_FORM = {
@@ -102,19 +103,7 @@ export default function EditarPerfil({ navigation, route }) {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
                 >
-                    <View style={styles.header}>
-                        <Pressable
-                            accessibilityLabel="Voltar"
-                            accessibilityRole="button"
-                            hitSlop={10}
-                            onPress={() => navigation?.goBack()}
-                            style={styles.backButton}
-                        >
-                            <Feather color="#146BE8" name="arrow-left" size={23} />
-                        </Pressable>
-                        <Text style={styles.title}>Editar perfil</Text>
-                        <View style={styles.headerSpacer} />
-                    </View>
+                    <ScreenHeader navigation={navigation} title="Editar perfil" />
 
                     <Pressable
                         accessibilityLabel="Alterar foto de perfil"
@@ -228,10 +217,6 @@ const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F6F9FD' },
     keyboardView: { flex: 1 },
     content: { paddingBottom: 28, paddingHorizontal: 16 },
-    header: { alignItems: 'center', flexDirection: 'row', height: 49, justifyContent: 'space-between' },
-    backButton: { alignItems: 'center', height: 36, justifyContent: 'center', width: 36 },
-    headerSpacer: { width: 36 },
-    title: { color: '#0B1B3B', fontSize: 15, fontWeight: '800' },
     avatarWrapper: { alignSelf: 'center', height: 73, marginBottom: 14, marginTop: 3, position: 'relative', width: 73 },
     avatar: { alignItems: 'center', backgroundColor: '#EAF2FF', borderColor: '#C4D4E9', borderRadius: 37, borderWidth: 1.2, height: 68, justifyContent: 'center', width: 68 },
     cameraBadge: { alignItems: 'center', backgroundColor: '#146BE8', borderColor: '#F6F9FD', borderRadius: 12, borderWidth: 1.5, bottom: 0, height: 25, justifyContent: 'center', position: 'absolute', right: 0, width: 25 },

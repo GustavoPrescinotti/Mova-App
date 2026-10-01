@@ -4,10 +4,12 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import Dashboard from "./screens/Dashboard";
 import DashboardFisioterapeuta from "./screens/DashboardFisioterapeuta";
 import AlterarSenha from "./screens/AlterarSenha";
+import AjudaSuporte from "./screens/AjudaSuporte";
 import EditarPerfil from "./screens/EditarPerfil";
 import Home from "./screens/Home";
 import Login from "./screens/Login";
 import NovaSenha from "./screens/NovaSenha";
+import Notificacoes from "./screens/Notificacoes";
 import Perfil from "./screens/Perfil";
 import RedefinirSenha from "./screens/RedefinirSenha";
 import VerificarEmail from "./screens/VerificarEmail";
@@ -23,6 +25,8 @@ const screens = [
     { name: "Perfil", component: Perfil },
     { name: "EditarPerfil", component: EditarPerfil },
     { name: "AlterarSenha", component: AlterarSenha },
+    { name: "Notificacoes", component: Notificacoes },
+    { name: "AjudaSuporte", component: AjudaSuporte },
     { name: "DashboardFisioterapeuta", component: DashboardFisioterapeuta },
 ];
 

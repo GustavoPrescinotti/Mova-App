@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
+import SettingsRow, { SettingsCard } from '../components/SettingsRow/SettingsRow';
 import { logout } from '../services/usuario/logout';
 import { getSession } from '../services/usuario/usuarioStorage';
 
@@ -118,40 +119,33 @@ export default function Perfil({ navigation, route }) {
                     )}
                 </View>
 
-                <View style={styles.optionCard}>
+                <SettingsCard style={styles.optionCard}>
                     {PROFILE_OPTIONS.map((option, index) => (
-                        <Pressable
+                        <SettingsRow
                             key={option.id}
-                            accessibilityRole="button"
-                            accessibilityLabel={option.label}
-                            onPress={() => option.id === 'personal'
-                                ? navigation?.navigate('EditarPerfil', { nome: user.name, email: user.email })
-                                : showUnavailableMessage(option.label)}
-                            style={({ pressed }) => [
-                                styles.option,
-                                index < PROFILE_OPTIONS.length - 1 && styles.optionDivider,
-                                pressed && styles.optionPressed,
-                            ]}
-                        >
-                            <Feather color="#35445C" name={option.icon} size={24} strokeWidth={1.7} />
-                            <Text style={styles.optionLabel}>{option.label}</Text>
-                            <Feather color="#64748B" name="chevron-right" size={23} strokeWidth={1.8} />
-                        </Pressable>
-                    ))}
-                </View>
+                            icon={option.icon}
+                            label={option.label}
+                            onPress={() => {
+                                if (option.id === 'personal') {
+                                    navigation?.navigate('EditarPerfil', { nome: user.name, email: user.email });
+                                    return;
+                                }
 
-                <View style={styles.optionCard}>
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Ajuda e suporte"
-                        onPress={() => showUnavailableMessage('Ajuda e suporte')}
-                        style={({ pressed }) => [styles.option, pressed && styles.optionPressed]}
-                    >
-                        <Feather color="#35445C" name="help-circle" size={24} strokeWidth={1.7} />
-                        <Text style={styles.optionLabel}>Ajuda e suporte</Text>
-                        <Feather color="#64748B" name="chevron-right" size={23} strokeWidth={1.8} />
-                    </Pressable>
-                </View>
+                                if (option.id === 'notifications') {
+                                    navigation?.navigate('Notificacoes');
+                                    return;
+                                }
+
+                                showUnavailableMessage(option.label);
+                            }}
+                            showDivider={index < PROFILE_OPTIONS.length - 1}
+                        />
+                    ))}
+                </SettingsCard>
+
+                <SettingsCard style={styles.optionCard}>
+                    <SettingsRow icon="help-circle" label="Ajuda e suporte" onPress={() => navigation?.navigate('AjudaSuporte')} />
+                </SettingsCard>
 
                 <Pressable
                     accessibilityRole="button"
@@ -244,31 +238,7 @@ const styles = StyleSheet.create({
         marginTop: 2,
     },
     optionCard: {
-        backgroundColor: '#FFFFFF',
-        borderColor: '#DCE5F0',
-        borderRadius: 12,
-        borderWidth: 1,
         marginBottom: 20,
-        overflow: 'hidden',
-    },
-    option: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        minHeight: 59,
-        paddingHorizontal: 17,
-    },
-    optionDivider: {
-        borderBottomColor: '#E5EAF1',
-        borderBottomWidth: 1,
-    },
-    optionPressed: {
-        backgroundColor: '#F5F9FF',
-    },
-    optionLabel: {
-        color: '#35445C',
-        flex: 1,
-        fontSize: 15.5,
-        marginLeft: 20,
     },
     logoutButton: {
         alignItems: 'center',
