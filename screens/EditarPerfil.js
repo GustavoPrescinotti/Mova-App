@@ -179,11 +179,11 @@ export default function EditarPerfil({ navigation, route }) {
                             {profilePhoto ? (
                                 <Image source={{ uri: profilePhoto }} style={styles.avatarImage} />
                             ) : (
-                                <Feather color="#146BE8" name="user" size={40} strokeWidth={2.3} />
+                                <Feather color="#146BE8" name="user" size={54} strokeWidth={2.2} />
                             )}
                         </View>
                         <View style={styles.cameraBadge}>
-                            <Feather color="#FFFFFF" name="camera" size={14} strokeWidth={2.5} />
+                            <Feather color="#FFFFFF" name="camera" size={17} strokeWidth={2.4} />
                         </View>
                     </Pressable>
 
@@ -275,7 +275,7 @@ function Field({ label, rightIcon, ...inputProps }) {
                     style={styles.input}
                     {...inputProps}
                 />
-                {rightIcon && <Feather color="#35445C" name={rightIcon} size={17} />}
+                {rightIcon && <Feather color="#35445C" name={rightIcon} size={21} />}
             </View>
         </View>
     );
@@ -293,23 +293,23 @@ function formatCpf(value) {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F6F9FD' },
     keyboardView: { flex: 1 },
-    content: { paddingBottom: 28, paddingHorizontal: 16, paddingTop: 7 },
-    avatarWrapper: { alignSelf: 'center', height: 73, marginBottom: 18, position: 'relative', width: 73 },
-    avatar: { alignItems: 'center', backgroundColor: '#EAF2FF', borderColor: '#C4D4E9', borderRadius: 37, borderWidth: 1.2, height: 68, justifyContent: 'center', width: 68 },
-    avatarImage: { borderRadius: 34, height: '100%', width: '100%' },
-    cameraBadge: { alignItems: 'center', backgroundColor: '#146BE8', borderColor: '#F6F9FD', borderRadius: 12, borderWidth: 1.5, bottom: 0, height: 25, justifyContent: 'center', position: 'absolute', right: 0, width: 25 },
+    content: { paddingBottom: 36, paddingHorizontal: 20, paddingTop: 10 },
+    avatarWrapper: { alignSelf: 'center', height: 103, marginBottom: 24, position: 'relative', width: 103 },
+    avatar: { alignItems: 'center', backgroundColor: '#EAF2FF', borderColor: '#C4D4E9', borderRadius: 50, borderWidth: 1.4, height: 96, justifyContent: 'center', width: 96 },
+    avatarImage: { borderRadius: 48, height: '100%', width: '100%' },
+    cameraBadge: { alignItems: 'center', backgroundColor: '#146BE8', borderColor: '#F6F9FD', borderRadius: 17, borderWidth: 2, bottom: 0, height: 34, justifyContent: 'center', position: 'absolute', right: 0, width: 34 },
     loading: { marginTop: 118 },
     form: { width: '100%' },
-    fieldGroup: { marginBottom: 10 },
-    label: { color: '#0B1B3B', fontSize: 9, fontWeight: '800', marginBottom: 5 },
-    inputBox: { alignItems: 'center', backgroundColor: '#FFFFFF', borderColor: '#CBD6E3', borderRadius: 6, borderWidth: 1, flexDirection: 'row', height: 32, paddingHorizontal: 9 },
-    input: { color: '#35445C', flex: 1, fontSize: 10, height: '100%', padding: 0 },
-    saveButton: { alignItems: 'center', backgroundColor: '#146BE8', borderRadius: 7, height: 37, justifyContent: 'center', marginTop: 7 },
+    fieldGroup: { marginBottom: 15 },
+    label: { color: '#0B1B3B', fontSize: 13, fontWeight: '800', marginBottom: 7 },
+    inputBox: { alignItems: 'center', backgroundColor: '#FFFFFF', borderColor: '#CBD6E3', borderRadius: 9, borderWidth: 1.2, flexDirection: 'row', height: 50, paddingHorizontal: 14 },
+    input: { color: '#35445C', flex: 1, fontSize: 14, height: '100%', padding: 0 },
+    saveButton: { alignItems: 'center', backgroundColor: '#146BE8', borderRadius: 10, height: 52, justifyContent: 'center', marginTop: 5 },
     savePressed: { backgroundColor: '#0F5FCF' },
-    saveText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-    changePasswordButton: { alignItems: 'center', alignSelf: 'center', justifyContent: 'center', marginTop: 14, minHeight: 28, paddingHorizontal: 10 },
+    saveText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+    changePasswordButton: { alignItems: 'center', alignSelf: 'center', justifyContent: 'center', marginTop: 14, minHeight: 44, paddingHorizontal: 16 },
     changePasswordPressed: { opacity: 0.65 },
-    changePasswordText: { color: '#146BE8', fontSize: 10, fontWeight: '800' },
+    changePasswordText: { color: '#146BE8', fontSize: 14, fontWeight: '800' },
     modalOverlay: {
         alignItems: 'center',
         backgroundColor: 'rgba(17, 24, 39, 0.52)',
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     },
     questionMark: { color: '#146BE8', fontSize: 25, fontWeight: '800' },
     confirmationTitle: { color: '#0B1B3B', fontSize: 19, fontWeight: '800', marginTop: 12 },
-    confirmationText: { color: '#667085', fontSize: 12, lineHeight: 17, marginTop: 10, textAlign: 'center' },
+    confirmationText: { color: '#667085', fontSize: 13, lineHeight: 19, marginTop: 10, textAlign: 'center' },
     confirmationActions: { flexDirection: 'row', gap: 16, marginTop: 25, width: '100%' },
     cancelConfirmationButton: {
         alignItems: 'center',
@@ -344,12 +344,12 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         borderWidth: 1.2,
         flex: 1,
-        height: 41,
+        height: 48,
         justifyContent: 'center',
     },
     cancelConfirmationPressed: { backgroundColor: '#F8FAFC' },
-    cancelConfirmationText: { color: '#46546A', fontSize: 11, fontWeight: '800' },
-    confirmButton: { alignItems: 'center', backgroundColor: '#146BE8', borderRadius: 8, flex: 1, height: 41, justifyContent: 'center' },
+    cancelConfirmationText: { color: '#46546A', fontSize: 13, fontWeight: '800' },
+    confirmButton: { alignItems: 'center', backgroundColor: '#146BE8', borderRadius: 8, flex: 1, height: 48, justifyContent: 'center' },
     confirmButtonPressed: { backgroundColor: '#0F5FCF' },
-    confirmButtonText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+    confirmButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 });

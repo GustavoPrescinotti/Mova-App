@@ -105,7 +105,7 @@ export default function Notificacoes({ navigation }) {
                                     style={({ pressed }) => [styles.notificationCard, pressed && styles.cardPressed]}
                                 >
                                     <View style={[styles.notificationIcon, { backgroundColor: notification.background }]}>
-                                        <MaterialCommunityIcons color={notification.color} name={notification.icon} size={20} />
+                                        <MaterialCommunityIcons color={notification.color} name={notification.icon} size={25} />
                                     </View>
                                     <View style={styles.notificationContent}>
                                         <Text style={styles.notificationTitle}>{notification.title}</Text>
@@ -141,23 +141,23 @@ function FilterButton({ active, label, onPress }) {
 
 const styles = StyleSheet.create({
     container: { backgroundColor: '#F6F9FD', flex: 1 },
-    filters: { backgroundColor: '#E9EFF7', borderRadius: 10, flexDirection: 'row', height: 38, marginHorizontal: 16, padding: 3 },
+    filters: { backgroundColor: '#E9EFF7', borderRadius: 11, flexDirection: 'row', height: 46, marginHorizontal: 20, marginTop: 4, padding: 4 },
     filterButton: { alignItems: 'center', borderRadius: 8, flex: 1, justifyContent: 'center' },
     filterButtonActive: { backgroundColor: '#146BE8' },
-    filterText: { color: '#667085', fontSize: 12, fontWeight: '700' },
+    filterText: { color: '#667085', fontSize: 14, fontWeight: '700' },
     filterTextActive: { color: '#FFFFFF' },
-    content: { paddingBottom: 28, paddingHorizontal: 16, paddingTop: 18 },
-    periodSection: { marginBottom: 12 },
-    periodTitle: { color: '#0B1B3B', fontSize: 14, fontWeight: '800', marginBottom: 10 },
-    notificationCard: { backgroundColor: '#FFFFFF', borderColor: '#DCE5F0', borderRadius: 12, borderWidth: 1, flexDirection: 'row', marginBottom: 10, minHeight: 78, paddingHorizontal: 12, paddingVertical: 10 },
+    content: { paddingBottom: 36, paddingHorizontal: 20, paddingTop: 24 },
+    periodSection: { marginBottom: 18 },
+    periodTitle: { color: '#0B1B3B', fontSize: 17, fontWeight: '800', marginBottom: 14 },
+    notificationCard: { backgroundColor: '#FFFFFF', borderColor: '#DCE5F0', borderRadius: 14, borderWidth: 1, flexDirection: 'row', marginBottom: 13, minHeight: 98, paddingHorizontal: 14, paddingVertical: 14 },
     cardPressed: { backgroundColor: '#F4F8FF' },
-    notificationIcon: { alignItems: 'center', borderRadius: 18, height: 36, justifyContent: 'center', marginRight: 11, width: 36 },
-    notificationContent: { flex: 1, paddingRight: 8 },
-    notificationTitle: { color: '#0B1B3B', fontSize: 12.5, fontWeight: '800' },
-    description: { color: '#667085', fontSize: 10.5, lineHeight: 15, marginTop: 3 },
-    time: { color: '#94A3B8', fontSize: 9.5, marginTop: 3 },
-    unreadDot: { backgroundColor: '#146BE8', borderRadius: 4, height: 8, marginTop: 3, width: 8 },
+    notificationIcon: { alignItems: 'center', borderRadius: 22, height: 44, justifyContent: 'center', marginRight: 13, width: 44 },
+    notificationContent: { flex: 1, paddingRight: 9 },
+    notificationTitle: { color: '#0B1B3B', fontSize: 15, fontWeight: '800' },
+    description: { color: '#667085', fontSize: 13, lineHeight: 18, marginTop: 5 },
+    time: { color: '#94A3B8', fontSize: 11, marginTop: 5 },
+    unreadDot: { backgroundColor: '#146BE8', borderRadius: 5, height: 9, marginTop: 3, width: 9 },
     emptyState: { alignItems: 'center', marginTop: 110 },
-    emptyTitle: { color: '#0B1B3B', fontSize: 16, fontWeight: '800', marginTop: 12 },
-    emptyText: { color: '#667085', fontSize: 12, marginTop: 5 },
+    emptyTitle: { color: '#0B1B3B', fontSize: 19, fontWeight: '800', marginTop: 12 },
+    emptyText: { color: '#667085', fontSize: 14, marginTop: 6 },
 });

@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppLogo from '../components/AppLogo/AppLogo';
-import LogoutButton from '../components/LogoutButton/LogoutButton';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import { getSession } from '../services/usuario/usuarioStorage';
 
@@ -97,12 +96,9 @@ export default function Dashboard({ navigation, route, userPerformance }) {
 
                     <AppLogo style={styles.logo} />
 
-                    <View style={styles.headerActions}>
-                        <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
-                            <Feather name="bell" size={19} color="#075FC5" />
-                        </TouchableOpacity>
-                        <LogoutButton navigation={navigation} />
-                    </View>
+                    <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
+                        <Feather name="bell" size={19} color="#075FC5" />
+                    </TouchableOpacity>
                 </View>
 
                 {/* Saudação personalizada com o nome salvo. */}
@@ -223,11 +219,6 @@ const styles = StyleSheet.create({
         transform: [{ translateX: -46 }],
         width: 92,
         height: 39,
-    },
-    headerActions: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        marginLeft: 'auto',
     },
     bellButton: {
         alignItems: 'center',

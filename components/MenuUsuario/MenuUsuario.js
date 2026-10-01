@@ -1,5 +1,6 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const tabs = [
@@ -7,22 +8,19 @@ const tabs = [
         id: 'Home',
         label: 'Home',
         screen: 'Dashboard',
-        activeIcon: require('../../assets/CasaBranca.png'),
-        inactiveIcon: require('../../assets/CasaPreta.png'),
+        icon: 'home-outline',
     },
     {
         id: 'Exercises',
         label: 'Exercícios',
         screen: 'Exercicios',
-        activeIcon: require('../../assets/ExercicioBranco.png'),
-        inactiveIcon: require('../../assets/ExercicioPreto.png'),
+        icon: 'dumbbell',
     },
     {
         id: 'Profile',
         label: 'Perfil',
         screen: 'Perfil',
-        activeIcon: require('../../assets/PerfilBranco.png'),
-        inactiveIcon: require('../../assets/PerfilPreto.png'),
+        icon: 'account-outline',
     },
 ];
 
@@ -60,10 +58,10 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
                     >
                         <View style={[styles.tabContent, isActive && styles.tabContentActive]}>
                             <View style={styles.iconSlot}>
-                                <Image
-                                    resizeMode="contain"
-                                    source={isActive ? tab.activeIcon : tab.inactiveIcon}
-                                    style={styles.tabIcon}
+                                <MaterialCommunityIcons
+                                    color={isActive ? '#FFFFFF' : '#35445C'}
+                                    name={tab.icon}
+                                    size={25}
                                 />
                             </View>
                             <Text
@@ -83,12 +81,12 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
 const styles = StyleSheet.create({
     bottomBar: {
         flexDirection: 'row',
-        minHeight: 72,
+        minHeight: 76,
         backgroundColor: '#FFFFFF',
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: '#E8EDF4',
         paddingHorizontal: 0,
-        paddingTop: 6,
+        paddingTop: 7,
         alignItems: 'center',
         justifyContent: 'center',
         shadowColor: '#94A3B8',
@@ -102,35 +100,31 @@ const styles = StyleSheet.create({
         flexBasis: '33.3333%',
         flexGrow: 0,
         flexShrink: 0,
-        height: 58,
+        height: 60,
         justifyContent: 'center',
     },
     tabContent: {
         alignItems: 'center',
-        borderRadius: 27,
-        height: 54,
+        borderRadius: 28,
+        height: 56,
         justifyContent: 'center',
-        width: 94,
+        width: 106,
     },
     tabContentActive: {
         backgroundColor: '#1976E9',
     },
     iconSlot: {
         alignItems: 'center',
-        height: 24,
+        height: 25,
         justifyContent: 'center',
-        width: 24,
-    },
-    tabIcon: {
-        height: 21,
-        width: 21,
+        width: 25,
     },
     tabLabel: {
         color: '#4B5563',
         fontSize: 11,
         fontWeight: '600',
         lineHeight: 14,
-        marginTop: 2,
+        marginTop: 3,
         textAlign: 'center',
         width: '100%',
     },

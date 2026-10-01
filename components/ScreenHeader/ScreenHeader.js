@@ -12,7 +12,7 @@ export default function ScreenHeader({ navigation, title }) {
                 onPress={() => navigation?.goBack()}
                 style={styles.backButton}
             >
-                <Feather color="#146BE8" name="arrow-left" size={23} />
+                <Feather color="#146BE8" name="arrow-left" size={26} strokeWidth={2} />
             </Pressable>
             <Text style={styles.title}>{title}</Text>
             <View style={styles.spacer} />
@@ -24,22 +24,22 @@ const styles = StyleSheet.create({
     header: {
         alignItems: 'center',
         flexDirection: 'row',
-        height: 52,
+        height: 58,
         justifyContent: 'space-between',
         paddingHorizontal: 12,
     },
     backButton: {
         alignItems: 'center',
-        height: 36,
+        height: 44,
         justifyContent: 'center',
-        width: 36,
+        width: 44,
     },
     title: {
         color: '#0B1B3B',
-        fontSize: 16,
+        fontSize: 20,
         fontWeight: '800',
     },
     spacer: {
-        width: 36,
+        width: 44,
     },
 });
