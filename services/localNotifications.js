@@ -1,17 +1,34 @@
-import * as Notifications from 'expo-notifications';
+import { isRunningInExpoGo } from 'expo';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // As notificações deste arquivo existem somente no próprio aparelho.
 // Nenhum token é enviado para a API e nada é salvo no banco de dados.
-Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-    }),
-});
+// Carrega o módulo apenas fora do Expo Go. No Android, o Expo Go lança um
+// erro ao avaliar o registro interno de tokens remotos durante o import,
+// mesmo quando o app usa somente notificações locais.
+let Notifications = null;
+let handlerConfigurado = false;
+
+function carregarNotifications() {
+    if (!Notifications && !isRunningInExpoGo()) {
+        Notifications = require('expo-notifications');
+    }
+
+    if (Notifications && !handlerConfigurado) {
+        Notifications.setNotificationHandler({
+            handleNotification: async () => ({
+                shouldShowBanner: true,
+                shouldShowList: true,
+                shouldPlaySound: true,
+                shouldSetBadge: false,
+            }),
+        });
+        handlerConfigurado = true;
+    }
+
+    return Notifications;
+}
 
 const AVISOS = {
     atividade: {
@@ -46,21 +63,22 @@ const ASSINATURA_PLANO_KEY = '@mova:assinatura_plano_local';
 // Prepara o aparelho para receber avisos locais. A recusa da permissão não
 // impede o uso do aplicativo.
 export async function prepararNotificacoesLocais() {
-    if (Platform.OS === 'web') return false;
+    const notifications = carregarNotifications();
+    if (Platform.OS === 'web' || !notifications) return false;
 
     if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
+        await notifications.setNotificationChannelAsync('default', {
             name: 'Lembretes do Mova',
-            importance: Notifications.AndroidImportance.DEFAULT,
+            importance: notifications.AndroidImportance.DEFAULT,
             sound: 'default',
         });
     }
 
-    const permissaoAtual = await Notifications.getPermissionsAsync();
+    const permissaoAtual = await notifications.getPermissionsAsync();
     let status = permissaoAtual.status;
 
     if (status !== 'granted') {
-        status = (await Notifications.requestPermissionsAsync()).status;
+        status = (await notifications.requestPermissionsAsync()).status;
     }
 
     return status === 'granted';

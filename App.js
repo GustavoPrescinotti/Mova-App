@@ -31,6 +31,7 @@ import VerificarEmail from "./screens/VerificarEmail";
 import Financeiro from "./screens/Financeiro";
 import Seguranca from "./screens/Seguranca";
 import EditarPlanoPaciente from "./screens/EditarPlanoPaciente";
+import EquipePaciente from "./screens/EquipePaciente";
 import MinhaAgenda from "./screens/MinhaAgenda";
 
 // Cria a instância do navegador em pilha (Stack Navigator).
@@ -54,6 +55,7 @@ const screens = [
     { name: "Exercicios", component: Exercicios },
     { name: "MinhaAgenda", component: MinhaAgenda },
     { name: "EditarPlanoPaciente", component: EditarPlanoPaciente },
+    { name: "EquipePaciente", component: EquipePaciente },
     // Gestão e catálogo de exercícios sob a visão do fisioterapeuta.
     { name: "ExerciciosFisioterapeuta", component: ExerciciosFisioterapeuta },
     // Visualização geral do perfil e dados cadastrais.

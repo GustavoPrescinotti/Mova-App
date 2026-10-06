@@ -49,6 +49,8 @@ function mapPatient(patient, index) {
         cpf: patient.cpf,
         birthDate: patient.data_nascimento || '',
         active: Number(patient.status) === 0,
+        inTreatment: Number(patient.status_tratamento) === 1,
+        canEdit: patient.pode_editar === true,
         status: Number(patient.status) === 0 ? 'Ativo' : 'Inativo',
         initials: initials || 'P',
         avatarColor: avatarColors[index % avatarColors.length],
@@ -171,8 +173,9 @@ export default function Pacientes({ navigation }) {
                         <PatientCard
                             key={patient.id}
                             patient={patient}
-                            onPress={() => navigation.navigate('EditarPaciente', { patient })}
-                            onPlanPress={() => navigation.navigate('EditarPlanoPaciente', { patient })}
+                            onPress={patient.canEdit ? () => navigation.navigate('EditarPaciente', { patient }) : null}
+                            onPlanPress={patient.canEdit ? () => navigation.navigate('EditarPlanoPaciente', { patient }) : null}
+                            onTeamPress={patient.inTreatment ? () => navigation.navigate('EquipePaciente', { patient }) : null}
                         />
                     ))}
 
@@ -252,7 +255,7 @@ function FilterButton({ label, selected, onPress }) {
 }
 
 // Cartão visual que exibe os dados cadastrais básicos de um paciente
-function PatientCard({ patient, onPress, onPlanPress }) {
+function PatientCard({ patient, onPress, onPlanPress, onTeamPress }) {
     return (
         <View style={styles.patientCard}>
         <TouchableOpacity activeOpacity={0.84} onPress={onPress}>
@@ -288,9 +291,12 @@ function PatientCard({ patient, onPress, onPlanPress }) {
                 <Text style={styles.sessionText}>CPF: {patient.cpf}</Text>
             </View>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onPlanPress} style={styles.planButton}>
+        {onPlanPress && <TouchableOpacity onPress={onPlanPress} style={styles.planButton}>
             <Text style={styles.planButtonText}>Editar plano de exercícios</Text>
-        </TouchableOpacity>
+        </TouchableOpacity>}
+        {onTeamPress && <TouchableOpacity onPress={onTeamPress} style={styles.planButton}>
+            <Text style={styles.planButtonText}>Equipe de fisioterapeutas</Text>
+        </TouchableOpacity>}
         </View>
     );
 }
