@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 // Importa SafeAreaView para respeitar os limites de tela.
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { listExercisePoints } from '../../services/fisioterapeuta/exercicios';
 
 // Modelo inicial padrão para a criação de um novo exercício fisioterapêutico.
 const EMPTY_EXERCISE = {
@@ -31,7 +32,6 @@ const EMPTY_EXERCISE = {
 };
 
 // Lista de articulações anatômicas disponíveis para seleção no formulário.
-const JOINT_OPTIONS = ['Joelho', 'Ombro', 'Tornozelo', 'Quadril', 'Cotovelo'];
 // Lista de tipos de exercícios disponíveis no catálogo.
 const TYPE_OPTIONS = ['Mobilidade', 'Fortalecimento', 'Alongamento', 'Equilíbrio'];
 
@@ -46,7 +46,7 @@ function getInitialForm(exercise, isEditing) {
     return {
         ...EMPTY_EXERCISE,
         ...exercise,
-        observationPoint: exercise?.observationPoint || (isEditing ? 'Joelho' : ''),
+        observationPoint: exercise?.observationPoint || '',
         duration: exercise?.duration || (isEditing ? '5 min' : ''),
         angle: exercise?.angle || (isEditing ? '180° ± 5°' : ''),
         description: exercise?.description || (
@@ -65,6 +65,35 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
     const [form, setForm] = useState(() => getInitialForm(exercise, isEditing));
     // Controla o estado de envio para bloquear cliques concorrentes.
     const [isSaving, setIsSaving] = useState(false);
+    const [pontos, setPontos] = useState([]);
+
+    React.useEffect(() => {
+        let ativo = true;
+
+        listExercisePoints()
+            .then((pontosDaApi) => {
+                if (ativo) setPontos(pontosDaApi);
+            })
+            .catch(() => {
+                if (ativo) setPontos([]);
+            });
+
+        return () => {
+            ativo = false;
+        };
+    }, []);
+
+    const pointOptions = pontos
+        .map((ponto) => String(ponto.id_pontos ?? ponto.id ?? ''))
+        .filter(Boolean);
+
+    const pointLabel = pontos.find(
+        (ponto) => String(ponto.id_pontos ?? ponto.id) === String(form.observationPoint),
+    );
+
+    const pointDisplayValue = pointLabel
+        ? String(pointLabel.numero ?? pointLabel.nome ?? pointLabel.id_pontos)
+        : form.observationPoint;
 
     // Atualiza um campo específico no estado do exercício.
     const updateField = (field, value) => {
@@ -122,6 +151,8 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
             form={form}
             isEditing={isEditing}
             updateField={updateField}
+            pointOptions={pointOptions}
+            pointDisplayValue={pointDisplayValue}
         />
     );
 
@@ -152,7 +183,7 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
 }
 
 // Subcomponente que contém todos os campos interativos do exercício.
-function ExerciseFields({ form, isEditing, updateField }) {
+function ExerciseFields({ form, isEditing, pointDisplayValue, pointOptions, updateField }) {
     return (
         <>
             <Text style={styles.sectionTitle}>Informações do exercício</Text>
@@ -170,10 +201,10 @@ function ExerciseFields({ form, isEditing, updateField }) {
                 label="Ponto de observação"
                 onPress={() => updateField(
                     'observationPoint',
-                    nextOption(JOINT_OPTIONS, form.observationPoint),
+                    nextOption(pointOptions, form.observationPoint),
                 )}
-                placeholder="Selecionar articulação"
-                value={form.observationPoint}
+                placeholder={pointOptions.length ? 'Selecionar ponto' : 'Nenhum ponto cadastrado'}
+                value={pointDisplayValue}
             />
 
             {/* Seletor de categoria do exercício exibido no cadastro inicial. */}

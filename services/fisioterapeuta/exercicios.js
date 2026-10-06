@@ -43,6 +43,15 @@ export function listExercises(patientId) {
     return authenticatedRequest(`/listar_exercicio${query}`, { method: 'GET' });
 }
 
+// Busca os pontos cadastrados na tabela PONTOS através da API.
+export async function listExercisePoints() {
+    const resposta = await authenticatedRequest('/cadastro_exercicio', {
+        method: 'GET',
+    });
+
+    return Array.isArray(resposta) ? resposta : (resposta.pontos || []);
+}
+
 // Cadastra um novo exercício prescrito ou modelo no banco de dados.
 export function createExercise(exercise) {
     // Dispara a requisição POST com os dados formatados em JSON.
