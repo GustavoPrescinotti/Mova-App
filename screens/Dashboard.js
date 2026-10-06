@@ -46,14 +46,14 @@ function formatAppointmentDay(date) {
 
 // Valores padrão e de fallback usados caso a API ainda não possua dados cadastrados
 const DEFAULT_PERFORMANCE = {
-    progressoGeral: 65,
-    faseAtual: 'Fase 2: Fortalecimento',
-    exerciciosConcluidos: 2,
-    exerciciosTotal: 5,
-    exerciciosPendentes: 3,
+    progressoGeral: 0,
+    faseAtual: 'Aguardando plano',
+    exerciciosConcluidos: 0,
+    exerciciosTotal: 0,
+    exerciciosPendentes: 0,
     proximaConsulta: {
-        quando: 'Amanhã',
-        horario: '10:00',
+        quando: 'Não agendada',
+        horario: '',
         tipo: 'Fisioterapia',
     },
 };
@@ -128,7 +128,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
 
         // Extrai totais ou recorre aos valores de fallback
         const totalExercicios = dashboardData.total_exercicios ?? DEFAULT_PERFORMANCE.exerciciosTotal;
-        const sessoesConcluidas = dashboardData.sessoes_concluidas ?? DEFAULT_PERFORMANCE.exerciciosConcluidos;
+        const exerciciosConcluidos = dashboardData.exercicios_concluidos_plano ?? 0;
         const proximas = dashboardData.proximas_sessoes || [];
         const primeiraSessao = proximas[0];
 
@@ -136,8 +136,10 @@ export default function Dashboard({ navigation, route, userPerformance }) {
         return {
             ...DEFAULT_PERFORMANCE,
             exerciciosTotal: totalExercicios,
-            exerciciosConcluidos: sessoesConcluidas,
-            exerciciosPendentes: Math.max(0, totalExercicios - sessoesConcluidas),
+            exerciciosConcluidos,
+            exerciciosPendentes: Math.max(0, totalExercicios - exerciciosConcluidos),
+            progressoGeral: dashboardData.progresso_plano ?? 0,
+            faseAtual: dashboardData.plano_atual?.nome || 'Aguardando plano',
             proximaConsulta: primeiraSessao ? {
                 quando: formatAppointmentDay(primeiraSessao.data),
                 horario: primeiraSessao.hora || '10:00',
@@ -226,7 +228,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                         <Text style={styles.exerciseValue}>
                             {performance.exerciciosConcluidos}/{performance.exerciciosTotal}
                         </Text>
-                        <Text style={styles.exerciseCaption}>Exercícios hoje</Text>
+                        <Text style={styles.exerciseCaption}>Exercícios do plano</Text>
                     </View>
 
                     {/* Cartão da próxima consulta */}

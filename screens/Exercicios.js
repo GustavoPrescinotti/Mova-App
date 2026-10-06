@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
-import { finalizarAvaliacao, iniciarAvaliacao, meusExercicios } from '../services/sprintMobile';
+import { finalizarAvaliacao, iniciarAvaliacao, meuHistoricoPlano, meuPlano, meusExercicios } from '../services/sprintMobile';
 
 const CAMPOS = [
     ['dor', 'Dor'],
@@ -50,12 +50,17 @@ export default function Exercicios({ navigation }) {
     const [idAvaliacao, setIdAvaliacao] = useState(null);
     const [antes, setAntes] = useState({ dor: '', desconforto: '', dificuldade: '' });
     const [depois, setDepois] = useState({ dor: '', desconforto: '', dificuldade: '' });
+    const [resultado, setResultado] = useState({ corretas: '', incorretas: '', erros: '' });
+    const [historico, setHistorico] = useState([]);
+    const [estadoPlano, setEstadoPlano] = useState('ativo');
 
     const carregar = useCallback(async () => {
         setCarregando(true);
         try {
-            const resposta = await meusExercicios();
+            const [resposta, plano, registros] = await Promise.all([meusExercicios(), meuPlano(), meuHistoricoPlano()]);
             setExercicios(resposta.exercicios || []);
+            setEstadoPlano(plano.estado || 'ativo');
+            setHistorico((registros.historico || []).slice(0, 5));
             setErro('');
         } catch (falha) {
             setErro(falha.message);
@@ -87,14 +92,25 @@ export default function Exercicios({ navigation }) {
             Alert.alert('Confira as notas', 'Preencha dor, desconforto e dificuldade com números de 0 a 10.');
             return;
         }
+        if (!/^\d+$/.test(resultado.corretas) || !/^\d+$/.test(resultado.incorretas)) {
+            Alert.alert('Confira as repetições', 'Informe quantas repetições foram corretas e incorretas. Use zero se não houver.');
+            return;
+        }
         setOcupado(true);
         try {
-            await finalizarAvaliacao(idAvaliacao, depois);
+            await finalizarAvaliacao(idAvaliacao, {
+                ...depois,
+                repeticoes_corretas: Number(resultado.corretas),
+                repeticoes_incorretas: Number(resultado.incorretas),
+                erros: resultado.erros.trim(),
+            });
             Alert.alert('Concluído', 'Suas respostas antes e depois foram registradas.');
             setSelecionado(null);
             setIdAvaliacao(null);
             setAntes({ dor: '', desconforto: '', dificuldade: '' });
             setDepois({ dor: '', desconforto: '', dificuldade: '' });
+            setResultado({ corretas: '', incorretas: '', erros: '' });
+            carregar();
         } catch (falha) {
             Alert.alert('Não foi possível finalizar', falha.message);
         } finally {
@@ -106,6 +122,7 @@ export default function Exercicios({ navigation }) {
         <SafeAreaView style={styles.tela} edges={['top']}>
             <ScreenHeader navigation={navigation} title="Meus exercícios" />
             <ScrollView contentContainerStyle={styles.conteudo}>
+                <Text style={styles.detalhe}>Plano: {estadoPlano === 'manutencao' ? 'manutenção' : estadoPlano === 'concluido' ? 'concluído' : 'tratamento'}</Text>
                 {carregando && <ActivityIndicator color="#146BE8" />}
                 {!!erro && <Text style={styles.erro}>{erro}</Text>}
                 {!carregando && !erro && !exercicios.length && (
@@ -115,13 +132,21 @@ export default function Exercicios({ navigation }) {
                     <View key={exercicio.id_paciente_exercicio} style={styles.cartao}>
                         <Text style={styles.titulo}>{exercicio.nome}</Text>
                         <Text style={styles.detalhe}>
-                            {exercicio.series} séries · {exercicio.repeticoes} repetições · {exercicio.tempo || 0}s · dificuldade {exercicio.dificuldade}/5
+                            {exercicio.series} séries · {exercicio.repeticoes} repetições · {exercicio.tempo || 0}s · intervalo {exercicio.intervalo || 0}s · dificuldade {exercicio.dificuldade}/5
                         </Text>
                         {!!exercicio.orientacao && <Text style={styles.detalhe}>{exercicio.orientacao}</Text>}
+                        {exercicio.angulo_minimo != null && <Text style={styles.detalhe}>Movimento: {exercicio.angulo_minimo}° a {exercicio.angulo_maximo}°</Text>}
+                        {!!exercicio.criterios && <Text style={styles.detalhe}>Cuidados: {exercicio.criterios}</Text>}
                         {selecionado?.id_paciente_exercicio === exercicio.id_paciente_exercicio ? (
                             <>
                                 {idAvaliacao ? (
-                                    <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
+                                    <>
+                                        <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
+                                        <Text style={styles.subtitulo}>Resultado informado por você</Text>
+                                        <TextInput accessibilityLabel="Repetições corretas" keyboardType="number-pad" placeholder="Repetições corretas" value={resultado.corretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, corretas: valor }))} style={styles.resultadoEntrada} />
+                                        <TextInput accessibilityLabel="Repetições incorretas" keyboardType="number-pad" placeholder="Repetições incorretas" value={resultado.incorretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, incorretas: valor }))} style={styles.resultadoEntrada} />
+                                        <TextInput accessibilityLabel="Erros ou observações" placeholder="Erros ou observações (opcional)" value={resultado.erros} onChangeText={(valor) => setResultado((atual) => ({ ...atual, erros: valor }))} maxLength={500} multiline style={styles.resultadoEntrada} />
+                                    </>
                                 ) : (
                                     <Notas titulo="Antes do exercício" notas={antes} mudar={setAntes} />
                                 )}
@@ -136,6 +161,13 @@ export default function Exercicios({ navigation }) {
                         )}
                     </View>
                 ))}
+                {!!historico.length && <View style={styles.cartao}>
+                    <Text style={styles.titulo}>Últimas execuções</Text>
+                    {historico.map((registro) => <Text key={registro.id_avaliacao} style={styles.detalhe}>
+                        {registro.exercicio} · {new Date(registro.data).toLocaleDateString('pt-BR')}
+                        {registro.percentual_acerto == null ? '' : ` · ${registro.percentual_acerto}% de acerto informado`}
+                    </Text>)}
+                </View>}
             </ScrollView>
             <MenuUsuario activeTab="Exercises" navigation={navigation} />
         </SafeAreaView>
@@ -153,6 +185,7 @@ const styles = StyleSheet.create({
     linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 5 },
     rotulo: { color: '#344054' },
     entrada: { borderWidth: 1, borderColor: '#BDC9D8', borderRadius: 8, width: 70, textAlign: 'center', padding: 8, color: '#10264A' },
+    resultadoEntrada: { borderWidth: 1, borderColor: '#BDC9D8', borderRadius: 8, padding: 10, color: '#10264A', marginTop: 8 },
     botao: { backgroundColor: '#146BE8', borderRadius: 9, padding: 13, alignItems: 'center', marginTop: 14 },
     textoBotao: { color: '#FFF', fontWeight: '700' },
     erro: { color: '#B42318' },

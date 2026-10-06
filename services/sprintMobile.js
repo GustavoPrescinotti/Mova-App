@@ -1,6 +1,8 @@
 import { authenticatedRequest, jsonBody } from './authenticatedApi';
 
 export const meusExercicios = () => authenticatedRequest('/mobile/me/exercicios');
+export const meuPlano = () => authenticatedRequest('/mobile/me/plano');
+export const meuHistoricoPlano = () => authenticatedRequest('/mobile/me/plano/historico');
 export const iniciarAvaliacao = (id, notas) => authenticatedRequest(
     `/mobile/me/exercicios/${id}/avaliacoes`, { method: 'POST', body: jsonBody(notas) },
 );
@@ -8,8 +10,14 @@ export const finalizarAvaliacao = (id, notas) => authenticatedRequest(
     `/mobile/me/avaliacoes/${id}/finalizar`, { method: 'PUT', body: jsonBody(notas) },
 );
 export const planoPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${id}/plano`);
-export const salvarPlanoPaciente = (id, exercicios) => authenticatedRequest(
-    `/mobile/pacientes/${id}/plano`, { method: 'PUT', body: jsonBody({ exercicios }) },
+export const modelosPlano = () => authenticatedRequest('/planos/modelos');
+export const detalhesModeloPlano = (id) => authenticatedRequest(`/planos/modelos/${id}`);
+export const concluirPlanoPaciente = (id) => authenticatedRequest(
+    `/planos/pacientes/${id}/concluir`, { method: 'POST' },
+);
+export const salvarPlanoPaciente = (id, exercicios, idPlano = null, manutencao = false) => authenticatedRequest(
+    manutencao ? `/planos/pacientes/${id}/manutencao` : `/mobile/pacientes/${id}/plano`,
+    { method: manutencao ? 'POST' : 'PUT', body: jsonBody({ exercicios, id_plano: idPlano }) },
 );
 export const minhasConsultas = () => authenticatedRequest('/mobile/me/consultas');
 export const confirmarConsulta = (id) => authenticatedRequest(
