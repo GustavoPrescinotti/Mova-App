@@ -43,7 +43,7 @@ const PROFILE_OPTIONS = [
 export default function Perfil({ navigation, route }) {
     // Guarda o nome, e-mail e foto do usuário logado.
     const [user, setUser] = useState({
-        name: route?.params?.nome || 'Dr. Fisioterapeuta',
+        name: route?.params?.nome || 'Usuário',
         email: route?.params?.email || 'usuario@mova.com',
         photo: null,
     });
@@ -70,6 +70,7 @@ export default function Perfil({ navigation, route }) {
                         ...currentUser,
                         name: session.user.name || currentUser.name,
                         email: session.user.email || currentUser.email,
+                        photo: session.user.photo || currentUser.photo,
                     }));
                     if (session.user.profileType === 1) {
                         setIsTherapist(true);
@@ -86,7 +87,7 @@ export default function Perfil({ navigation, route }) {
                         email: profile.email || currentUser.email,
                         photo: profile.foto_perfil || null,
                     }));
-                    if (profile.crefito) {
+                    if (profile.crefito && (session?.user?.profileType === 1 || route?.params?.isFisioterapeuta)) {
                         setCrefito(profile.crefito);
                         setIsTherapist(true);
                     }
@@ -105,7 +106,7 @@ export default function Perfil({ navigation, route }) {
         return () => {
             isMounted = false;
         };
-    }, []));
+    }, [route]));
 
     // Determina a lista de opções apropriada para o tipo de conta (fisioterapeuta ou paciente).
     const options = useMemo(() => {

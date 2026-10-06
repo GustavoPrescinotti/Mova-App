@@ -1,5 +1,5 @@
 // Importa a classe de erro customizada e o utilitário de requisições base.
-import { ApiError, apiRequest } from '../api';
+import { ApiError, apiRequest, resolveApiAssetUrl } from '../api';
 // Importa utilitários para leitura, atualização e persistência de sessão do usuário.
 import { getSession, saveSession, updateSessionUser } from './usuarioStorage';
 
@@ -28,10 +28,16 @@ export async function getUserProfile() {
     const session = await requireSession();
 
     // Dispara requisição GET na rota de edição com o ID do usuário.
-    return apiRequest(`/editar_usuario/${session.user.id}`, {
+    const profile = await apiRequest(`/editar_usuario/${session.user.id}`, {
         method: 'GET',
         headers: authorizationHeader(session.accessToken),
     });
+
+    if (profile?.foto_perfil) {
+        return { ...profile, foto_perfil: resolveApiAssetUrl(profile.foto_perfil) };
+    }
+
+    return profile;
 }
 
 // Atualiza informações de cadastro do usuário, incluindo dados textuais e upload da foto de perfil.
@@ -53,9 +59,24 @@ export async function updateUserProfile({ name, email, cpf, crefito, photo }) {
         formData.append('crefito', crefito.trim());
     }
 
-    // Caso uma nova foto de perfil tenha sido selecionada, anexa a imagem ao formulário.
+    // Caso uma nova foto de perfil tenha sido selecionada, anexa os dados de forma segura.
     if (photo) {
-        formData.append('foto_perfil', photo);
+        // O backend possui suporte nativo ao campo foto_base64. No celular,
+        // esse caminho evita converter a URI local para Blob e elimina a cópia
+        // extra alertada pelo React Native.
+        if (photo.base64) {
+            formData.append('foto_base64', photo.base64);
+        } else if (typeof File !== 'undefined' && photo.file instanceof File) {
+            // Fallback para Web, onde o seletor pode fornecer um File real.
+            formData.append('foto_perfil', photo.file, photo.name || 'perfil.jpg');
+        } else if (typeof Blob !== 'undefined' && photo.blob instanceof Blob) {
+            // Fallback multipart caso o ImagePicker não forneça Base64.
+            formData.append('foto_perfil', photo.blob, photo.name || 'perfil.jpg');
+        } else if (typeof Blob !== 'undefined' && photo instanceof Blob) {
+            formData.append('foto_perfil', photo, photo.name || 'perfil.jpg');
+        } else {
+            throw new ApiError('Não foi possível preparar a foto para envio. Escolha outra imagem e tente novamente.');
+        }
     }
 
     // Dispara a requisição POST para atualizar os dados no backend.
@@ -66,9 +87,14 @@ export async function updateUserProfile({ name, email, cpf, crefito, photo }) {
     });
 
     // Atualiza os dados locais de sessão com os novos valores para refletir imediatamente na UI.
+    const photoUrl = response?.foto_perfil
+        ? resolveApiAssetUrl(response.foto_perfil)
+        : undefined;
+
     await updateSessionUser({
         name: name.trim(),
         email: email.trim().toLowerCase(),
+        ...(photoUrl ? { photo: photoUrl } : {}),
     });
 
     // Retorna a resposta do backend.

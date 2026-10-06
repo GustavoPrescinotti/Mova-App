@@ -2,6 +2,10 @@
 import { NavigationContainer } from "@react-navigation/native";
 // Importa o criador de pilha nativa de telas para transições fluidas e performáticas.
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import React, { useEffect } from "react";
+import * as Notifications from "expo-notifications";
+import { getSession } from "./services/usuario/usuarioStorage";
+import { registerForPushNotifications, saveReceivedNotification } from "./services/pushNotifications";
 
 // Importa todas as telas do aplicativo para compor a árvore de rotas.
 import Dashboard from "./screens/Dashboard";
@@ -102,6 +106,26 @@ const screens = [
 
 // Componente principal App que engloba toda a navegação do sistema.
 export default function App() {
+    useEffect(() => {
+        let mounted = true;
+        const received = Notifications.addNotificationReceivedListener((notification) => {
+            saveReceivedNotification(notification);
+        });
+        const response = Notifications.addNotificationResponseReceivedListener(({ notification }) => {
+            saveReceivedNotification(notification);
+        });
+
+        getSession()
+            .then((session) => session && mounted && registerForPushNotifications())
+            .catch((error) => console.warn('[Push] Registro inicial falhou:', error.message));
+
+        return () => {
+            mounted = false;
+            received.remove();
+            response.remove();
+        };
+    }, []);
+
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
         <NavigationContainer>

@@ -23,6 +23,7 @@ import CustomInput from '../components/CustomInput/CustomInput';
 import { getBiometria } from '../services/usuario/getBiometria';
 import { login } from '../services/usuario/login';
 import { getSession } from '../services/usuario/usuarioStorage';
+import { registerForPushNotifications } from '../services/pushNotifications';
 
 // Escolhe o dashboard correto conforme o tipo de perfil retornado pela API.
 function getDashboardRoute(profileType) {
@@ -110,6 +111,10 @@ export default function Login({ navigation }) {
             setIsSubmitting(true);
             // Envia CPF e senha ao serviço de login; o serviço também remove a máscara por segurança.
             const response = await login(cpf, password);
+            // O push é opcional: falha ou recusa de permissão não bloqueia o acesso.
+            registerForPushNotifications().catch((error) => {
+                console.warn('[Push] Não foi possível registrar o aparelho:', error.message);
+            });
             // Define para qual dashboard a pessoa deve ser enviada após entrar.
             const dashboardRoute = getDashboardRoute(response.tipo_perfil);
 

@@ -29,9 +29,73 @@ import { getUserProfile, updateUserProfile } from '../services/usuario/perfil';
 // Importa a leitura da sessão armazenada localmente no aparelho.
 import { getSession } from '../services/usuario/usuarioStorage';
 
+// Resolve extensão e tipo MIME válidos a partir do asset retornado pelo seletor de imagens.
+function resolveImageDetails(asset) {
+    let ext = 'jpg';
+    let mime = 'image/jpeg';
+
+    if (asset?.mimeType) {
+        const mimeLower = String(asset.mimeType).toLowerCase();
+        if (mimeLower.includes('png')) {
+            ext = 'png';
+            mime = 'image/png';
+        } else if (mimeLower.includes('webp')) {
+            ext = 'webp';
+            mime = 'image/webp';
+        } else if (mimeLower.includes('gif')) {
+            ext = 'gif';
+            mime = 'image/gif';
+        } else if (mimeLower.includes('jpeg') || mimeLower.includes('jpg')) {
+            ext = 'jpg';
+            mime = 'image/jpeg';
+        }
+    } else if (asset?.uri) {
+        const cleanUri = String(asset.uri).split('?')[0].split('#')[0];
+        const lastSegment = cleanUri.split('/').pop() || '';
+        const dotIndex = lastSegment.lastIndexOf('.');
+        if (dotIndex !== -1) {
+            const rawExt = lastSegment.slice(dotIndex + 1).toLowerCase();
+            if (['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(rawExt)) {
+                ext = rawExt === 'jpeg' ? 'jpg' : rawExt;
+                mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+            }
+        }
+    }
+
+    const name = asset?.fileName || `perfil_${Date.now()}.${ext}`;
+    return { ext, mime, name };
+}
+
+// Converte um objeto Blob em string Base64 caso o seletor não a forneça diretamente.
+function blobToBase64(blob) {
+    return new Promise((resolve) => {
+        // Se o Blob ou o FileReader não estiverem disponíveis, encerra com nulo.
+        if (!blob || typeof FileReader === 'undefined') {
+            resolve(null);
+            return;
+        }
+        // Instancia o leitor assíncrono de arquivos da web/mobile.
+        const reader = new FileReader();
+        // Dispara ao concluir a leitura em formato DataURL.
+        reader.onloadend = () => {
+            const result = reader.result;
+            if (typeof result === 'string') {
+                // Remove o prefixo 'data:image/...;base64,' se existir.
+                const base64Part = result.includes(',') ? result.split(',')[1] : result;
+                resolve(base64Part);
+            } else {
+                resolve(null);
+            }
+        };
+        // Em caso de erro na leitura, resolve com nulo de forma resiliente.
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+    });
+}
+
 // Valores padrão iniciais do formulário caso ainda não tenham sido carregados.
 const DEFAULT_FORM = {
-    name: 'Dr. Fisioterapeuta',
+    name: 'Usuário',
     email: 'usuario@mova.com',
     cpf: '',
     crefito: '',
@@ -71,11 +135,10 @@ export default function EditarPerfil({ navigation, route }) {
                 const profile = await getUserProfile();
 
                 if (isMounted) {
-                    // Detecta se o usuário é fisioterapeuta pelo tipo de perfil ou presença de CREFITO.
+                    // Detecta se o usuário é fisioterapeuta exclusivamente pelo tipo de perfil ou parâmetro de navegação.
                     const therapistDetected =
                         session?.user?.profileType === 1 ||
-                        Boolean(route?.params?.isFisioterapeuta) ||
-                        Boolean(profile?.crefito);
+                        Boolean(route?.params?.isFisioterapeuta);
 
                     setIsTherapist(therapistDetected);
                     // Atualiza os campos do formulário com os dados retornados pelo backend.
@@ -124,12 +187,13 @@ export default function EditarPerfil({ navigation, route }) {
             return;
         }
 
-        // Opções de recorte quadrado 1:1 e compressão suave.
+        // Opções de recorte quadrado 1:1, compressão otimizada e extração base64.
         const options = {
             allowsEditing: true,
             aspect: [1, 1],
             mediaTypes: ['images'],
-            quality: 0.8,
+            quality: 0.7,
+            base64: true,
         };
         // Abre o seletor nativo da plataforma.
         const result = source === 'camera'
@@ -141,16 +205,49 @@ export default function EditarPerfil({ navigation, route }) {
             return;
         }
 
-        // Obtém o primeiro arquivo selecionado e identifica sua extensão.
+        // Obtém o primeiro arquivo selecionado e identifica nome e tipo MIME seguros.
         const asset = result.assets[0];
-        const extension = asset.uri.split('.').pop()?.toLowerCase() || 'jpg';
+        const { mime, name } = resolveImageDetails(asset);
 
-        // Atualiza a pré-visualização e estrutura o objeto de envio multipart.
+        // Atualiza a pré-visualização na interface imediatamente.
         setProfilePhoto(asset.uri);
-        setSelectedPhoto(asset.file || {
-            uri: asset.uri,
-            name: asset.fileName || `perfil.${extension}`,
-            type: asset.mimeType || `image/${extension === 'jpg' ? 'jpeg' : extension}`,
+
+        // Normaliza a URI para o sistema Android caso necessário.
+        let normalizedUri = asset.uri;
+        if (
+            Platform.OS === 'android' &&
+            !normalizedUri.startsWith('file://') &&
+            !normalizedUri.startsWith('content://')
+        ) {
+            normalizedUri = `file://${normalizedUri}`;
+        }
+
+        // Prepara os dados de imagem em formato compatível com o padrão WinterCG FormData.
+        let photoBlob = null;
+        let photoFile = null;
+        let base64String = asset.base64 || null;
+
+        try {
+            // O backend aceita foto_base64 e o ImagePicker já retorna esse valor.
+            // Assim evitamos fetch(uri).blob() no Android, que gera uma cópia lenta
+            // via Base64 no armazenamento nativo do React Native.
+            if (!base64String && asset.file && typeof Blob !== 'undefined' && asset.file instanceof Blob) {
+                photoBlob = asset.file;
+                photoFile = asset.file;
+                base64String = await blobToBase64(photoBlob);
+            }
+        } catch {
+            // A imagem ainda poderá ser enviada por multipart se houver um Blob válido.
+        }
+
+        // Armazena todas as representações da imagem selecionada para envio resiliente.
+        setSelectedPhoto({
+            uri: normalizedUri,
+            name,
+            type: mime,
+            base64: base64String,
+            blob: photoBlob,
+            file: photoFile,
         });
     };
 

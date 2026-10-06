@@ -1,5 +1,20 @@
 // Obtém a URL base da API a partir das variáveis de ambiente e remove qualquer barra final para padronização.
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/$/, '');
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/$/, '');
+
+// Converte caminhos de arquivos retornados pelo backend em URLs que o componente
+// Image do React Native consegue abrir. O backend pode retornar tanto uma URL
+// absoluta quanto algo como /uploads/perfil.jpg.
+export function resolveApiAssetUrl(value) {
+    if (!value || typeof value !== 'string') {
+        return value || null;
+    }
+
+    if (/^(data:|https?:|file:|content:)/i.test(value)) {
+        return value;
+    }
+
+    return `${API_URL}/${value.replace(/^\/+/, '')}`;
+}
 // Define o tempo limite máximo de espera para qualquer requisição HTTP (15 segundos).
 const REQUEST_TIMEOUT_MS = 15000;
 
@@ -48,10 +63,17 @@ export async function apiRequest(path, options = {}) {
 
     // Cria um controlador de cancelamento para implementar timeout automático nas requisições.
     const controller = new AbortController();
+    // Identifica com segurança se o corpo da requisição é FormData em qualquer ambiente (Web ou React Native).
+    const isFormData =
+        (typeof FormData !== 'undefined' && options.body instanceof FormData) ||
+        Boolean(options.body?._parts) ||
+        options.body?.constructor?.name === 'FormData' ||
+        Boolean(options.body && typeof options.body.append === 'function');
+
+    // Permite um tempo limite estendido (45s) para uploads de foto ou 20s para chamadas normais.
+    const effectiveTimeoutMs = isFormData ? 45000 : REQUEST_TIMEOUT_MS;
     // Agenda o cancelamento da requisição após o tempo limite estipulado.
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    // Identifica se o corpo da requisição é um FormData (upload de arquivos/fotos) ou JSON comum.
-    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    const timeout = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
     try {
         // Executa a chamada HTTP utilizando o fetch nativo.
@@ -96,9 +118,14 @@ export async function apiRequest(path, options = {}) {
             throw new ApiError('A API demorou muito para responder. Tente novamente.');
         }
 
+        // Registra o erro no console para diagnóstico e repassa mensagem amigável com detalhe.
+        console.error('[API Error]', path, error);
+
         // Trata falhas gerais de conectividade ou rede indisponível.
         throw new ApiError(
-            'Não foi possível conectar ao servidor. Verifique a rede e se o backend está em execução.',
+            error?.message
+                ? `Erro de conexão com o servidor: ${error.message}`
+                : 'Não foi possível conectar ao servidor. Verifique a rede e se o backend está em execução.',
         );
     } finally {
         // Limpa o temporizador agendado para liberar recursos de memória.
