@@ -1,341 +1,160 @@
-// Importa ícones das famílias Feather e MaterialCommunityIcons da Expo.
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-// Importa a biblioteca React.
-import React from 'react';
-// Importa componentes visuais do React Native para rolagem, cabeçalho e toques.
-import {
-    ScrollView,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
-// Importa SafeAreaView para respeitar os limites superiores do dispositivo.
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// Importa o logotipo oficial do Mova.
-import AppLogo from '../components/AppLogo/AppLogo';
-// Importa a barra de navegação inferior do paciente.
+import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
+import { finalizarAvaliacao, iniciarAvaliacao, meusExercicios } from '../services/sprintMobile';
 
-// Lista de exercícios fisioterapêuticos prescritos e disponíveis para o paciente.
-const EXERCISES = [
-    {
-        id: 'alongamento',
-        title: 'Alongamento de pernas',
-        description: 'Melhore sua flexibilidade e reduza a tensão muscular.',
-        duration: '8 min',
-        icon: 'human-handsup',
-        iconColor: '#1976E9',
-        iconBackground: '#E8F1FF',
-    },
-    {
-        id: 'fortalecimento',
-        title: 'Fortalecimento do joelho',
-        description: 'Exercícios para fortalecer e estabilizar a articulação.',
-        duration: '12 min',
-        icon: 'run-fast',
-        iconColor: '#13A66A',
-        iconBackground: '#E7F8F0',
-    },
-    {
-        id: 'mobilidade',
-        title: 'Mobilidade de ombros',
-        description: 'Movimentos leves para ampliar a mobilidade dos ombros.',
-        duration: '10 min',
-        icon: 'arm-flex-outline',
-        iconColor: '#7C5CE1',
-        iconBackground: '#F0ECFF',
-    },
+const CAMPOS = [
+    ['dor', 'Dor'],
+    ['desconforto', 'Desconforto'],
+    ['dificuldade', 'Dificuldade'],
 ];
 
-// Tela do Plano de Exercícios diários prescritos para o paciente.
-export default function Exercicios({ navigation }) {
+function Notas({ titulo, notas, mudar }) {
     return (
-        <SafeAreaView style={styles.container} edges={['top']}>
-            <StatusBar barStyle="dark-content" backgroundColor="#F6FAFD" />
-            {/* Cabeçalho do paciente com avatar de perfil e sino de notificações. */}
-            <PatientHeader navigation={navigation} />
-
-            {/* Conteúdo rolável contendo o resumo de progresso diário e os cards de exercícios. */}
-            <ScrollView
-                bounces={false}
-                contentContainerStyle={styles.content}
-                showsVerticalScrollIndicator={false}
-            >
-                <Text style={styles.title}>Exercícios</Text>
-                <Text style={styles.subtitle}>
-                    Siga seu plano de tratamento e complete os exercícios de hoje.
-                </Text>
-
-                {/* Resumo do progresso de conclusão das atividades de hoje. */}
-                <DailyProgress />
-
-                {/* Seção com a lista dos exercícios prescritos. */}
-                <Text style={styles.sectionTitle}>Seu plano</Text>
-                <View style={styles.exerciseList}>
-                    {EXERCISES.map((exercise) => (
-                        <ExerciseCard key={exercise.id} exercise={exercise} />
-                    ))}
+        <View style={styles.notas}>
+            <Text style={styles.subtitulo}>{titulo}</Text>
+            {CAMPOS.map(([campo, rotulo]) => (
+                <View key={campo} style={styles.linha}>
+                    <Text style={styles.rotulo}>{rotulo} (0 a 10)</Text>
+                    <TextInput
+                        accessibilityLabel={`${rotulo} ${titulo}`}
+                        keyboardType="number-pad"
+                        maxLength={2}
+                        onChangeText={(valor) => mudar({ ...notas, [campo]: valor })}
+                        placeholder="0–10"
+                        style={styles.entrada}
+                        value={notas[campo]}
+                    />
                 </View>
-            </ScrollView>
+            ))}
+        </View>
+    );
+}
 
-            {/* Barra de navegação inferior com a aba Exercícios ativa. */}
+function notasValidas(notas) {
+    return CAMPOS.every(([campo]) => {
+        const texto = notas[campo];
+        return /^\d{1,2}$/.test(texto) && Number(texto) <= 10;
+    });
+}
+
+export default function Exercicios({ navigation }) {
+    const [exercicios, setExercicios] = useState([]);
+    const [carregando, setCarregando] = useState(true);
+    const [ocupado, setOcupado] = useState(false);
+    const [erro, setErro] = useState('');
+    const [selecionado, setSelecionado] = useState(null);
+    const [idAvaliacao, setIdAvaliacao] = useState(null);
+    const [antes, setAntes] = useState({ dor: '', desconforto: '', dificuldade: '' });
+    const [depois, setDepois] = useState({ dor: '', desconforto: '', dificuldade: '' });
+
+    const carregar = useCallback(async () => {
+        setCarregando(true);
+        try {
+            const resposta = await meusExercicios();
+            setExercicios(resposta.exercicios || []);
+            setErro('');
+        } catch (falha) {
+            setErro(falha.message);
+        } finally {
+            setCarregando(false);
+        }
+    }, []);
+
+    useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
+
+    async function registrarAntes() {
+        if (!notasValidas(antes)) {
+            Alert.alert('Confira as notas', 'Preencha dor, desconforto e dificuldade com números de 0 a 10.');
+            return;
+        }
+        setOcupado(true);
+        try {
+            const resposta = await iniciarAvaliacao(selecionado.id_paciente_exercicio, antes);
+            setIdAvaliacao(resposta.id_avaliacao);
+        } catch (falha) {
+            Alert.alert('Não foi possível iniciar', falha.message);
+        } finally {
+            setOcupado(false);
+        }
+    }
+
+    async function registrarDepois() {
+        if (!notasValidas(depois)) {
+            Alert.alert('Confira as notas', 'Preencha dor, desconforto e dificuldade com números de 0 a 10.');
+            return;
+        }
+        setOcupado(true);
+        try {
+            await finalizarAvaliacao(idAvaliacao, depois);
+            Alert.alert('Concluído', 'Suas respostas antes e depois foram registradas.');
+            setSelecionado(null);
+            setIdAvaliacao(null);
+            setAntes({ dor: '', desconforto: '', dificuldade: '' });
+            setDepois({ dor: '', desconforto: '', dificuldade: '' });
+        } catch (falha) {
+            Alert.alert('Não foi possível finalizar', falha.message);
+        } finally {
+            setOcupado(false);
+        }
+    }
+
+    return (
+        <SafeAreaView style={styles.tela} edges={['top']}>
+            <ScreenHeader navigation={navigation} title="Meus exercícios" />
+            <ScrollView contentContainerStyle={styles.conteudo}>
+                {carregando && <ActivityIndicator color="#146BE8" />}
+                {!!erro && <Text style={styles.erro}>{erro}</Text>}
+                {!carregando && !erro && !exercicios.length && (
+                    <Text style={styles.vazio}>Seu fisioterapeuta ainda não publicou exercícios.</Text>
+                )}
+                {exercicios.map((exercicio) => (
+                    <View key={exercicio.id_paciente_exercicio} style={styles.cartao}>
+                        <Text style={styles.titulo}>{exercicio.nome}</Text>
+                        <Text style={styles.detalhe}>
+                            {exercicio.series} séries · {exercicio.repeticoes} repetições · {exercicio.tempo || 0}s · dificuldade {exercicio.dificuldade}/5
+                        </Text>
+                        {!!exercicio.orientacao && <Text style={styles.detalhe}>{exercicio.orientacao}</Text>}
+                        {selecionado?.id_paciente_exercicio === exercicio.id_paciente_exercicio ? (
+                            <>
+                                {idAvaliacao ? (
+                                    <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
+                                ) : (
+                                    <Notas titulo="Antes do exercício" notas={antes} mudar={setAntes} />
+                                )}
+                                <Pressable disabled={ocupado} onPress={idAvaliacao ? registrarDepois : registrarAntes} style={styles.botao}>
+                                    <Text style={styles.textoBotao}>{idAvaliacao ? 'Concluir e salvar' : 'Registrar antes e começar'}</Text>
+                                </Pressable>
+                            </>
+                        ) : (
+                            <Pressable onPress={() => { setSelecionado(exercicio); setIdAvaliacao(null); }} style={styles.botao}>
+                                <Text style={styles.textoBotao}>Iniciar exercício</Text>
+                            </Pressable>
+                        )}
+                    </View>
+                ))}
+            </ScrollView>
             <MenuUsuario activeTab="Exercises" navigation={navigation} />
         </SafeAreaView>
     );
 }
 
-// Subcomponente de cabeçalho superior do paciente com atalhos para Perfil e Notificações.
-function PatientHeader({ navigation }) {
-    return (
-        <View style={styles.header}>
-            {/* Botão de avatar que direciona para a tela de Perfil. */}
-            <TouchableOpacity
-                accessibilityLabel="Abrir perfil"
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('Perfil')}
-                style={styles.avatarButton}
-            >
-                <Feather name="user" size={20} color="#0867CF" />
-            </TouchableOpacity>
-
-            {/* Logotipo Mova centralizado no topo. */}
-            <AppLogo style={styles.logo} />
-
-            {/* Botão de sino que abre a Central de Notificações. */}
-            <TouchableOpacity
-                accessibilityLabel="Abrir notificações"
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('Notificacoes')}
-                style={styles.bellButton}
-            >
-                <Feather name="bell" size={21} color="#0867CF" />
-            </TouchableOpacity>
-        </View>
-    );
-}
-
-// Subcomponente do card de progresso diário indicando o total de exercícios completados.
-function DailyProgress() {
-    return (
-        <View style={styles.progressSummary}>
-            <View style={styles.summaryIcon}>
-                <Feather name="activity" size={19} color="#0867CF" />
-            </View>
-            <View style={styles.summaryCopy}>
-                <Text style={styles.summaryTitle}>Exercícios de hoje</Text>
-                <Text style={styles.summaryDescription}>Você concluiu 2 de 5 exercícios.</Text>
-            </View>
-            <Text style={styles.summaryValue}>2/5</Text>
-        </View>
-    );
-}
-
-// Subcomponente do card individual do exercício com ícone temático, descrição e botão de play.
-function ExerciseCard({ exercise }) {
-    return (
-        <TouchableOpacity
-            accessibilityLabel={`Abrir ${exercise.title}`}
-            activeOpacity={0.84}
-            style={styles.exerciseCard}
-        >
-            {/* Ilustração / ícone vetorial da atividade em fundo pastel. */}
-            <View style={[
-                styles.exerciseArtwork,
-                { backgroundColor: exercise.iconBackground },
-            ]}>
-                <MaterialCommunityIcons
-                    color={exercise.iconColor}
-                    name={exercise.icon}
-                    size={43}
-                />
-            </View>
-
-            {/* Informações detalhadas do exercício: título, descrição e tempo. */}
-            <View style={styles.exerciseInfo}>
-                <Text numberOfLines={2} style={styles.exerciseTitle}>
-                    {exercise.title}
-                </Text>
-                <Text numberOfLines={2} style={styles.exerciseDescription}>
-                    {exercise.description}
-                </Text>
-                <View style={styles.durationRow}>
-                    <Feather name="clock" size={13} color="#64748B" />
-                    <Text style={styles.durationText}>{exercise.duration}</Text>
-                </View>
-            </View>
-
-            {/* Botão circular de play para iniciar o exercício com câmera e IA. */}
-            <View style={styles.playButton}>
-                <Feather name="play" size={16} color="#FFFFFF" />
-            </View>
-        </TouchableOpacity>
-    );
-}
-
-// Estilos visuais da tela de exercícios do paciente.
 const styles = StyleSheet.create({
-    container: {
-        backgroundColor: '#F6FAFD',
-        flex: 1,
-    },
-    header: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        height: 64,
-        justifyContent: 'space-between',
-        paddingHorizontal: 16,
-    },
-    avatarButton: {
-        alignItems: 'center',
-        backgroundColor: '#E8F2FF',
-        borderRadius: 20,
-        height: 40,
-        justifyContent: 'center',
-        width: 40,
-    },
-    logo: {
-        height: 43,
-        left: '50%',
-        position: 'absolute',
-        transform: [{ translateX: -46 }],
-        width: 92,
-    },
-    bellButton: {
-        alignItems: 'center',
-        height: 40,
-        justifyContent: 'center',
-        width: 40,
-    },
-    content: {
-        paddingBottom: 24,
-        paddingHorizontal: 16,
-        paddingTop: 25,
-    },
-    title: {
-        color: '#10264A',
-        fontSize: 28,
-        fontWeight: '800',
-        letterSpacing: -0.5,
-    },
-    subtitle: {
-        color: '#64748B',
-        fontSize: 14,
-        lineHeight: 21,
-        marginTop: 8,
-        maxWidth: 310,
-    },
-    progressSummary: {
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderColor: '#E1E9F2',
-        borderRadius: 16,
-        borderWidth: 1,
-        elevation: 2,
-        flexDirection: 'row',
-        marginTop: 25,
-        padding: 16,
-        shadowColor: '#9AA9BA',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
-    },
-    summaryIcon: {
-        alignItems: 'center',
-        backgroundColor: '#E9F2FF',
-        borderRadius: 22,
-        height: 44,
-        justifyContent: 'center',
-        width: 44,
-    },
-    summaryCopy: {
-        flex: 1,
-        marginLeft: 12,
-    },
-    summaryTitle: {
-        color: '#10264A',
-        fontSize: 15,
-        fontWeight: '700',
-    },
-    summaryDescription: {
-        color: '#64748B',
-        fontSize: 12,
-        marginTop: 3,
-    },
-    summaryValue: {
-        color: '#1471E6',
-        fontSize: 18,
-        fontWeight: '800',
-    },
-    sectionTitle: {
-        color: '#10264A',
-        fontSize: 19,
-        fontWeight: '800',
-        marginBottom: 12,
-        marginTop: 27,
-    },
-    exerciseList: {
-        gap: 14,
-    },
-    exerciseCard: {
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderColor: '#E1E9F2',
-        borderRadius: 16,
-        borderWidth: 1,
-        elevation: 1,
-        flexDirection: 'row',
-        minHeight: 135,
-        padding: 14,
-        shadowColor: '#9AA9BA',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-    },
-    exerciseArtwork: {
-        alignItems: 'center',
-        borderRadius: 14,
-        height: 80,
-        justifyContent: 'center',
-        overflow: 'hidden',
-        width: 80,
-    },
-    exerciseInfo: {
-        alignSelf: 'stretch',
-        flex: 1,
-        justifyContent: 'center',
-        marginHorizontal: 12,
-    },
-    exerciseTitle: {
-        color: '#10264A',
-        fontSize: 15,
-        fontWeight: '800',
-        lineHeight: 20,
-    },
-    exerciseDescription: {
-        color: '#64748B',
-        fontSize: 12,
-        lineHeight: 17,
-        marginTop: 4,
-    },
-    durationRow: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        gap: 5,
-        marginTop: 9,
-    },
-    durationText: {
-        color: '#64748B',
-        fontSize: 12,
-        fontWeight: '600',
-    },
-    playButton: {
-        alignItems: 'center',
-        backgroundColor: '#1471E6',
-        borderRadius: 18,
-        height: 36,
-        justifyContent: 'center',
-        width: 36,
-    },
+    tela: { flex: 1, backgroundColor: '#F6FAFD' },
+    conteudo: { padding: 18, paddingBottom: 40 },
+    cartao: { backgroundColor: '#FFF', borderRadius: 14, padding: 17, marginBottom: 12, borderColor: '#DFE7F1', borderWidth: 1 },
+    titulo: { fontSize: 17, fontWeight: '700', color: '#10264A' },
+    detalhe: { color: '#52637C', marginTop: 7, lineHeight: 21 },
+    notas: { marginTop: 18 },
+    subtitulo: { fontWeight: '700', color: '#10264A', marginBottom: 8 },
+    linha: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginVertical: 5 },
+    rotulo: { color: '#344054' },
+    entrada: { borderWidth: 1, borderColor: '#BDC9D8', borderRadius: 8, width: 70, textAlign: 'center', padding: 8, color: '#10264A' },
+    botao: { backgroundColor: '#146BE8', borderRadius: 9, padding: 13, alignItems: 'center', marginTop: 14 },
+    textoBotao: { color: '#FFF', fontWeight: '700' },
+    erro: { color: '#B42318' },
+    vazio: { color: '#52637C', textAlign: 'center', marginTop: 60 },
 });

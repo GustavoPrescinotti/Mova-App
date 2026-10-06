@@ -1,147 +1,63 @@
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { Alert, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
-import { getStoredNotifications, markNotificationAsRead } from '../services/pushNotifications';
+import { mostrarAvisoLocal } from '../services/localNotifications';
 
-const FILTERS = { ALL: 'all', UNREAD: 'unread' };
-
-function isSameDay(firstDate, secondDate) {
-    const first = new Date(firstDate);
-    const second = new Date(secondDate);
-    return first.getFullYear() === second.getFullYear()
-        && first.getMonth() === second.getMonth()
-        && first.getDate() === second.getDate();
-}
-
-function formatNotificationDate(date) {
-    const parsedDate = new Date(date);
-    return Number.isNaN(parsedDate.getTime()) ? '' : parsedDate.toLocaleString('pt-BR');
-}
-
-function groupNotifications(notifications) {
-    const today = new Date();
-    return [
-        { title: 'Hoje', items: notifications.filter((item) => isSameDay(item.createdAt, today)) },
-        { title: 'Anteriores', items: notifications.filter((item) => !isSameDay(item.createdAt, today)) },
-    ];
-}
-
+// Esta tela não consulta API nem banco. Os avisos ficam somente no aparelho.
 export default function Notificacoes({ navigation }) {
-    const [activeFilter, setActiveFilter] = useState(FILTERS.ALL);
-    const [notifications, setNotifications] = useState([]);
+    const [enviandoTeste, setEnviandoTeste] = useState(false);
 
-    useFocusEffect(
-        useCallback(() => {
-            let isMounted = true;
+    async function testarNotificacao() {
+        try {
+            setEnviandoTeste(true);
+            const identificador = await mostrarAvisoLocal('atividade');
 
-            getStoredNotifications().then((storedNotifications) => {
-                if (isMounted) {
-                    setNotifications(Array.isArray(storedNotifications) ? storedNotifications : []);
-                }
-            });
-
-            return () => { isMounted = false; };
-        }, []),
-    );
-
-    const visibleNotifications = useMemo(
-        () => notifications.filter((notification) => (
-            activeFilter === FILTERS.ALL || notification.unread
-        )),
-        [activeFilter, notifications],
-    );
-
-    const notificationGroups = useMemo(
-        () => groupNotifications(visibleNotifications),
-        [visibleNotifications],
-    );
-
-    const handleNotificationPress = useCallback(async (notificationId) => {
-        const updatedNotifications = await markNotificationAsRead(notificationId);
-        setNotifications(updatedNotifications);
-    }, []);
+            if (!identificador) {
+                Alert.alert(
+                    'Permissão necessária',
+                    'Ative as notificações do Mova nas configurações do celular para receber lembretes.',
+                );
+            }
+        } catch {
+            Alert.alert('Não foi possível enviar o aviso', 'Tente novamente em alguns instantes.');
+        } finally {
+            setEnviandoTeste(false);
+        }
+    }
 
     return (
         <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
             <ScreenHeader navigation={navigation} title="Notificações" />
 
-            <View style={styles.filters}>
-                <FilterButton active={activeFilter === FILTERS.ALL} label="Todas" onPress={() => setActiveFilter(FILTERS.ALL)} />
-                <FilterButton active={activeFilter === FILTERS.UNREAD} label="Não lidas" onPress={() => setActiveFilter(FILTERS.UNREAD)} />
-            </View>
+            <View style={styles.content}>
+                <View style={styles.iconContainer}>
+                    <Feather color="#146BE8" name="bell" size={34} />
+                </View>
+                <Text style={styles.title}>Lembretes no seu aparelho</Text>
+                <Text style={styles.description}>
+                    O Mova mostra lembretes locais de atividades. Nenhum token ou histórico de notificações é enviado ou salvo no servidor.
+                </Text>
 
-            <ScrollView bounces={false} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                {notificationGroups.map((group) => (
-                    <NotificationGroup key={group.title} group={group} onNotificationPress={handleNotificationPress} />
-                ))}
-                {!visibleNotifications.length && <EmptyState />}
-            </ScrollView>
+                <Pressable
+                    accessibilityLabel="Testar notificação local"
+                    accessibilityRole="button"
+                    disabled={enviandoTeste}
+                    onPress={testarNotificacao}
+                    style={({ pressed }) => [
+                        styles.button,
+                        (pressed || enviandoTeste) && styles.buttonPressed,
+                    ]}
+                >
+                    <Feather color="#FFFFFF" name="send" size={18} />
+                    <Text style={styles.buttonText}>
+                        {enviandoTeste ? 'Enviando aviso...' : 'Testar notificação'}
+                    </Text>
+                </Pressable>
+            </View>
         </SafeAreaView>
-    );
-}
-
-function NotificationGroup({ group, onNotificationPress }) {
-    if (!group.items.length) return null;
-
-    return (
-        <View style={styles.periodSection}>
-            <Text style={styles.periodTitle}>{group.title}</Text>
-            {group.items.map((notification) => (
-                <NotificationCard
-                    key={notification.id}
-                    notification={notification}
-                    onPress={onNotificationPress}
-                />
-            ))}
-        </View>
-    );
-}
-
-function NotificationCard({ notification, onPress }) {
-    return (
-        <Pressable
-            accessibilityLabel={notification.title}
-            accessibilityRole="button"
-            onPress={() => onPress(notification.id)}
-            style={({ pressed }) => [styles.notificationCard, pressed && styles.notificationCardPressed]}
-        >
-            <View style={styles.notificationIcon}>
-                <MaterialCommunityIcons color="#146BE8" name="bell-outline" size={24} />
-            </View>
-            <View style={styles.notificationContent}>
-                <Text style={styles.notificationTitle}>{notification.title}</Text>
-                <Text style={styles.description}>{notification.description}</Text>
-                <Text style={styles.time}>{formatNotificationDate(notification.createdAt)}</Text>
-            </View>
-            {notification.unread && <View style={styles.unreadDot} />}
-        </Pressable>
-    );
-}
-
-function EmptyState() {
-    return (
-        <View style={styles.emptyState}>
-            <Feather color="#94A3B8" name="bell" size={32} />
-            <Text style={styles.emptyTitle}>Nenhuma notificação</Text>
-            <Text style={styles.emptyText}>Avisos de consultas e atualizações do seu plano aparecerão aqui.</Text>
-        </View>
-    );
-}
-
-function FilterButton({ active, label, onPress }) {
-    return (
-        <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={onPress}
-            style={({ pressed }) => [styles.filterButton, active && styles.filterButtonActive, pressed && styles.filterButtonPressed]}
-        >
-            <Text style={[styles.filterText, active && styles.filterTextActive]}>{label}</Text>
-        </Pressable>
     );
 }
 
@@ -150,114 +66,52 @@ const styles = StyleSheet.create({
         backgroundColor: '#F6F9FD',
         flex: 1,
     },
-    filters: {
-        backgroundColor: '#E9EFF7',
-        borderRadius: 11,
-        flexDirection: 'row',
-        height: 46,
-        marginHorizontal: 20,
-        marginTop: 4,
-        padding: 4,
-    },
-    filterButton: {
+    content: {
         alignItems: 'center',
-        borderRadius: 8,
         flex: 1,
         justifyContent: 'center',
+        paddingBottom: 90,
+        paddingHorizontal: 32,
     },
-    filterButtonActive: {
-        backgroundColor: '#146BE8',
-    },
-    filterButtonPressed: {
-        opacity: 0.8,
-    },
-    filterText: {
-        color: '#667085',
-        fontSize: 14,
-        fontWeight: '700',
-    },
-    filterTextActive: {
-        color: '#FFFFFF',
-    },
-    content: {
-        paddingBottom: 36,
-        paddingHorizontal: 20,
-        paddingTop: 24,
-    },
-    periodSection: {
-        marginBottom: 18,
-    },
-    periodTitle: {
-        color: '#0B1B3B',
-        fontSize: 17,
-        fontWeight: '800',
-        marginBottom: 14,
-    },
-    notificationCard: {
-        alignItems: 'flex-start',
-        backgroundColor: '#FFFFFF',
-        borderColor: '#DCE5F0',
-        borderRadius: 14,
-        borderWidth: 1,
-        flexDirection: 'row',
-        marginBottom: 13,
-        minHeight: 98,
-        paddingHorizontal: 14,
-        paddingVertical: 14,
-    },
-    notificationCardPressed: {
-        backgroundColor: '#F4F8FF',
-    },
-    notificationIcon: {
+    iconContainer: {
         alignItems: 'center',
         backgroundColor: '#EAF2FF',
-        borderRadius: 22,
-        height: 44,
+        borderRadius: 40,
+        height: 80,
         justifyContent: 'center',
-        marginRight: 13,
-        width: 44,
+        width: 80,
     },
-    notificationContent: {
-        flex: 1,
-        paddingRight: 9,
-    },
-    notificationTitle: {
+    title: {
         color: '#0B1B3B',
-        fontSize: 15,
+        fontSize: 20,
         fontWeight: '800',
+        marginTop: 22,
+        textAlign: 'center',
     },
     description: {
         color: '#667085',
-        fontSize: 13,
-        lineHeight: 18,
-        marginTop: 5,
-    },
-    time: {
-        color: '#94A3B8',
-        fontSize: 11,
-        marginTop: 5,
-    },
-    unreadDot: {
-        backgroundColor: '#146BE8',
-        borderRadius: 5,
-        height: 9,
-        marginTop: 3,
-        width: 9,
-    },
-    emptyState: {
-        alignItems: 'center',
-        marginTop: 110,
-    },
-    emptyTitle: {
-        color: '#0B1B3B',
-        fontSize: 17,
-        fontWeight: '800',
-        marginTop: 14,
-    },
-    emptyText: {
-        color: '#667085',
-        fontSize: 13,
-        marginTop: 4,
+        fontSize: 14,
+        lineHeight: 21,
+        marginTop: 10,
         textAlign: 'center',
+    },
+    button: {
+        alignItems: 'center',
+        backgroundColor: '#146BE8',
+        borderRadius: 10,
+        flexDirection: 'row',
+        gap: 9,
+        justifyContent: 'center',
+        marginTop: 28,
+        minHeight: 50,
+        paddingHorizontal: 20,
+    },
+    buttonPressed: {
+        opacity: 0.75,
+    },
+    buttonText: {
+        color: '#FFFFFF',
+        fontSize: 14,
+        fontWeight: '800',
     },
 });

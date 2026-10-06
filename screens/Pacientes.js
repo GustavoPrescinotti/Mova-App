@@ -172,6 +172,7 @@ export default function Pacientes({ navigation }) {
                             key={patient.id}
                             patient={patient}
                             onPress={() => navigation.navigate('EditarPaciente', { patient })}
+                            onPlanPress={() => navigation.navigate('EditarPlanoPaciente', { patient })}
                         />
                     ))}
 
@@ -251,9 +252,10 @@ function FilterButton({ label, selected, onPress }) {
 }
 
 // Cartão visual que exibe os dados cadastrais básicos de um paciente
-function PatientCard({ patient, onPress }) {
+function PatientCard({ patient, onPress, onPlanPress }) {
     return (
-        <TouchableOpacity activeOpacity={0.84} onPress={onPress} style={styles.patientCard}>
+        <View style={styles.patientCard}>
+        <TouchableOpacity activeOpacity={0.84} onPress={onPress}>
             {/* Linha superior com avatar, nome, e-mail e status */}
             <View style={styles.patientHeader}>
                 {/* Avatar circular com iniciais do paciente */}
@@ -286,11 +288,17 @@ function PatientCard({ patient, onPress }) {
                 <Text style={styles.sessionText}>CPF: {patient.cpf}</Text>
             </View>
         </TouchableOpacity>
+        <TouchableOpacity onPress={onPlanPress} style={styles.planButton}>
+            <Text style={styles.planButtonText}>Editar plano de exercícios</Text>
+        </TouchableOpacity>
+        </View>
     );
 }
 
 // Estilos da tela de Pacientes
 const styles = StyleSheet.create({
+    planButton: { marginTop: 12, paddingVertical: 10, borderTopColor: '#DFE3E6', borderTopWidth: 1 },
+    planButtonText: { color: '#146BE8', fontWeight: '700' },
     // Contêiner principal da tela
     container: {
         backgroundColor: '#F6FAFD',

@@ -20,6 +20,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 // Serviço de requisição para buscar métricas e sessões do painel do paciente
 import { getPatientDashboard } from '../services/dashboard/getPatientDashboard';
+import { sincronizarLembretesDoPaciente } from '../services/localNotifications';
 // Utilitário para leitura da sessão autenticada persistida no armazenamento local
 import { getSession } from '../services/usuario/usuarioStorage';
 
@@ -89,6 +90,11 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                 if (isMounted && data) {
                     // Salva os dados consolidados no estado
                     setDashboardData(data);
+                    // Programa avisos somente no aparelho, usando os dados que a
+                    // dashboard já recebeu. Nenhuma notificação vai para o banco.
+                    sincronizarLembretesDoPaciente(data).catch((error) => {
+                        console.warn('[Notificações locais] Não foi possível sincronizar lembretes:', error.message);
+                    });
                     // Atualiza o nome com a resposta da API se disponível
                     if (data.paciente?.nome) {
                         setNomeUsuario(data.paciente.nome);
@@ -250,6 +256,14 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     >
                         <Text style={styles.treatmentButtonText}>Ver exercícios</Text>
                         <Feather name="arrow-right" size={18} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        accessibilityLabel="Abrir minha agenda"
+                        onPress={() => navigation.navigate('MinhaAgenda')}
+                        style={[styles.treatmentButton, { marginTop: 10 }]}
+                    >
+                        <Text style={styles.treatmentButtonText}>Minha agenda e lista de espera</Text>
+                        <Feather name="calendar" size={18} color="#FFFFFF" />
                     </TouchableOpacity>
                 </View>
 
