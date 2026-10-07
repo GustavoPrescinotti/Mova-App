@@ -29,8 +29,14 @@ import {
 
 // Escolhe o dashboard correto conforme o tipo de perfil retornado pela API.
 function getDashboardRoute(profileType) {
-    // Perfil 1 é fisioterapeuta; qualquer outro perfil usa o dashboard do paciente.
-    return Number(profileType) === 1 ? 'DashboardFisioterapeuta' : 'Dashboard';
+    // 0: paciente, 1: fisioterapeuta, 2: administrador.
+    if (profileType === null || profileType === undefined || profileType === '') return null;
+    const routes = {
+        0: 'Dashboard',
+        1: 'DashboardFisioterapeuta',
+        2: 'DashboardAdministrador',
+    };
+    return routes[Number(profileType)] || null;
 }
 
 // Exporta a tela de login para que ela possa ser usada pela navegação do app.
@@ -58,6 +64,11 @@ export default function Login({ navigation }) {
                     return;
                 }
 
+                const dashboardRoute = getDashboardRoute(session.user?.profileType);
+                if (!dashboardRoute) {
+                    return;
+                }
+
                 // Solicita impressão digital ou reconhecimento facial no dispositivo.
                 const isBiometricAuthenticationSuccessful = await getBiometria();
 
@@ -70,8 +81,8 @@ export default function Login({ navigation }) {
                 navigation?.reset({
                     index: 0,
                     routes: [{
-                        // Decide entre dashboard de fisioterapeuta e de paciente.
-                        name: getDashboardRoute(session.user?.profileType),
+                        // Escolhe a área correspondente ao perfil salvo na sessão.
+                        name: dashboardRoute,
                         // Envia o nome salvo para personalizar a saudação no dashboard.
                         params: { nome: session.user?.name },
                     }],
@@ -119,6 +130,10 @@ export default function Login({ navigation }) {
             });
             // Define para qual dashboard a pessoa deve ser enviada após entrar.
             const dashboardRoute = getDashboardRoute(response.tipo_perfil);
+            if (!dashboardRoute) {
+                Alert.alert('Perfil não reconhecido', 'Este tipo de conta ainda não está disponível no aplicativo.');
+                return;
+            }
 
             // Limpa o histórico de navegação e abre o dashboard correspondente ao perfil.
             navigation?.reset({

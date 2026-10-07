@@ -8,6 +8,7 @@ import { prepararNotificacoesLocais } from "./services/localNotifications";
 // Importa todas as telas do aplicativo para compor a árvore de rotas.
 import Dashboard from "./screens/Dashboard";
 import DashboardFisioterapeuta from "./screens/DashboardFisioterapeuta";
+import DashboardAdministrador from "./screens/DashboardAdministrador";
 import AlterarSenha from "./screens/AlterarSenha";
 import AjudaSuporte from "./screens/AjudaSuporte";
 import EditarPerfil from "./screens/EditarPerfil";
@@ -33,6 +34,8 @@ import Seguranca from "./screens/Seguranca";
 import EditarPlanoPaciente from "./screens/EditarPlanoPaciente";
 import EquipePaciente from "./screens/EquipePaciente";
 import MinhaAgenda from "./screens/MinhaAgenda";
+import MinhaEvolucao from "./screens/MinhaEvolucao";
+import EvolucaoPaciente from "./screens/EvolucaoPaciente";
 
 // Cria a instância do navegador em pilha (Stack Navigator).
 const Stack = createNativeStackNavigator();
@@ -51,9 +54,13 @@ const screens = [
     { name: "NovaSenha", component: NovaSenha },
     // Dashboard principal do paciente com planos de exercícios.
     { name: "Dashboard", component: Dashboard },
+    // Área inicial de contas administrativas.
+    { name: "DashboardAdministrador", component: DashboardAdministrador },
     // Catálogo e acompanhamento de exercícios prescritos para o paciente.
     { name: "Exercicios", component: Exercicios },
     { name: "MinhaAgenda", component: MinhaAgenda },
+    { name: "MinhaEvolucao", component: MinhaEvolucao },
+    { name: "EvolucaoPaciente", component: EvolucaoPaciente },
     { name: "EditarPlanoPaciente", component: EditarPlanoPaciente },
     { name: "EquipePaciente", component: EquipePaciente },
     // Gestão e catálogo de exercícios sob a visão do fisioterapeuta.

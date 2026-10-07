@@ -1,7 +1,8 @@
 // Importação do conjunto de ícones Feather do Expo
 import { Feather } from '@expo/vector-icons';
 // Importação de hooks de ciclo de vida e estado do React
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 // Importação de componentes visuais fundamentais do React Native
 import {
     ActivityIndicator,
@@ -70,7 +71,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
     const [loadingSession, setLoadingSession] = useState(true);
 
     // Efeito para carregar a sessão persistida e as métricas do painel
-    useEffect(() => {
+    useFocusEffect(useCallback(() => {
         // Flag para prevenir atualizações de estado se o componente for desmontado
         let isMounted = true;
 
@@ -117,7 +118,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, []));
 
     // Processa e normaliza as métricas de desempenho usando useMemo para performance
     const performance = useMemo(() => {
@@ -193,7 +194,9 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                 <View style={styles.greetingSection}>
                     <Text style={styles.greetingTitle}>Olá, {nomeUsuario || 'João'}!</Text>
                     <Text style={styles.greetingSubtitle}>
-                        Seu progresso está excelente. Continue assim!
+                        {dashboardData?.alta_registrada
+                            ? 'Sua alta foi registrada. Consulte suas orientações em Minha evolução.'
+                            : 'Acompanhe seu plano e registre como você está se sentindo.'}
                     </Text>
                 </View>
 
@@ -201,7 +204,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                 <View style={styles.progressCard}>
                     {/* Título do progresso com ícone */}
                     <View style={styles.progressHeader}>
-                        <Text style={styles.progressLabel}>Progresso Geral</Text>
+                        <Text style={styles.progressLabel}>{dashboardData?.alta_registrada && dashboardData?.plano_atual?.estado !== 'manutencao' ? 'Tratamento concluído' : 'Progresso do plano'}</Text>
                         <Feather name="trending-up" size={20} color="#0867CF" />
                     </View>
 
@@ -211,7 +214,7 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                         <View style={[styles.progressSegment, styles.segmentRight]} />
                         <View style={[styles.progressSegment, styles.segmentBottom]} />
                         <View style={[styles.progressSegment, styles.segmentLeft]} />
-                        <Text style={styles.progressValue}>{performance.progressoGeral}%</Text>
+                        <Text style={styles.progressValue}>{dashboardData?.alta_registrada && dashboardData?.plano_atual?.estado !== 'manutencao' ? 'Alta' : `${performance.progressoGeral}%`}</Text>
                     </View>
 
                     {/* Descrição da fase atual do paciente */}
@@ -245,9 +248,11 @@ export default function Dashboard({ navigation, route, userPerformance }) {
 
                 {/* Cartão de incentivo com botão de navegação para a tela de exercícios */}
                 <View style={styles.treatmentCard}>
-                    <Text style={styles.treatmentTitle}>Continue seu tratamento</Text>
+                    <Text style={styles.treatmentTitle}>{dashboardData?.alta_registrada && dashboardData?.plano_atual?.estado !== 'manutencao' ? 'Orientações após a alta' : 'Continue seu tratamento'}</Text>
                     <Text style={styles.treatmentSubtitle}>
-                        Você tem {performance.exerciciosPendentes} exercícios pendentes para completar sua meta diária.
+                        {dashboardData?.alta_registrada && dashboardData?.plano_atual?.estado !== 'manutencao'
+                            ? 'Seu relatório final está disponível em Minha evolução.'
+                            : `Você tem ${performance.exerciciosPendentes} exercícios do plano ainda não concluídos.`}
                     </Text>
 
                     {/* Botão de ação direta para os exercícios */}
@@ -258,6 +263,14 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                     >
                         <Text style={styles.treatmentButtonText}>Ver exercícios</Text>
                         <Feather name="arrow-right" size={18} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                        accessibilityLabel="Abrir diário de evolução e relatório de alta"
+                        onPress={() => navigation.navigate('MinhaEvolucao')}
+                        style={[styles.treatmentButton, { marginTop: 10 }]}
+                    >
+                        <Text style={styles.treatmentButtonText}>Minha evolução</Text>
+                        <Feather name="book-open" size={18} color="#FFFFFF" />
                     </TouchableOpacity>
                     <TouchableOpacity
                         accessibilityLabel="Abrir minha agenda"

@@ -27,50 +27,63 @@ import { listSessions } from '../services/fisioterapeuta/sessoes';
 // Opções de filtro temporal disponíveis na interface
 const FILTER_OPTIONS = ['Hoje', 'Semana', 'Todas'];
 // Períodos de agrupamento para exibição das sessões
-const PERIODS = ['Hoje', 'Amanhã'];
 
 // Função utilitária para gerar data ISO local com deslocamento em dias
 function localIsoDate(offset = 0) {
-    // Instancia a data atual
     const date = new Date();
-    // Ajusta o dia somando ou subtraindo o offset especificado
     date.setDate(date.getDate() + offset);
-    // Retorna a string no formato YYYY-MM-DD
-    return date.toISOString().slice(0, 10);
+    // toISOString usa UTC e pode trocar o dia no fuso do Brasil.
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return null;
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day, 12);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return null;
+    }
+    return date;
 }
 
 // Função utilitária para formatar a data por extenso em português
 function formatDate(date) {
-    // Retorna vazio caso a data não seja fornecida
-    if (!date) return '';
-    // Formata dia com 2 dígitos e mês por extenso
+    const localDate = parseLocalDate(date);
+    if (!localDate) return '';
     return new Intl.DateTimeFormat('pt-BR', {
         day: '2-digit',
         month: 'long',
-    }).format(new Date(`${date}T12:00:00`));
+    }).format(localDate);
 }
 
 // Mapeia os dados da sessão retornados pela API para o formato esperado pelo componente visual
-function mapSessionGroup(item, index) {
+function mapSessionGroup(item) {
     // Extrai o objeto da próxima sessão agendada
     const nextSession = item.proxima_sessao;
     // Obtém a data da próxima sessão
     const date = nextSession?.data;
-    // Define se o período é 'Hoje' ou 'Amanhã' baseado na data atual
-    const period = date === localIsoDate(0) ? 'Hoje' : 'Amanhã';
-
     // Retorna o objeto estruturado para exibição em lista
     return {
         id: item.id_paciente,
-        period,
+        dateIso: date || null,
         date: formatDate(date),
         time: String(nextSession?.hora || '--:--').slice(0, 5),
         patient: item.nome_paciente,
         status: nextSession ? 'Próxima' : 'Sem agenda',
         detail: `${item.sessoes_ativas} ativas • ${item.sessoes_realizadas} realizadas`,
         statusColor: nextSession ? '#1471E6' : '#64748B',
-        featured: index === 0 && Boolean(nextSession),
     };
+}
+
+function compareSessions(first, second) {
+    if (!first.dateIso) return second.dateIso ? 1 : first.patient.localeCompare(second.patient, 'pt-BR');
+    if (!second.dateIso) return -1;
+    return first.dateIso.localeCompare(second.dateIso)
+        || first.time.localeCompare(second.time)
+        || first.patient.localeCompare(second.patient, 'pt-BR');
 }
 
 // Componente principal da tela de listagem de Sessões
@@ -85,6 +98,8 @@ export default function Sessoes({ navigation }) {
     const [isLoading, setIsLoading] = useState(true);
     // Mensagem de erro caso a requisição falhe
     const [errorMessage, setErrorMessage] = useState('');
+    const today = localIsoDate();
+    const lastDayOfWeek = localIsoDate(6);
 
     // Função de carregamento das sessões via API
     const loadSessions = useCallback(async () => {
@@ -94,7 +109,7 @@ export default function Sessoes({ navigation }) {
             // Executa a requisição assíncrona para buscar as sessões
             const response = await listSessions();
             // Mapeia e armazena os dados no estado local
-            setSessions((response.sessoes || []).map(mapSessionGroup));
+            setSessions((response.sessoes || []).map(mapSessionGroup).sort(compareSessions));
             // Limpa mensagens de erro prévias
             setErrorMessage('');
         } catch (error) {
@@ -111,19 +126,37 @@ export default function Sessoes({ navigation }) {
         loadSessions();
     }, [loadSessions]));
 
-    // Filtra as sessões com base no termo de busca digitado
+    // A API devolve apenas a próxima sessão de cada paciente.
     const filteredSessions = useMemo(() => {
-        // Normaliza o termo de busca em minúsculas
         const normalizedSearch = searchText.trim().toLocaleLowerCase('pt-BR');
-
-        // Se a busca estiver vazia, retorna todas as sessões
-        if (!normalizedSearch) return sessions;
-
-        // Filtra pelo nome do paciente
         return sessions.filter((session) => (
-            session.patient.toLocaleLowerCase('pt-BR').includes(normalizedSearch)
+            (!normalizedSearch || session.patient.toLocaleLowerCase('pt-BR').includes(normalizedSearch))
+            && (
+                selectedFilter === 'Todas'
+                || (session.dateIso && session.dateIso >= today && (
+                    selectedFilter === 'Hoje' ? session.dateIso === today : session.dateIso <= lastDayOfWeek
+                ))
+            )
         ));
-    }, [searchText, sessions]);
+    }, [searchText, selectedFilter, sessions, today, lastDayOfWeek]);
+
+    const groupedSessions = useMemo(() => {
+        const groups = [];
+        for (const session of filteredSessions) {
+            const previous = groups[groups.length - 1];
+            if (previous?.dateIso === session.dateIso) {
+                previous.sessions.push(session);
+            } else {
+                const localDate = parseLocalDate(session.dateIso);
+                const title = !localDate ? 'Sem agendamento'
+                    : session.dateIso === today ? 'Hoje'
+                        : session.dateIso === localIsoDate(1) ? 'Amanhã'
+                            : new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(localDate);
+                groups.push({ dateIso: session.dateIso, title, date: session.date, sessions: [session] });
+            }
+        }
+        return groups;
+    }, [filteredSessions, today]);
 
     return (
         // Contêiner principal com área segura
@@ -132,7 +165,7 @@ export default function Sessoes({ navigation }) {
             <StatusBar barStyle="dark-content" backgroundColor="#F6FAFE" />
 
             {/* Cabeçalho superior com perfil, logo e notificações */}
-            <SessionsHeader />
+            <SessionsHeader navigation={navigation} />
 
             {/* Conteúdo rolável da tela */}
             <ScrollView
@@ -186,12 +219,20 @@ export default function Sessoes({ navigation }) {
                     </TouchableOpacity>
                 ) : null}
 
-                {/* Renderização das sessões agrupadas por período */}
-                {PERIODS.map((period) => (
+                {!isLoading && !errorMessage && !filteredSessions.length ? (
+                    <Text style={styles.emptyText}>
+                        {searchText.trim() ? 'Nenhum paciente encontrado.' : 'Nenhuma próxima sessão neste filtro.'}
+                    </Text>
+                ) : null}
+
+                {/* Renderização das próximas sessões agrupadas pela data correta */}
+                {groupedSessions.map((group) => (
                     <SessionPeriod
-                        key={period}
-                        period={period}
-                        sessions={filteredSessions.filter((session) => session.period === period)}
+                        key={group.dateIso || 'sem-agendamento'}
+                        title={group.title}
+                        date={group.date}
+                        sessions={group.sessions}
+                        featuredId={filteredSessions.find((session) => session.dateIso)?.id}
                     />
                 ))}
             </ScrollView>
@@ -203,7 +244,7 @@ export default function Sessoes({ navigation }) {
 }
 
 // Componente do cabeçalho superior com avatar, logo centralizada e sino de notificações
-function SessionsHeader() {
+function SessionsHeader({ navigation }) {
     return (
         <View style={styles.header}>
             {/* Ícone de perfil do usuário */}
@@ -213,7 +254,12 @@ function SessionsHeader() {
             {/* Logomarca centralizada */}
             <AppLogo style={styles.logo} />
             {/* Botão de notificações */}
-            <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
+            <TouchableOpacity
+                accessibilityLabel="Abrir notificações"
+                accessibilityRole="button"
+                onPress={() => navigation.navigate('Notificacoes')}
+                style={styles.bellButton}
+            >
                 <Feather name="bell" size={21} color="#0867CF" />
             </TouchableOpacity>
         </View>
@@ -237,7 +283,7 @@ function SearchField({ value, onChangeText }) {
 }
 
 // Componente para agrupar e exibir sessões de um determinado período (Hoje/Amanhã)
-function SessionPeriod({ period, sessions }) {
+function SessionPeriod({ title, date, sessions, featuredId }) {
     // Se não houver nenhuma sessão no período, não renderiza nada
     if (!sessions.length) return null;
 
@@ -245,28 +291,25 @@ function SessionPeriod({ period, sessions }) {
         <View>
             {/* Cabeçalho da seção com o nome do período e a data formatada */}
             <View style={styles.periodHeader}>
-                <Text style={styles.periodTitle}>{period}</Text>
-                <Text style={styles.periodDate}>{sessions[0].date}</Text>
+                <Text style={styles.periodTitle}>{title}</Text>
+                {date ? <Text style={styles.periodDate}>{date}</Text> : null}
             </View>
 
             {/* Lista de cartões de sessão do período */}
             {sessions.map((session) => (
-                <SessionCard key={session.id} session={session} />
+                <SessionCard key={session.id} session={session} featured={session.id === featuredId} />
             ))}
         </View>
     );
 }
 
 // Componente individual de cartão de sessão com horário, paciente e status
-function SessionCard({ session }) {
+function SessionCard({ session, featured }) {
     return (
-        <TouchableOpacity
-            activeOpacity={0.85}
-            style={[styles.sessionCard, session.featured && styles.featuredCard]}
-        >
+        <View style={[styles.sessionCard, featured && styles.featuredCard]}>
             {/* Caixa com o horário da sessão */}
-            <View style={[styles.timeBox, session.featured && styles.featuredTimeBox]}>
-                <Text style={[styles.timeText, session.featured && styles.featuredTimeText]}>
+            <View style={[styles.timeBox, featured && styles.featuredTimeBox]}>
+                <Text style={[styles.timeText, featured && styles.featuredTimeText]}>
                     {session.time}
                 </Text>
             </View>
@@ -275,24 +318,17 @@ function SessionCard({ session }) {
             <View style={styles.sessionInfo}>
                 <Text style={styles.patientName}>{session.patient}</Text>
                 {session.status ? (
-                    <Text style={[styles.status, { color: session.statusColor }]}>
+                    <Text style={[styles.status, !session.dateIso && styles.statusUnscheduled, { color: session.statusColor }]}>
                         {session.status}
                     </Text>
                 ) : null}
             </View>
 
-            {/* Ícone de seta para detalhes */}
-            <Feather
-                name="chevron-right"
-                size={24}
-                color={session.featured ? '#1471E6' : '#617087'}
-            />
-
             {/* Linha divisória interna do cartão */}
             <View style={styles.cardDivider} />
             {/* Detalhe de sessões ativas e realizadas */}
             <Text style={styles.sessionDetail}>{session.detail}</Text>
-        </TouchableOpacity>
+        </View>
     );
 }
 
@@ -339,13 +375,15 @@ const styles = StyleSheet.create({
     // Espaçamento do conteúdo rolável
     content: {
         paddingBottom: 22,
-        paddingHorizontal: 26,
+        paddingHorizontal: 16,
         paddingTop: 20,
     },
     // Linha de título e botão de ação
     titleRow: {
         alignItems: 'center',
         flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 12,
         justifyContent: 'space-between',
     },
     // Estilo do título da tela
@@ -427,6 +465,8 @@ const styles = StyleSheet.create({
     periodHeader: {
         alignItems: 'center',
         flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 6,
         justifyContent: 'space-between',
         marginBottom: 12,
         marginTop: 20,
@@ -436,6 +476,7 @@ const styles = StyleSheet.create({
         color: '#09245A',
         fontSize: 18,
         fontWeight: '800',
+        textTransform: 'capitalize',
     },
     // Data textual do período
     periodDate: {
@@ -486,6 +527,7 @@ const styles = StyleSheet.create({
     sessionInfo: {
         flex: 1,
         marginLeft: 12,
+        minWidth: 0,
     },
     // Nome do paciente da sessão
     patientName: {
@@ -504,6 +546,9 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         paddingHorizontal: 9,
         paddingVertical: 4,
+    },
+    statusUnscheduled: {
+        backgroundColor: '#EEF2F6',
     },
     // Linha divisória horizontal dentro do card
     cardDivider: {
@@ -538,5 +583,11 @@ const styles = StyleSheet.create({
         color: '#B42318',
         flex: 1,
         fontSize: 12,
+    },
+    emptyText: {
+        color: '#64748B',
+        fontSize: 14,
+        marginTop: 28,
+        textAlign: 'center',
     },
 });

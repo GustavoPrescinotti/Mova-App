@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import { listExercises } from '../services/fisioterapeuta/exercicios';
-import { concluirPlanoPaciente, detalhesModeloPlano, modelosPlano, planoPaciente, salvarPlanoPaciente } from '../services/sprintMobile';
+import { detalhesModeloPlano, modelosPlano, planoPaciente, salvarPlanoPaciente } from '../services/sprintMobile';
 
 const PADRAO = { series: '3', repeticoes: '10', tempo: '60', intervalo: '30', dificuldade: '1', angulo_minimo: '', angulo_maximo: '', criterios: '' };
 
@@ -65,20 +65,6 @@ export default function EditarPlanoPaciente({ navigation, route }) {
         } catch (erro) {
             Alert.alert('Não foi possível abrir o modelo', erro.message);
         }
-    }
-
-    function confirmarConclusao() {
-        Alert.alert('Concluir plano?', 'Os exercícios sairão do plano ativo. O histórico será mantido.', [
-            { text: 'Voltar', style: 'cancel' },
-            { text: 'Concluir', onPress: async () => {
-                try {
-                    await concluirPlanoPaciente(pacienteId);
-                    await carregar();
-                } catch (erro) {
-                    Alert.alert('Não foi possível concluir', erro.message);
-                }
-            } },
-        ]);
     }
 
     async function salvar() {
@@ -166,8 +152,8 @@ export default function EditarPlanoPaciente({ navigation, route }) {
                 {!carregando && <Pressable disabled={salvando} onPress={salvar} style={styles.botao}>
                     <Text style={styles.textoBotao}>{salvando ? 'Salvando...' : 'Salvar plano personalizado'}</Text>
                 </Pressable>}
-                {!carregando && estado === 'ativo' && <Pressable onPress={confirmarConclusao} style={styles.botaoSecundario}>
-                    <Text style={styles.textoSecundario}>Concluir plano de tratamento</Text>
+                {!carregando && <Pressable onPress={() => navigation.navigate('EvolucaoPaciente', { patient: paciente })} style={styles.botaoSecundario}>
+                    <Text style={styles.textoSecundario}>Diário e alta do paciente</Text>
                 </Pressable>}
             </ScrollView>
         </SafeAreaView>

@@ -1,14 +1,14 @@
 // Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React e hooks para efeitos e estados locais.
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 // Importa blocos de UI do React Native para construção de telas de agendamento.
 import {
     ActivityIndicator,
     Alert,
+    Modal,
     ScrollView,
     StyleSheet,
-    Switch,
     Text,
     TextInput,
     TouchableOpacity,
@@ -16,28 +16,64 @@ import {
 } from 'react-native';
 // Importa SafeAreaView para respeitar as bordas seguras no topo.
 import { SafeAreaView } from 'react-native-safe-area-context';
-// Importa o serviço que consulta os pacientes com status ativo.
-import { listActivePatients } from '../services/fisioterapeuta/pacientes';
+// Importa o serviço que consulta os pacientes já vinculados ao fisioterapeuta.
+import { listPatients } from '../services/fisioterapeuta/pacientes';
 // Importa o serviço que cadastra as sessões no backend.
 import { createSessions } from '../services/fisioterapeuta/sessoes';
 
-// Converte datas brasileiras no formato dd/mm/aaaa para o formato padrão do banco: aaaa-mm-dd.
-function normalizeDate(value) {
-    const parts = value.split('/');
-    if (parts.length === 3) {
-        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+function formatBrazilianDateInput(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+    return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+}
+
+function formatTimeInput(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    return [digits.slice(0, 2), digits.slice(2)].filter(Boolean).join(':');
+}
+
+function formatCpfInput(value) {
+    const digits = value.replace(/\D/g, '').slice(0, 11);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+    if (digits.length <= 9) {
+        return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
     }
-    return value;
+    return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
+function dateToIso(value) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    if (!match) return null;
+
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    const year = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return null;
+    }
+    return `${match[3]}-${match[2]}-${match[1]}`;
+}
+
+function isValidTime(value) {
+    const match = /^(\d{2}):(\d{2})$/.exec(value);
+    return Boolean(match && Number(match[1]) < 24 && Number(match[2]) < 60);
+}
+
+function brazilianMoneyToNumber(value) {
+    const trimmed = value.trim();
+    if (!/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/.test(trimmed)) return null;
+    const amount = Number(trimmed.replace(/\./g, '').replace(',', '.'));
+    return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
 // Tela de agendamento de novas sessões e prescrição de pacotes fisioterapêuticos.
-export default function NovaSessao({ navigation, route }) {
-    // Controla se o paciente deve receber notificação da sessão agendada.
-    const [shouldNotifyPatient, setShouldNotifyPatient] = useState(true);
-    // Lista de pacientes ativos disponíveis para atendimento.
+export default function NovaSessao({ navigation }) {
+    // Lista de pacientes já vinculados disponíveis para seleção rápida.
     const [patients, setPatients] = useState([]);
-    // Índice do paciente atualmente selecionado no seletor cíclico.
-    const [selectedPatientIndex, setSelectedPatientIndex] = useState(-1);
+    const [patientPickerOpen, setPatientPickerOpen] = useState(false);
+    const [patientsLoading, setPatientsLoading] = useState(true);
+    const [patientsError, setPatientsError] = useState('');
     // CPF do paciente selecionado para envio ao backend.
     const [patientCpf, setPatientCpf] = useState('');
     // Data agendada da sessão.
@@ -49,47 +85,87 @@ export default function NovaSessao({ navigation, route }) {
     // Quantidade total de sessões do pacote contratado (padrão 1).
     const [quantity, setQuantity] = useState('1');
     // Valor em reais cobrado por sessão.
-    const [value, setValue] = useState('100');
+    const [value, setValue] = useState('100,00');
     // Indicador de carregamento durante a criação da sessão.
     const [isSaving, setIsSaving] = useState(false);
-    // Quantidade de exercícios já selecionados vindos da tela AdicionarExercicios.
-    const selectedExerciseCount = route.params?.selectedCount || 0;
-    // Paciente selecionado com base no índice atual.
-    const selectedPatient = patients[selectedPatientIndex];
+    const selectedPatient = patients.find((patient) => (
+        String(patient.cpf || '').replace(/\D/g, '') === patientCpf.replace(/\D/g, '')
+    ));
 
-    // Carrega a lista de pacientes ativos do fisioterapeuta ao abrir a tela.
-    useEffect(() => {
-        listActivePatients()
-            .then((response) => setPatients(response.pacientes || []))
-            .catch((error) => Alert.alert('Não foi possível carregar os pacientes', error.message));
+    const loadPatients = useCallback(() => {
+        listPatients().then(async (firstPage) => {
+            const allPatients = [...(firstPage.pacientes || [])];
+            for (let page = 2; page <= (firstPage.total_paginas || 1); page += 1) {
+                const nextPage = await listPatients(page);
+                allPatients.push(...(nextPage.pacientes || []));
+            }
+            setPatients(allPatients);
+        }).catch((error) => {
+            setPatientsError(error.message);
+        }).finally(() => {
+            setPatientsLoading(false);
+        });
     }, []);
 
-    // Alterna para o próximo paciente da lista a cada toque no campo de seleção.
-    const selectNextPatient = () => {
-        if (!patients.length) {
-            Alert.alert('Nenhum paciente ativo foi encontrado.');
-            return;
-        }
-        const nextIndex = (selectedPatientIndex + 1) % patients.length;
-        setSelectedPatientIndex(nextIndex);
-        setPatientCpf(patients[nextIndex].cpf || '');
+    useEffect(() => { loadPatients(); }, [loadPatients]);
+
+    const retryPatients = () => {
+        setPatientsLoading(true);
+        setPatientsError('');
+        loadPatients();
     };
 
     // Submete o agendamento da sessão para o serviço da API.
     const handleSubmit = async () => {
-        if (!patientCpf.trim()) {
-            Alert.alert('Selecione um paciente ou informe o CPF.');
+        if (!/^\d{11}$/.test(patientCpf.replace(/\D/g, ''))) {
+            Alert.alert('CPF inválido', 'Selecione um paciente ou informe os 11 dígitos do CPF.');
+            return;
+        }
+
+        const startDate = dateToIso(date);
+        if (!startDate) {
+            Alert.alert('Data inválida', 'Informe a data no formato brasileiro DD/MM/AAAA.');
+            return;
+        }
+        const today = new Date();
+        const todayIso = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'),
+            String(today.getDate()).padStart(2, '0')].join('-');
+        if (startDate < todayIso) {
+            Alert.alert('Data inválida', 'A sessão não pode ser marcada em uma data passada.');
+            return;
+        }
+        if (!isValidTime(time)) {
+            Alert.alert('Horário inválido', 'Informe a hora no formato HH:MM, de 00:00 a 23:59.');
+            return;
+        }
+        const agora = new Date();
+        const horaAtual = `${String(agora.getHours()).padStart(2, '0')}:${String(agora.getMinutes()).padStart(2, '0')}`;
+        if (startDate === todayIso && time <= horaAtual) {
+            Alert.alert('Horário inválido', 'Escolha um horário futuro para a sessão de hoje.');
+            return;
+        }
+        if (!/^\d+$/.test(duration) || Number(duration) <= 0) {
+            Alert.alert('Duração inválida', 'Informe a duração em minutos.');
+            return;
+        }
+        if (!/^\d+$/.test(quantity) || Number(quantity) <= 0) {
+            Alert.alert('Quantidade inválida', 'Informe o número de sessões.');
+            return;
+        }
+        const sessionValue = brazilianMoneyToNumber(value);
+        if (sessionValue === null) {
+            Alert.alert('Valor inválido', 'Use o formato brasileiro, por exemplo: 100,00 ou 1.234,56.');
             return;
         }
 
         setIsSaving(true);
         try {
             await createSessions({
-                patientCpf,
+                patientCpf: patientCpf.replace(/\D/g, ''),
                 quantity: Number(quantity),
                 time,
-                startDate: normalizeDate(date),
-                value: Number(value.replace(',', '.')),
+                startDate,
+                value: sessionValue,
                 duration: Number(duration),
             });
             Alert.alert('Sucesso', 'Sessão agendada com sucesso.', [
@@ -109,69 +185,59 @@ export default function NovaSessao({ navigation, route }) {
 
             {/* Conteúdo com os campos do formulário de agendamento. */}
             <ScrollView contentContainerStyle={styles.content}>
-                {/* Seletor do paciente ativo. */}
+                {/* Seleção rápida ou CPF digitado manualmente. */}
                 <SelectField
                     label="Paciente"
-                    onPress={selectNextPatient}
+                    onPress={() => setPatientPickerOpen(true)}
                     placeholder="Selecionar paciente"
                     value={selectedPatient?.nome}
                 />
 
                 {/* Campo para visualização ou edição direta do CPF do paciente. */}
                 <FormField
-                    keyboardType="numeric"
+                    keyboardType="number-pad"
                     label="CPF do paciente"
-                    onChangeText={setPatientCpf}
+                    maxLength={14}
+                    onChangeText={(text) => setPatientCpf(formatCpfInput(text))}
                     placeholder="000.000.000-00"
                     value={patientCpf}
                 />
 
-                {/* Linha horizontal para data e horário da sessão. */}
-                <View style={styles.fieldRow}>
-                    <View style={styles.halfField}>
-                        <FormField
-                            icon="calendar"
-                            label="Data da sessão"
-                            onChangeText={setDate}
-                            placeholder="dd/mm/aaaa"
-                            value={date}
-                        />
-                    </View>
-                    <View style={styles.halfField}>
-                        <FormField
-                            icon="clock"
-                            label="Horário"
-                            onChangeText={setTime}
-                            placeholder="00:00"
-                            value={time}
-                        />
-                    </View>
-                </View>
+                <FormField
+                    icon="calendar"
+                    keyboardType="number-pad"
+                    label="Data (DD/MM/AAAA)"
+                    maxLength={10}
+                    onChangeText={(text) => setDate(formatBrazilianDateInput(text))}
+                    placeholder="DD/MM/AAAA"
+                    value={date}
+                />
+                <FormField
+                    icon="clock"
+                    keyboardType="number-pad"
+                    label="Horário (HH:MM)"
+                    maxLength={5}
+                    onChangeText={(text) => setTime(formatTimeInput(text))}
+                    placeholder="HH:MM"
+                    value={time}
+                />
 
-                {/* Linha horizontal para duração estimada e tipo da sessão. */}
-                <View style={styles.fieldRow}>
-                    <View style={styles.halfField}>
-                        <FormField
-                            icon="clock"
-                            keyboardType="numeric"
-                            label="Duração (min)"
-                            onChangeText={setDuration}
-                            placeholder="45"
-                            value={duration}
-                        />
-                    </View>
-                    <View style={styles.halfField}>
-                        <SelectField icon="clipboard" label="Tipo de sessão" placeholder="Avaliação" />
-                    </View>
-                </View>
+                <FormField
+                    icon="clock"
+                    keyboardType="number-pad"
+                    label="Duração (min)"
+                    onChangeText={(text) => setDuration(text.replace(/\D/g, ''))}
+                    placeholder="45"
+                    value={duration}
+                />
 
                 {/* Linha horizontal para quantidade de sessões do pacote e valor cobrado. */}
                 <View style={styles.fieldRow}>
                     <View style={styles.halfField}>
                         <FormField
-                            keyboardType="numeric"
+                            keyboardType="number-pad"
                             label="Quantidade"
-                            onChangeText={setQuantity}
+                            onChangeText={(text) => setQuantity(text.replace(/\D/g, ''))}
                             placeholder="1"
                             value={quantity}
                         />
@@ -179,51 +245,19 @@ export default function NovaSessao({ navigation, route }) {
                     <View style={styles.halfField}>
                         <FormField
                             keyboardType="decimal-pad"
-                            label="Valor da sessão"
-                            onChangeText={setValue}
+                            label="Valor (R$)"
+                            onChangeText={(text) => setValue(text.replace(/[^\d.,]/g, ''))}
                             placeholder="100,00"
                             value={value}
                         />
                     </View>
                 </View>
 
-                {/* Seletor e contador de exercícios a prescrever na sessão. */}
-                <SectionTitle>Exercícios da sessão</SectionTitle>
-                <ExerciseSelector
-                    count={selectedExerciseCount}
-                    onPress={() => navigation.navigate('AdicionarExercicios')}
-                />
-
-                {/* Área para anotações do plano de tratamento e objetivos da sessão. */}
-                <SectionTitle>Objetivo e observações</SectionTitle>
-                <TextInput
-                    multiline
-                    placeholder="Descreva o objetivo da sessão ou adicione uma observação..."
-                    placeholderTextColor="#96A4B8"
-                    style={styles.notesInput}
-                    textAlignVertical="top"
-                />
-
-                {/* Card com interruptor para notificar o paciente sobre o agendamento. */}
-                <View style={styles.notificationCard}>
-                    <Feather name="bell" size={25} color="#1471E6" />
-                    <View style={styles.flexContent}>
-                        <Text style={styles.cardTitle}>Notificar o paciente</Text>
-                        <Text style={styles.cardDescription}>Enviar data e horário da sessão</Text>
-                    </View>
-                    <Switch
-                        onValueChange={setShouldNotifyPatient}
-                        thumbColor="#FFFFFF"
-                        trackColor={{ false: '#CBD8E8', true: '#1471E6' }}
-                        value={shouldNotifyPatient}
-                    />
-                </View>
-
-                {/* Banner informativo de confirmação na agenda. */}
+                {/* O backend envia o convite por e-mail após o cadastro. */}
                 <View style={styles.infoBanner}>
                     <Feather name="info" size={19} color="#1471E6" />
                     <Text style={styles.infoText}>
-                        A sessão será adicionada à agenda do paciente.
+                        O paciente receberá automaticamente um e-mail com os horários e o convite para adicionar as sessões à agenda.
                     </Text>
                 </View>
 
@@ -244,6 +278,41 @@ export default function NovaSessao({ navigation, route }) {
                     )}
                 </TouchableOpacity>
             </ScrollView>
+            <Modal animationType="fade" transparent visible={patientPickerOpen}
+                onRequestClose={() => setPatientPickerOpen(false)}>
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalCard}>
+                        <View style={styles.modalHeader}>
+                            <Text style={styles.modalTitle}>Selecionar paciente</Text>
+                            <TouchableOpacity accessibilityLabel="Fechar seleção de paciente"
+                                onPress={() => setPatientPickerOpen(false)}>
+                                <Feather name="x" size={24} color="#10264A" />
+                            </TouchableOpacity>
+                        </View>
+                        {patientsLoading ? <ActivityIndicator color="#1471E6" /> : null}
+                        {patientsError ? (
+                            <TouchableOpacity onPress={retryPatients} style={styles.retryButton}>
+                                <Text style={styles.retryText}>{patientsError} Toque para tentar novamente.</Text>
+                            </TouchableOpacity>
+                        ) : null}
+                        {!patientsLoading && !patientsError && !patients.length ? (
+                            <Text style={styles.emptyText}>Nenhum paciente vinculado. Você pode informar o CPF no formulário.</Text>
+                        ) : null}
+                        <ScrollView style={styles.patientList}>
+                            {patients.map((patient) => (
+                                <TouchableOpacity key={patient.id_usuario} style={styles.patientOption}
+                                    onPress={() => {
+                                        setPatientCpf(formatCpfInput(String(patient.cpf || '')));
+                                        setPatientPickerOpen(false);
+                                    }}>
+                                    <Text style={styles.patientName}>{patient.nome}</Text>
+                                    <Text style={styles.patientCpf}>{patient.cpf}</Text>
+                                </TouchableOpacity>
+                            ))}
+                        </ScrollView>
+                    </View>
+                </View>
+            </Modal>
         </SafeAreaView>
     );
 }
@@ -259,11 +328,6 @@ function PageHeader({ title, onBack }) {
             <View style={styles.headerSide} />
         </View>
     );
-}
-
-// Subcomponente de título de seção em negrito.
-function SectionTitle({ children }) {
-    return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
 // Subcomponente de campo de formulário com rótulo e ícone.
@@ -297,28 +361,6 @@ function SelectField({ label, icon, onPress, placeholder, value }) {
     );
 }
 
-// Subcomponente do seletor de exercícios com contador e botão de mais (+).
-function ExerciseSelector({ count, onPress }) {
-    const description = count
-        ? `${count} exercícios selecionados`
-        : 'Nenhum exercício selecionado';
-
-    return (
-        <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={styles.exerciseSelector}>
-            <View style={styles.exerciseIcon}>
-                <Feather name="activity" size={22} color="#44566D" />
-            </View>
-            <View style={styles.flexContent}>
-                <Text style={styles.cardTitle}>Adicionar exercícios</Text>
-                <Text style={styles.cardDescription}>{description}</Text>
-            </View>
-            <View style={styles.addIconButton}>
-                <Feather name="plus" size={27} color="#FFFFFF" />
-            </View>
-        </TouchableOpacity>
-    );
-}
-
 // Estilos visuais da tela de agendamento de sessão.
 const styles = StyleSheet.create({
     container: {
@@ -347,7 +389,7 @@ const styles = StyleSheet.create({
         fontWeight: '800',
     },
     content: {
-        paddingBottom: 18,
+        paddingBottom: 36,
         paddingHorizontal: 22,
         paddingTop: 24,
     },
@@ -391,85 +433,19 @@ const styles = StyleSheet.create({
         height: '100%',
         marginLeft: 10,
     },
-    sectionTitle: {
-        color: '#09245A',
-        fontSize: 17,
-        fontWeight: '800',
-        marginBottom: 10,
-        marginTop: 4,
-    },
-    exerciseSelector: {
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderColor: '#CBD8E8',
-        borderRadius: 11,
-        borderWidth: 1,
-        flexDirection: 'row',
-        height: 75,
-        marginBottom: 25,
-        paddingHorizontal: 12,
-    },
-    exerciseIcon: {
-        alignItems: 'center',
-        backgroundColor: '#E8F1FF',
-        borderRadius: 22,
-        height: 44,
-        justifyContent: 'center',
-        width: 44,
-    },
-    flexContent: {
-        flex: 1,
-        marginLeft: 12,
-    },
-    cardTitle: {
-        color: '#10264A',
-        fontSize: 14,
-        fontWeight: '800',
-    },
-    cardDescription: {
-        color: '#718096',
-        fontSize: 11,
-        marginTop: 5,
-    },
-    addIconButton: {
-        alignItems: 'center',
-        backgroundColor: '#1471E6',
-        borderRadius: 19,
-        height: 38,
-        justifyContent: 'center',
-        width: 38,
-    },
-    notesInput: {
-        backgroundColor: '#FFFFFF',
-        borderColor: '#1471E6',
-        borderRadius: 11,
-        borderWidth: 2,
-        color: '#334155',
-        fontSize: 14,
-        height: 108,
-        padding: 13,
-    },
-    notificationCard: {
-        alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        borderColor: '#E0E8F1',
-        borderRadius: 11,
-        borderWidth: 1,
-        flexDirection: 'row',
-        marginTop: 18,
-        padding: 12,
-    },
     infoBanner: {
         alignItems: 'center',
         backgroundColor: '#E8F2FF',
         borderRadius: 11,
         flexDirection: 'row',
-        marginTop: 18,
+        marginBottom: 6,
+        marginTop: 4,
         padding: 13,
     },
     infoText: {
         color: '#1471E6',
-        fontSize: 11,
+        flex: 1,
+        fontSize: 12,
         fontWeight: '600',
         marginLeft: 9,
     },
@@ -487,5 +463,60 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 16,
         fontWeight: '800',
+    },
+    modalOverlay: {
+        backgroundColor: 'rgba(5, 19, 43, 0.55)',
+        flex: 1,
+        justifyContent: 'center',
+        padding: 20,
+    },
+    modalCard: {
+        backgroundColor: '#FFFFFF',
+        borderRadius: 16,
+        maxHeight: '75%',
+        padding: 18,
+    },
+    modalHeader: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 12,
+    },
+    modalTitle: {
+        color: '#10264A',
+        fontSize: 18,
+        fontWeight: '800',
+    },
+    patientList: {
+        flexGrow: 0,
+    },
+    patientOption: {
+        borderBottomColor: '#E0E8F1',
+        borderBottomWidth: 1,
+        paddingVertical: 12,
+    },
+    patientName: {
+        color: '#10264A',
+        fontSize: 15,
+        fontWeight: '700',
+    },
+    patientCpf: {
+        color: '#62718A',
+        fontSize: 12,
+        marginTop: 2,
+    },
+    emptyText: {
+        color: '#62718A',
+        lineHeight: 20,
+        paddingVertical: 12,
+    },
+    retryButton: {
+        backgroundColor: '#FFF0F0',
+        borderRadius: 8,
+        marginBottom: 10,
+        padding: 12,
+    },
+    retryText: {
+        color: '#B42318',
     },
 });

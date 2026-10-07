@@ -3,6 +3,19 @@ import { authenticatedRequest, jsonBody } from './authenticatedApi';
 export const meusExercicios = () => authenticatedRequest('/mobile/me/exercicios');
 export const meuPlano = () => authenticatedRequest('/mobile/me/plano');
 export const meuHistoricoPlano = () => authenticatedRequest('/mobile/me/plano/historico');
+export const meuDiario = () => authenticatedRequest('/mobile/me/diario');
+export const registrarMeuDiario = (texto, dor) => authenticatedRequest(
+    '/mobile/me/diario', { method: 'POST', body: jsonBody({ texto, dor }) },
+);
+export const diarioPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${id}/diario`);
+export const registrarObservacaoPaciente = (id, texto, dor) => authenticatedRequest(
+    `/mobile/pacientes/${id}/diario`, { method: 'POST', body: jsonBody({ texto, dor }) },
+);
+export const minhaAlta = () => authenticatedRequest('/mobile/me/alta');
+export const altaPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${id}/alta`);
+export const registrarAltaPaciente = (id, resumo_clinico, orientacoes) => authenticatedRequest(
+    `/mobile/pacientes/${id}/alta`, { method: 'POST', body: jsonBody({ resumo_clinico, orientacoes }) },
+);
 export const iniciarAvaliacao = (id, notas) => authenticatedRequest(
     `/mobile/me/exercicios/${id}/avaliacoes`, { method: 'POST', body: jsonBody(notas) },
 );
