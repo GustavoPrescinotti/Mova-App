@@ -69,7 +69,7 @@ const PATIENT_FIELDS = [
 ];
 
 // Componente de formulário reutilizável para criação e edição de prontuários de pacientes.
-export default function PacienteForm({ navigation, onDeactivate, onSubmit, patient, title }) {
+export default function PacienteForm({ navigation, onChangeStatus, onSubmit, patient, title }) {
     // Inicializa o estado do formulário mesclando o modelo vazio com os dados existentes caso seja edição.
     const [form, setForm] = useState(() => ({ ...EMPTY_PATIENT, ...patient }));
     // Controla o indicador de salvamento para evitar múltiplos envios simultâneos.
@@ -105,25 +105,30 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
         }
     };
 
-    // Abre diálogo de confirmação para inativar o cadastro do paciente sem apagar o histórico clínico.
-    const handleDeactivate = () => {
+    // Alterna o status do paciente sem apagar o histórico clínico.
+    const handleChangeStatus = () => {
+        const ativar = !patient.active;
+        const acao = ativar ? 'Ativar' : 'Inativar';
+
         Alert.alert(
-            'Inativar paciente?',
-            'O histórico será preservado e o acesso do paciente será desativado.',
+            `${acao} paciente?`,
+            ativar
+                ? 'O acesso do paciente será ativado novamente.'
+                : 'O histórico será preservado e o acesso do paciente será desativado.',
             [
                 { text: 'Cancelar', style: 'cancel' },
                 {
-                    text: 'Inativar',
-                    style: 'destructive',
+                    text: acao,
+                    style: ativar ? 'default' : 'destructive',
                     onPress: async () => {
                         setIsSaving(true);
                         try {
-                            // Chama a função de inativação no serviço de pacientes.
-                            await onDeactivate(patient.id);
+                            // Envia 0 para ativo e 1 para inativo.
+                            await onChangeStatus(patient.id, ativar ? 0 : 1);
                             // Retorna para a tela anterior.
                             navigation.goBack();
                         } catch (error) {
-                            Alert.alert('Não foi possível inativar', error.message);
+                            Alert.alert(`Não foi possível ${acao.toLocaleLowerCase('pt-BR')}`, error.message);
                         } finally {
                             setIsSaving(false);
                         }
@@ -207,16 +212,18 @@ export default function PacienteForm({ navigation, onDeactivate, onSubmit, patie
                     )}
                 </TouchableOpacity>
 
-                {/* Botão opcional exibido apenas durante a edição para inativação do paciente. */}
+                {/* Botão opcional exibido apenas durante a edição para alterar o status do paciente. */}
                 {isEditing ? (
                     <TouchableOpacity
                         activeOpacity={0.8}
                         disabled={isSaving}
-                        onPress={handleDeactivate}
-                        style={styles.deleteButton}
+                        onPress={handleChangeStatus}
+                        style={styles.statusButton}
                     >
-                        <Feather name="user-x" size={17} color="#D92D20" />
-                        <Text style={styles.deleteButtonText}>Inativar paciente</Text>
+                        <Feather name={patient.active ? 'user-x' : 'user-check'} size={17} color={patient.active ? '#D92D20' : '#087C53'} />
+                        <Text style={[styles.statusButtonText, patient.active ? styles.deactivateButtonText : styles.activateButtonText]}>
+                            {patient.active ? 'Inativar paciente' : 'Ativar paciente'}
+                        </Text>
                     </TouchableOpacity>
                 ) : null}
             </ScrollView>
@@ -352,7 +359,7 @@ const styles = StyleSheet.create({
         fontSize: 15,
         fontWeight: '800',
     },
-    deleteButton: {
+    statusButton: {
         alignItems: 'center',
         alignSelf: 'center',
         flexDirection: 'row',
@@ -360,9 +367,14 @@ const styles = StyleSheet.create({
         marginTop: 22,
         padding: 8,
     },
-    deleteButtonText: {
-        color: '#D92D20',
+    statusButtonText: {
         fontSize: 13,
         fontWeight: '700',
+    },
+    deactivateButtonText: {
+        color: '#D92D20',
+    },
+    activateButtonText: {
+        color: '#087C53',
     },
 });

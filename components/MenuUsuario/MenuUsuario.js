@@ -22,6 +22,12 @@ const tabs = [
         icon: 'dumbbell',
     },
     {
+        id: 'Chat',
+        label: 'Chats',
+        screen: 'Chat',
+        icon: 'chat-outline',
+    },
+    {
         id: 'Profile',
         label: 'Perfil',
         screen: 'Perfil',
@@ -116,7 +122,7 @@ const styles = StyleSheet.create({
     },
     tabItem: {
         alignItems: 'center',
-        flexBasis: '33.3333%',
+        flexBasis: '25%',
         flexGrow: 0,
         flexShrink: 0,
         height: 60,
@@ -127,7 +133,7 @@ const styles = StyleSheet.create({
         borderRadius: 28,
         height: 56,
         justifyContent: 'center',
-        width: 106,
+        width: 88,
     },
     tabContentActive: {
         backgroundColor: '#1976E9',

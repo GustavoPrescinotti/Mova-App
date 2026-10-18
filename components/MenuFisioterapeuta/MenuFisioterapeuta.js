@@ -39,6 +39,12 @@ const tabs = [
         screen: 'Financeiro',
         icon: 'credit-card',
     },
+    {
+        id: 'Chat',
+        label: 'Chats',
+        screen: 'Chat',
+        icon: 'message-circle',
+    },
 ];
 
 // Barra de navegação inferior completa para a área de trabalho do Fisioterapeuta.

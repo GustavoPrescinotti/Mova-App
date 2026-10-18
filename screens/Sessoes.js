@@ -63,6 +63,10 @@ function formatDate(date) {
 function mapSessionGroup(item) {
     // Extrai o objeto da próxima sessão agendada
     const nextSession = item.proxima_sessao;
+    // O tratamento foi concluído quando todas as sessões foram realizadas.
+    const concluded = !nextSession
+        && Number(item.sessoes_ativas) === 0
+        && Number(item.sessoes_realizadas) > 0;
     // Obtém a data da próxima sessão
     const date = nextSession?.data;
     // Retorna o objeto estruturado para exibição em lista
@@ -70,11 +74,12 @@ function mapSessionGroup(item) {
         id: item.id_paciente,
         dateIso: date || null,
         date: formatDate(date),
-        time: String(nextSession?.hora || '--:--').slice(0, 5),
+        time: nextSession ? String(nextSession.hora || '--:--').slice(0, 5) : null,
         patient: item.nome_paciente,
-        status: nextSession ? 'Próxima' : 'Sem agenda',
+        status: nextSession ? 'Próxima' : concluded ? 'Concluída' : 'Sem agenda',
         detail: `${item.sessoes_ativas} ativas • ${item.sessoes_realizadas} realizadas`,
-        statusColor: nextSession ? '#1471E6' : '#64748B',
+        statusColor: nextSession ? '#1471E6' : concluded ? '#087C53' : '#64748B',
+        concluded,
     };
 }
 
@@ -144,15 +149,16 @@ export default function Sessoes({ navigation }) {
         const groups = [];
         for (const session of filteredSessions) {
             const previous = groups[groups.length - 1];
-            if (previous?.dateIso === session.dateIso) {
+            const groupKey = session.dateIso || (session.concluded ? 'concluidas' : 'sem-agendamento');
+            if (previous?.key === groupKey) {
                 previous.sessions.push(session);
             } else {
                 const localDate = parseLocalDate(session.dateIso);
-                const title = !localDate ? 'Sem agendamento'
+                const title = !localDate ? session.concluded ? 'Concluídas' : 'Sem agendamento'
                     : session.dateIso === today ? 'Hoje'
                         : session.dateIso === localIsoDate(1) ? 'Amanhã'
                             : new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(localDate);
-                groups.push({ dateIso: session.dateIso, title, date: session.date, sessions: [session] });
+                groups.push({ key: groupKey, dateIso: session.dateIso, title, date: session.date, sessions: [session] });
             }
         }
         return groups;
@@ -228,7 +234,7 @@ export default function Sessoes({ navigation }) {
                 {/* Renderização das próximas sessões agrupadas pela data correta */}
                 {groupedSessions.map((group) => (
                     <SessionPeriod
-                        key={group.dateIso || 'sem-agendamento'}
+                        key={group.key}
                         title={group.title}
                         date={group.date}
                         sessions={group.sessions}
@@ -307,18 +313,26 @@ function SessionPeriod({ title, date, sessions, featuredId }) {
 function SessionCard({ session, featured }) {
     return (
         <View style={[styles.sessionCard, featured && styles.featuredCard]}>
-            {/* Caixa com o horário da sessão */}
+            {/* Caixa com o horário da sessão ou confirmação de conclusão. */}
             <View style={[styles.timeBox, featured && styles.featuredTimeBox]}>
-                <Text style={[styles.timeText, featured && styles.featuredTimeText]}>
-                    {session.time}
-                </Text>
+                {session.concluded ? (
+                    <Feather name="check" size={22} color="#087C53" />
+                ) : (
+                    <Text style={[styles.timeText, featured && styles.featuredTimeText]}>
+                        {session.time || '--:--'}
+                    </Text>
+                )}
             </View>
 
             {/* Informações textuais da sessão e nome do paciente */}
             <View style={styles.sessionInfo}>
                 <Text style={styles.patientName}>{session.patient}</Text>
                 {session.status ? (
-                    <Text style={[styles.status, !session.dateIso && styles.statusUnscheduled, { color: session.statusColor }]}>
+                    <Text style={[
+                        styles.status,
+                        session.concluded ? styles.statusCompleted : !session.dateIso && styles.statusUnscheduled,
+                        { color: session.statusColor },
+                    ]}>
                         {session.status}
                     </Text>
                 ) : null}
@@ -463,11 +477,8 @@ const styles = StyleSheet.create({
     },
     // Cabeçalho do agrupador de período
     periodHeader: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 6,
-        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        gap: 2,
         marginBottom: 12,
         marginTop: 20,
     },
@@ -549,6 +560,9 @@ const styles = StyleSheet.create({
     },
     statusUnscheduled: {
         backgroundColor: '#EEF2F6',
+    },
+    statusCompleted: {
+        backgroundColor: '#E4F9EF',
     },
     // Linha divisória horizontal dentro do card
     cardDivider: {

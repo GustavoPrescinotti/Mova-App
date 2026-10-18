@@ -14,11 +14,11 @@ export default function EditarPaciente({ navigation, route }) {
     const patient = route.params?.patient;
 
     return (
-        // Renderiza o formulário com dados pré-preenchidos e ações de atualização e inativação.
+        // Renderiza o formulário com dados pré-preenchidos e ações de atualização e status.
         <PacienteForm
             navigation={navigation}
-            // Ao inativar, envia o status correspondente para a API.
-            onDeactivate={(patientId) => updatePatientStatus(patientId, 1)}
+            // Envia para a API o status escolhido: 0 ativo ou 1 inativo.
+            onChangeStatus={(patientId, status) => updatePatientStatus(patientId, status)}
             // Ao submeter, atualiza o paciente identificado pelo ID.
             onSubmit={(form) => updatePatient(patient.id, form)}
             patient={patient}

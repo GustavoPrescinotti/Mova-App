@@ -279,8 +279,10 @@ function PatientCard({ patient, onPress, onPlanPress, onTeamPress }) {
                     {/* E-mail cadastrado */}
                     <Text style={styles.treatment}>{patient.email}</Text>
                     {/* Pílula indicando se está Ativo ou Inativo */}
-                    <View style={styles.statusPill}>
-                        <Text style={styles.statusText}>{patient.status}</Text>
+                    <View style={[styles.statusPill, patient.active ? styles.statusPillActive : styles.statusPillInactive]}>
+                        <Text style={[styles.statusText, patient.active ? styles.statusTextActive : styles.statusTextInactive]}>
+                            {patient.status}
+                        </Text>
                     </View>
                 </View>
             </View>
@@ -494,18 +496,28 @@ const styles = StyleSheet.create({
     statusPill: {
         alignItems: 'center',
         alignSelf: 'flex-start',
-        backgroundColor: 'rgba(112, 251, 187, 0.3)',
         borderRadius: 14,
         height: 28,
         justifyContent: 'center',
         marginTop: 8,
         paddingHorizontal: 10,
     },
+    statusPillActive: {
+        backgroundColor: 'rgba(112, 251, 187, 0.3)',
+    },
+    statusPillInactive: {
+        backgroundColor: '#FDECEC',
+    },
     // Texto do status (Ativo/Inativo)
     statusText: {
-        color: '#087C53',
         fontSize: 11,
         fontWeight: '700',
+    },
+    statusTextActive: {
+        color: '#087C53',
+    },
+    statusTextInactive: {
+        color: '#B42318',
     },
     // Linha com ícone de calendário e CPF
     sessionRow: {
