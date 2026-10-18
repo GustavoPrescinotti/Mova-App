@@ -3,6 +3,7 @@ import { NavigationContainer } from "@react-navigation/native";
 // Importa o criador de pilha nativa de telas para transições fluidas e performáticas.
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React, { useEffect } from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { prepararNotificacoesLocais } from "./services/localNotifications";
 
 // Importa todas as telas do aplicativo para compor a árvore de rotas.
@@ -36,6 +37,7 @@ import EquipePaciente from "./screens/EquipePaciente";
 import MinhaAgenda from "./screens/MinhaAgenda";
 import MinhaEvolucao from "./screens/MinhaEvolucao";
 import EvolucaoPaciente from "./screens/EvolucaoPaciente";
+import Chat from "./screens/Chat";
 
 // Cria a instância do navegador em pilha (Stack Navigator).
 const Stack = createNativeStackNavigator();
@@ -61,6 +63,7 @@ const screens = [
     { name: "MinhaAgenda", component: MinhaAgenda },
     { name: "MinhaEvolucao", component: MinhaEvolucao },
     { name: "EvolucaoPaciente", component: EvolucaoPaciente },
+    { name: "Chat", component: Chat },
     { name: "EditarPlanoPaciente", component: EditarPlanoPaciente },
     { name: "EquipePaciente", component: EquipePaciente },
     // Gestão e catálogo de exercícios sob a visão do fisioterapeuta.
@@ -125,6 +128,7 @@ export default function App() {
 
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
+        <SafeAreaProvider>
         <NavigationContainer>
             {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
             <Stack.Navigator
@@ -137,5 +141,6 @@ export default function App() {
                 ))}
             </Stack.Navigator>
         </NavigationContainer>
+        </SafeAreaProvider>
     );
 }
