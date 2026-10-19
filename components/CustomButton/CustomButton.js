@@ -1,7 +1,12 @@
+import { Text } from '../AccessibleText';
 // Importa a biblioteca React.
 import React from 'react';
 // Importa os componentes nativos de indicador de atividade (spinner), estilização, texto e botão tocável.
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import {
+    ActivityIndicator,
+    StyleSheet,
+    TouchableOpacity,
+} from 'react-native';
 
 // Botão primário padronizado do Mova com suporte a estado desabilitado e animação de carregamento.
 export default function CustomButton({ title, onPress, style, disabled = false, loading = false }) {

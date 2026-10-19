@@ -1,9 +1,14 @@
+import { Text, TextInput } from '../AccessibleText';
 // Importa o conjunto de ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React.
 import React from 'react';
 // Importa componentes nativos para estruturar o campo de digitação de senha.
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+    Pressable,
+    StyleSheet,
+    View,
+} from 'react-native';
 
 // Campo especializado para senhas, contendo ícone de cadeado e alternador de visibilidade (olho).
 export default function PasswordInput({ label, onToggleVisibility, secureTextEntry, ...inputProps }) {

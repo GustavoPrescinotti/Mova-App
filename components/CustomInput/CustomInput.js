@@ -1,9 +1,14 @@
+import { Text, TextInput } from '../AccessibleText';
 // Importa o conjunto de ícones vetoriais Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React e o hook de estado para alternância de visibilidade de senha.
 import React, { useState } from 'react';
 // Importa os blocos primitivos do React Native para montagem de formulários.
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 
 // Componente reutilizável de campo de entrada de texto com rótulo, ícone lateral e alternador de senha.
 export default function CustomInput({

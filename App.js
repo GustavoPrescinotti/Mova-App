@@ -4,6 +4,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React, { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { prepararNotificacoesLocais } from "./services/localNotifications";
 
 // Importa todas as telas do aplicativo para compor a árvore de rotas.
@@ -38,6 +39,7 @@ import MinhaAgenda from "./screens/MinhaAgenda";
 import MinhaEvolucao from "./screens/MinhaEvolucao";
 import EvolucaoPaciente from "./screens/EvolucaoPaciente";
 import Chat from "./screens/Chat";
+import Acessibilidade from "./screens/Acessibilidade";
 
 // Cria a instância do navegador em pilha (Stack Navigator).
 const Stack = createNativeStackNavigator();
@@ -70,6 +72,7 @@ const screens = [
     { name: "ExerciciosFisioterapeuta", component: ExerciciosFisioterapeuta },
     // Visualização geral do perfil e dados cadastrais.
     { name: "Perfil", component: Perfil },
+    { name: "Acessibilidade", component: Acessibilidade },
     // Listagem e busca de pacientes atendidos pelo fisioterapeuta.
     { name: "Pacientes", component: Pacientes },
     // Formulário de edição dos dados pessoais, profissionais e foto de perfil.
@@ -129,18 +132,20 @@ export default function App() {
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
         <SafeAreaProvider>
-        <NavigationContainer>
-            {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
-            <Stack.Navigator
-                initialRouteName="Home"
-                screenOptions={{ headerShown: false }}
-            >
-                {/* Itera sobre a lista de telas registrando cada Stack.Screen dinamicamente. */}
-                {screens.map((screen) => (
-                    <Stack.Screen key={screen.name} {...screen} />
-                ))}
-            </Stack.Navigator>
-        </NavigationContainer>
+            <AccessibilityProvider>
+                <NavigationContainer>
+                    {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
+                    <Stack.Navigator
+                        initialRouteName="Home"
+                        screenOptions={{ headerShown: false }}
+                    >
+                        {/* Itera sobre a lista de telas registrando cada Stack.Screen dinamicamente. */}
+                        {screens.map((screen) => (
+                            <Stack.Screen key={screen.name} {...screen} />
+                        ))}
+                    </Stack.Navigator>
+                </NavigationContainer>
+            </AccessibilityProvider>
         </SafeAreaProvider>
     );
 }

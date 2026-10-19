@@ -1,3 +1,4 @@
+import { Text } from '../components/AccessibleText';
 // Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React e o hook useState para gerenciar as senhas digitadas e visibilidade.
@@ -11,7 +12,6 @@ import {
     Pressable,
     ScrollView,
     StyleSheet,
-    Text,
     View,
 } from 'react-native';
 // Importa SafeAreaView para respeitar os limites de tela no modal.

@@ -1,7 +1,11 @@
+import { Text } from '../AccessibleText';
 // Importa o React.
 import React from 'react';
 // Importa componentes visuais do React Native.
-import { StyleSheet, Text, View } from 'react-native';
+import {
+    StyleSheet,
+    View,
+} from 'react-native';
 
 // Indicador visual de regra de segurança de senha (ex: "Mínimo 8 caracteres", "Uma letra maiúscula").
 export default function PasswordRequirement({ label, isValid }) {

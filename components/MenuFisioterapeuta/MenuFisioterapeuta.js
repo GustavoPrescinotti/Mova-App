@@ -1,9 +1,14 @@
+import { Text } from '../AccessibleText';
 // Importa a coleção de ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React.
 import React from 'react';
 // Importa os blocos de construção de layout e toque do React Native.
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 // Importa o hook para respeitar as margens seguras inferiores do sistema.
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

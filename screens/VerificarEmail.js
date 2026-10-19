@@ -1,12 +1,11 @@
+import { Text, TextInput } from '../components/AccessibleText';
 // Tela que recebe e valida o código de seis dígitos enviado por e-mail.
 import React, { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
     StyleSheet,
-    Text,
     View,
-    TextInput,
     TouchableOpacity,
     SafeAreaView,
     StatusBar,

@@ -1,9 +1,14 @@
+import { Text } from '../AccessibleText';
 // Importa a coleção de ícones MaterialCommunityIcons da Expo.
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 // Importa o React.
 import React from 'react';
 // Importa os componentes nativos de layout e interação por toque.
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from 'react-native';
 // Importa hook para respeitar a área segura inferior (evitando sobreposição com a barra de gestos).
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

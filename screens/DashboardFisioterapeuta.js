@@ -1,3 +1,4 @@
+import { Text } from '../components/AccessibleText';
 // Importação da biblioteca de ícones Feather do Expo
 import { Feather } from '@expo/vector-icons';
 // Importação de hooks de ciclo de vida e memoização do React
@@ -9,7 +10,6 @@ import {
     ScrollView,
     StatusBar,
     StyleSheet,
-    Text,
     TouchableOpacity,
     View,
 } from 'react-native';

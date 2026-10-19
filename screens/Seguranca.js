@@ -1,3 +1,4 @@
+import { Text } from '../components/AccessibleText';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -12,7 +13,6 @@ import {
     StatusBar,
     StyleSheet,
     Switch,
-    Text,
     TouchableOpacity,
     View,
 } from 'react-native';

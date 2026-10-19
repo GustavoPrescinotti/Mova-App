@@ -1,3 +1,4 @@
+import { Text } from '../AccessibleText';
 // Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React e o hook useState para gerenciar o carregamento do logout.
@@ -7,7 +8,6 @@ import {
     ActivityIndicator,
     Alert,
     StyleSheet,
-    Text,
     TouchableOpacity,
 } from 'react-native';
 // Importa a função de logout do serviço de usuário.

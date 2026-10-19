@@ -1,12 +1,11 @@
+import { Text, TextInput } from '../components/AccessibleText';
 // Tela final do fluxo de recuperação: cria e confirma uma nova senha.
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
     StyleSheet,
-    Text,
     View,
-    TextInput,
     TouchableOpacity,
     SafeAreaView,
     StatusBar,

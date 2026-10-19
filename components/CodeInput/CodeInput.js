@@ -1,7 +1,11 @@
+import { TextInput } from '../AccessibleText';
 // Importa o React e o hook useRef para controle imperativo de foco entre as caixas de texto.
 import React, { useRef } from 'react';
 // Importa os componentes nativos de estilização, campo de texto e container.
-import { StyleSheet, TextInput, View } from 'react-native';
+import {
+    StyleSheet,
+    View,
+} from 'react-native';
 
 // Componente para digitação de códigos de segurança de múltiplos dígitos (ex: OTP de 6 números).
 export default function CodeInput({ code, setCode }) {

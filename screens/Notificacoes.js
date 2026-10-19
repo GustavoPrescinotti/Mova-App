@@ -1,6 +1,13 @@
+import { Text } from '../components/AccessibleText';
 import { Feather } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Alert, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import {
+    Alert,
+    Pressable,
+    StatusBar,
+    StyleSheet,
+    View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import { mostrarAvisoLocal } from '../services/localNotifications';

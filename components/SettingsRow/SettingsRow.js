@@ -1,9 +1,14 @@
+import { Text } from '../AccessibleText';
 // Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React.
 import React from 'react';
 // Importa os componentes nativos de toque com feedback e estilização.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+    Pressable,
+    StyleSheet,
+    View,
+} from 'react-native';
 
 // Linha de opção de menu interativa para telas de perfil e configurações.
 export default function SettingsRow({ icon, label, onPress, showDivider = false }) {

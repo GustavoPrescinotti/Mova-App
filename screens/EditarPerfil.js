@@ -1,3 +1,4 @@
+import { Text, TextInput } from '../components/AccessibleText';
 // Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o seletor de imagens da Expo para permitir upload da foto de perfil.
@@ -16,8 +17,6 @@ import {
     ScrollView,
     StatusBar,
     StyleSheet,
-    Text,
-    TextInput,
     View,
 } from 'react-native';
 // Importa SafeAreaView para respeitar os limites de tela no topo e laterais.

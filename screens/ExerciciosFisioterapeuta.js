@@ -1,3 +1,4 @@
+import { Text, TextInput } from '../components/AccessibleText';
 // Importação de ícones vetoriais das bibliotecas Feather e MaterialCommunityIcons do Expo
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 // Hook para escutar o foco da tela vindo do React Navigation
@@ -11,8 +12,6 @@ import {
     ScrollView,
     StatusBar,
     StyleSheet,
-    Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';

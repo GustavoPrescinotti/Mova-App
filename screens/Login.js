@@ -1,3 +1,4 @@
+import { Text } from '../components/AccessibleText';
 // Importa os hooks do React usados para controlar estados e executar ações ao abrir a tela.
 import React, { useEffect, useState } from 'react';
 // Importa o campo com máscara e a máscara brasileira pronta para CPF.
@@ -10,7 +11,6 @@ import {
     ScrollView,
     StatusBar,
     StyleSheet,
-    Text,
     TouchableOpacity,
 } from 'react-native';
 // Mantém o conteúdo fora das áreas ocupadas por notch e barras do aparelho.

@@ -1,9 +1,14 @@
+import { Text } from '../AccessibleText';
 // Importa o conjunto de ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o React.
 import React from 'react';
 // Importa elementos do React Native para botão de toque, estilos e texto.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+    Pressable,
+    StyleSheet,
+    View,
+} from 'react-native';
 
 // Cabeçalho de navegação padrão utilizado em telas internas com botão de voltar e título centralizado.
 export default function ScreenHeader({ navigation, title }) {

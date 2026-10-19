@@ -1,12 +1,11 @@
+import { Text, TextInput } from '../components/AccessibleText';
 // Tela que inicia o fluxo de recuperação de senha por e-mail.
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
     StyleSheet,
-    Text,
     View,
-    TextInput,
     TouchableOpacity,
     StatusBar,
     Platform,

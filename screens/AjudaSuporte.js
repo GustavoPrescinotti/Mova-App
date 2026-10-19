@@ -1,3 +1,4 @@
+import { Text, TextInput } from '../components/AccessibleText';
 // Importação de ícones da família Feather do Expo
 import { Feather } from '@expo/vector-icons';
 // Importação de hooks essenciais do React
@@ -14,8 +15,6 @@ import {
     ScrollView,
     StatusBar,
     StyleSheet,
-    Text,
-    TextInput,
     TouchableOpacity,
     View,
 } from 'react-native';

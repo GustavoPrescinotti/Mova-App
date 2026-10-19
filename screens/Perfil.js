@@ -1,3 +1,4 @@
+import { Text } from '../components/AccessibleText';
 // Importa o conjunto de ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
 // Importa o hook para recarregar dados do perfil sempre que a tela ganhar foco.
@@ -13,7 +14,6 @@ import {
     ScrollView,
     StatusBar,
     StyleSheet,
-    Text,
     View,
 } from 'react-native';
 // Importa SafeAreaView para respeitar os limites de tela.
@@ -36,6 +36,7 @@ const PROFILE_OPTIONS = [
     { id: 'personal', label: 'Dados pessoais', icon: 'user' },
     { id: 'treatment', label: 'Meu tratamento', icon: 'clipboard' },
     { id: 'notifications', label: 'Notificações', icon: 'bell' },
+    { id: 'accessibility', label: 'Acessibilidade', icon: 'type' },
     { id: 'privacy', label: 'Privacidade e segurança', icon: 'shield' },
 ];
 
@@ -114,6 +115,7 @@ export default function Perfil({ navigation, route }) {
             return [
                 { id: 'personal', label: 'Dados profissionais e pessoais', icon: 'user' },
                 { id: 'notifications', label: 'Notificações', icon: 'bell' },
+                { id: 'accessibility', label: 'Acessibilidade', icon: 'type' },
                 { id: 'privacy', label: 'Privacidade e segurança', icon: 'shield' },
             ];
         }
@@ -237,6 +239,11 @@ export default function Perfil({ navigation, route }) {
 
                                 if (option.id === 'notifications') {
                                     navigation?.navigate('Notificacoes');
+                                    return;
+                                }
+
+                                if (option.id === 'accessibility') {
+                                    navigation?.navigate('Acessibilidade');
                                     return;
                                 }
 

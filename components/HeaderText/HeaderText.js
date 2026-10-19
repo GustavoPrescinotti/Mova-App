@@ -1,7 +1,11 @@
+import { Text } from '../AccessibleText';
 // Importa a biblioteca base React.
 import React from 'react';
 // Importa os elementos de estilização, texto e contêiner do React Native.
-import { StyleSheet, Text, View } from 'react-native';
+import {
+    StyleSheet,
+    View,
+} from 'react-native';
 
 // Componente para padronizar cabeçalhos de tela com título em destaque e subtítulo explicativo.
 export default function HeaderText({ title, subtitle, align = 'left' }) {
