@@ -65,6 +65,10 @@ export async function getBiometria() {
             promptMessage: 'Confirme sua identidade para entrar no Mova',
             // Texto do botão para cancelar e optar por digitar a senha.
             cancelLabel: 'Usar senha',
+            // A device PIN/passcode is not treated as biometric authentication.
+            disableDeviceFallback: true,
+            // Android accepts only hardware-backed strong biometrics here.
+            biometricsSecurityLevel: 'strong',
         });
 
         // Retorna verdadeiro se a biometria foi reconhecida com sucesso.

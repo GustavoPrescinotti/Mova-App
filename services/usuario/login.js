@@ -1,10 +1,11 @@
 // Importa o cliente de requisições base e a classe de erro customizada.
 import { apiRequest, ApiError } from '../api';
 // Importa o utilitário que armazena a sessão e tokens no AsyncStorage do dispositivo.
-import { saveSession } from './usuarioStorage';
+import { getDeviceMetadata, saveSession } from './usuarioStorage';
 
 // Realiza a autenticação de usuário através de CPF e senha no backend do Mova.
 export async function login(cpf, password) {
+    const device = await getDeviceMetadata();
     // Executa a requisição POST na rota de login enviando CPF limpo e senha.
     const response = await apiRequest('/login', {
         method: 'POST',
@@ -14,6 +15,11 @@ export async function login(cpf, password) {
             // Senha informada pelo usuário.
             senha: password,
         }),
+        headers: {
+            'X-Device-Id': device.deviceId,
+            'X-Device-Name': device.deviceName,
+            'X-Device-Platform': device.platform,
+        },
     });
 
     // Valida se a resposta retornada pela API contém o token de acesso JWT.
@@ -22,7 +28,7 @@ export async function login(cpf, password) {
     }
 
     // Persiste os dados de sessão no armazenamento local para manter o usuário conectado.
-    await saveSession(response);
+    await saveSession(response, device);
     // Retorna a resposta completa contendo token, perfil e dados básicos.
     return response;
 }

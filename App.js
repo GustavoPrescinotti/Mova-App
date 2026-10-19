@@ -1,11 +1,16 @@
 // Importa o container essencial de navegação do React Navigation.
-import { NavigationContainer } from "@react-navigation/native";
+import { createNavigationContainerRef, NavigationContainer } from "@react-navigation/native";
 // Importa o criador de pilha nativa de telas para transições fluidas e performáticas.
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { prepararNotificacoesLocais } from "./services/localNotifications";
+import {
+    getSession,
+    subscribeToSessionInvalidation,
+} from "./services/usuario/usuarioStorage";
 
 // Importa todas as telas do aplicativo para compor a árvore de rotas.
 import Dashboard from "./screens/Dashboard";
@@ -43,6 +48,7 @@ import Acessibilidade from "./screens/Acessibilidade";
 
 // Cria a instância do navegador em pilha (Stack Navigator).
 const Stack = createNativeStackNavigator();
+const navigationRef = createNavigationContainerRef();
 
 // Configura o mapeamento de todas as rotas e componentes correspondentes do app.
 const screens = [
@@ -123,17 +129,53 @@ const screens = [
 
 // Componente principal App que engloba toda a navegação do sistema.
 export default function App() {
+    const appState = useRef(AppState.currentState);
+    const shouldLockOnForeground = useRef(false);
+
+    const showLogin = () => {
+        if (navigationRef.isReady()) {
+            navigationRef.resetRoot({ index: 0, routes: [{ name: "Login" }] });
+        }
+    };
+
     useEffect(() => {
         prepararNotificacoesLocais().catch((error) => {
             console.warn('[Notificações locais] Não foi possível preparar os avisos:', error.message);
         });
     }, []);
 
+    useEffect(() => {
+        const unsubscribeInvalidation = subscribeToSessionInvalidation(showLogin);
+        const subscription = AppState.addEventListener('change', async (nextAppState) => {
+            // Do not use "inactive" here: iOS can enter that state while its
+            // own Face ID dialog is on screen. A real background transition
+            // always requires an unlock on return.
+            if (nextAppState === 'background') {
+                shouldLockOnForeground.current = true;
+            }
+
+            if (appState.current === 'background' && nextAppState === 'active' && shouldLockOnForeground.current) {
+                shouldLockOnForeground.current = false;
+                const session = await getSession();
+                if (session?.accessToken) {
+                    showLogin();
+                }
+            }
+
+            appState.current = nextAppState;
+        });
+
+        return () => {
+            subscription.remove();
+            unsubscribeInvalidation();
+        };
+    }, []);
+
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
         <SafeAreaProvider>
             <AccessibilityProvider>
-                <NavigationContainer>
+                <NavigationContainer ref={navigationRef}>
                     {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
                     <Stack.Navigator
                         initialRouteName="Home"

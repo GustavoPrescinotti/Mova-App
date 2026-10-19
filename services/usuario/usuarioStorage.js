@@ -1,16 +1,61 @@
-// Importa o módulo de armazenamento assíncrono chave-valor nativo do React Native.
+// AsyncStorage is only used to migrate sessions created by older app versions.
+// Access tokens are persisted in the operating system secure store instead.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
-// Chave identificadora única utilizada para armazenar a sessão ativa no dispositivo.
-const SESSION_KEY = '@mova:session';
+const LEGACY_SESSION_KEY = '@mova:session';
+// Android SecureStore accepts only alphanumerics plus '.', '-', and '_'.
+// Keep the older @mova:session key only for AsyncStorage migration below.
+const SESSION_KEY = 'mova.session.v2';
+const DEVICE_ID_KEY = 'mova.device-id.v1';
+const SECURE_STORE_OPTIONS = {
+    // The token must not be included in an iCloud/iTunes backup or move to a
+    // different device when a backup is restored.
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+};
 
-// Salva o token de acesso e os dados essenciais do usuário após o login.
-export async function saveSession(loginResponse) {
-    // Monta a estrutura padronizada da sessão para a aplicação móvel.
+// Navigation subscribes here so a server-side revocation can immediately
+// remove protected screens after an authenticated request returns 401.
+const invalidationListeners = new Set();
+
+function createDeviceId() {
+    return `mova-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+}
+
+export async function getDeviceMetadata() {
+    let deviceId = await SecureStore.getItemAsync(DEVICE_ID_KEY);
+
+    if (!deviceId) {
+        deviceId = createDeviceId();
+        await SecureStore.setItemAsync(DEVICE_ID_KEY, deviceId, SECURE_STORE_OPTIONS);
+    }
+
+    const platform = Platform.OS === 'ios' ? 'iOS' : Platform.OS === 'android' ? 'Android' : 'Web';
+    return {
+        deviceId,
+        deviceName: `${platform} ${Platform.Version || ''}`.trim(),
+        platform,
+    };
+}
+
+export function subscribeToSessionInvalidation(listener) {
+    invalidationListeners.add(listener);
+    return () => invalidationListeners.delete(listener);
+}
+
+export function notifySessionInvalidated() {
+    invalidationListeners.forEach((listener) => listener());
+}
+
+export async function saveSession(loginResponse, device = null) {
+    const currentDevice = device || await getDeviceMetadata();
     const session = {
-        // Token JWT utilizado para autorizar chamadas protegidas.
         accessToken: loginResponse.access_token,
-        // Informações cadastrais básicas do usuário autenticado.
+        // The API should return an id for each login. It is used to manage
+        // remote devices without invalidating every session for the account.
+        sessionId: loginResponse.session_id || loginResponse.id_sessao || null,
+        deviceId: currentDevice.deviceId,
         user: {
             id: loginResponse.id_usuario,
             name: loginResponse.nome,
@@ -19,43 +64,45 @@ export async function saveSession(loginResponse) {
         },
     };
 
-    // Grava a sessão serializada em formato JSON no AsyncStorage.
-    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    // Retorna o objeto de sessão construído.
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), SECURE_STORE_OPTIONS);
     return session;
 }
 
-// Recupera a sessão armazenada no aparelho para permitir login automático ou validações.
 export async function getSession() {
-    // Lê a string gravada sob a chave de sessão.
-    const storedSession = await AsyncStorage.getItem(SESSION_KEY);
+    let storedSession = await SecureStore.getItemAsync(SESSION_KEY);
 
-    // Se não houver nada salvo, retorna null.
+    // One-time migration: remove the unencrypted legacy copy after persisting it
+    // to Keychain (iOS) or Keystore (Android).
+    if (!storedSession) {
+        const legacySession = await AsyncStorage.getItem(LEGACY_SESSION_KEY);
+        if (legacySession) {
+            try {
+                JSON.parse(legacySession);
+                await SecureStore.setItemAsync(SESSION_KEY, legacySession, SECURE_STORE_OPTIONS);
+                await AsyncStorage.removeItem(LEGACY_SESSION_KEY);
+                storedSession = legacySession;
+            } catch {
+                await AsyncStorage.removeItem(LEGACY_SESSION_KEY);
+            }
+        }
+    }
+
     if (!storedSession) {
         return null;
     }
 
     try {
-        // Faz o parse do texto para objeto JavaScript.
         return JSON.parse(storedSession);
     } catch {
-        // Se a string estiver corrompida, remove a chave inválida e retorna null.
-        await AsyncStorage.removeItem(SESSION_KEY);
+        await SecureStore.deleteItemAsync(SESSION_KEY);
         return null;
     }
 }
 
-// Atualiza dados específicos do usuário dentro da sessão salva sem perder o token.
 export async function updateSessionUser(userData) {
-    // Lê a sessão atualmente gravada.
     const session = await getSession();
+    if (!session) return null;
 
-    // Se nenhuma sessão ativa existir, não há o que atualizar.
-    if (!session) {
-        return null;
-    }
-
-    // Mescla os novos dados do usuário com os já existentes, mantendo o accessToken intacto.
     const updatedSession = {
         ...session,
         user: {
@@ -64,14 +111,12 @@ export async function updateSessionUser(userData) {
         },
     };
 
-    // Salva a sessão atualizada novamente no armazenamento local.
-    await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(updatedSession));
-    // Retorna a sessão após a atualização.
+    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(updatedSession), SECURE_STORE_OPTIONS);
     return updatedSession;
 }
 
-// Limpa e destrói os dados da sessão gravados no aparelho (usado no logout).
 export async function clearSession() {
-    // Deleta a chave da sessão do AsyncStorage.
-    await AsyncStorage.removeItem(SESSION_KEY);
+    await SecureStore.deleteItemAsync(SESSION_KEY);
+    // A partially completed migration must not leave a readable token behind.
+    await AsyncStorage.removeItem(LEGACY_SESSION_KEY);
 }

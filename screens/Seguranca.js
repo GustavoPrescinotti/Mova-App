@@ -25,6 +25,11 @@ import {
 } from '../services/usuario/getBiometria';
 import { getUserProfile } from '../services/usuario/perfil';
 import { getSession } from '../services/usuario/usuarioStorage';
+import {
+    listActiveSessions,
+    revokeOtherSessions,
+    revokeSession,
+} from '../services/usuario/sessoes';
 
 const TWO_FACTOR_KEY = '@mova:two_factor_enabled';
 
@@ -34,17 +39,20 @@ export default function Seguranca({ navigation }) {
     const [is2faEnabled, setIs2faEnabled] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
+    const [activeSessions, setActiveSessions] = useState([]);
+    const [isRevokingSessions, setIsRevokingSessions] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
 
         async function loadSecuritySettings() {
             try {
-                const [session, profile, biometricsPref, twoFactorPref] = await Promise.all([
+                const [session, profile, biometricsPref, twoFactorPref, sessions] = await Promise.all([
                     getSession(),
                     getUserProfile().catch(() => null),
                     getBiometricsPreference(),
                     AsyncStorage.getItem(TWO_FACTOR_KEY),
+                    listActiveSessions().catch(() => null),
                 ]);
 
                 if (!isMounted) return;
@@ -53,6 +61,13 @@ export default function Seguranca({ navigation }) {
                 setUserEmail(email);
                 setIsBiometricsEnabled(biometricsPref);
                 setIs2faEnabled(twoFactorPref === 'true');
+                setActiveSessions(sessions?.length ? sessions : [{
+                    id: session?.sessionId || 'current-device',
+                    deviceName: Platform.OS === 'ios' ? 'Apple iPhone' : 'Dispositivo Android',
+                    platform: Platform.OS,
+                    lastActivity: null,
+                    isCurrent: true,
+                }]);
             } catch {
                 // Mantém estados padrão em caso de erro
             } finally {
@@ -84,6 +99,8 @@ export default function Seguranca({ navigation }) {
                 const authResult = await LocalAuthentication.authenticateAsync({
                     promptMessage: 'Confirme sua biometria para ativar',
                     cancelLabel: 'Cancelar',
+                    disableDeviceFallback: true,
+                    biometricsSecurityLevel: 'strong',
                 });
 
                 if (authResult.success) {
@@ -123,11 +140,51 @@ export default function Seguranca({ navigation }) {
                 {
                     text: 'Encerrar todas',
                     style: 'destructive',
-                    onPress: () => {
+                    onPress: async () => {
+                        try {
+                            setIsRevokingSessions(true);
+                            const result = await revokeOtherSessions();
+                            setActiveSessions((sessions) => sessions.filter((session) => session.isCurrent));
+                            const total = Number(result?.revogadas ?? result?.revoked ?? 0);
+                            if (total === 0) {
+                                // The backend may omit the count; the successful
+                                // response still means every remote session was revoked.
+                                setActiveSessions((sessions) => sessions.filter((session) => session.isCurrent));
+                            }
                         Alert.alert(
                             'Sessões encerradas',
                             'Todas as outras sessões ativas foram desconectadas com sucesso por segurança.'
                         );
+                        } catch (error) {
+                            Alert.alert('Nao foi possivel encerrar as sessoes', error.message || 'Tente novamente em instantes.');
+                        } finally {
+                            setIsRevokingSessions(false);
+                        }
+                    },
+                },
+            ]
+        );
+    };
+
+    const handleTerminateSession = (session) => {
+        Alert.alert(
+            'Encerrar sessao deste aparelho',
+            `Desconectar ${session.deviceName}? Ele precisara entrar novamente com senha.`,
+            [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                    text: 'Desconectar',
+                    style: 'destructive',
+                    onPress: async () => {
+                        try {
+                            setIsRevokingSessions(true);
+                            await revokeSession(session.id);
+                            setActiveSessions((sessions) => sessions.filter((item) => item.id !== session.id));
+                        } catch (error) {
+                            Alert.alert('Nao foi possivel desconectar o aparelho', error.message || 'Tente novamente em instantes.');
+                        } finally {
+                            setIsRevokingSessions(false);
+                        }
                     },
                 },
             ]
@@ -303,7 +360,8 @@ export default function Seguranca({ navigation }) {
                             <View style={styles.rowContent}>
                                 <View style={styles.titleWithBadge}>
                                     <Text style={styles.rowTitle}>
-                                        {Platform.OS === 'ios' ? 'Apple iPhone' : 'Dispositivo Android'}
+                                        {activeSessions.find((session) => session.isCurrent)?.deviceName
+                                            || (Platform.OS === 'ios' ? 'Apple iPhone' : 'Dispositivo Android')}
                                     </Text>
                                     <View style={styles.activePill}>
                                         <Text style={styles.activePillText}>Este aparelho</Text>
@@ -315,13 +373,40 @@ export default function Seguranca({ navigation }) {
                             </View>
                         </View>
 
+                        {activeSessions.filter((session) => !session.isCurrent).map((session) => (
+                            <React.Fragment key={String(session.id)}>
+                                <View style={styles.divider} />
+                                <TouchableOpacity
+                                    accessibilityLabel={`Desconectar ${session.deviceName}`}
+                                    activeOpacity={0.7}
+                                    disabled={isRevokingSessions || !session.id}
+                                    onPress={() => handleTerminateSession(session)}
+                                    style={[styles.row, isRevokingSessions && styles.disabledRow]}
+                                >
+                                    <View style={[styles.iconCircle, { backgroundColor: '#FFF7ED' }]}>
+                                        <Feather color="#C2410C" name="smartphone" size={18} strokeWidth={2} />
+                                    </View>
+                                    <View style={styles.rowContent}>
+                                        <Text style={styles.rowTitle}>{session.deviceName}</Text>
+                                        <Text style={styles.rowSubtitle}>
+                                            {session.lastActivity
+                                                ? `Ultima atividade: ${String(session.lastActivity)}`
+                                                : `Sessao ativa em ${session.platform || 'outro aparelho'}`}
+                                        </Text>
+                                    </View>
+                                    <Feather color="#DC2626" name="log-out" size={18} strokeWidth={2} />
+                                </TouchableOpacity>
+                            </React.Fragment>
+                        ))}
+
                         <View style={styles.divider} />
 
                         <TouchableOpacity
                             accessibilityLabel="Encerrar outras sessões"
                             activeOpacity={0.7}
+                            disabled={isRevokingSessions}
                             onPress={handleTerminateOtherSessions}
-                            style={styles.row}
+                            style={[styles.row, isRevokingSessions && styles.disabledRow]}
                         >
                             <View style={[styles.iconCircle, { backgroundColor: '#FEF2F2' }]}>
                                 <Feather color="#DC2626" name="log-out" size={18} strokeWidth={2} />
@@ -334,7 +419,9 @@ export default function Seguranca({ navigation }) {
                                     Desconecta sua conta de outros aparelhos
                                 </Text>
                             </View>
-                            <Feather color="#DC2626" name="chevron-right" size={20} />
+                            {isRevokingSessions
+                                ? <ActivityIndicator color="#DC2626" size="small" />
+                                : <Feather color="#DC2626" name="chevron-right" size={20} />}
                         </TouchableOpacity>
                     </View>
 
@@ -664,6 +751,9 @@ const styles = StyleSheet.create({
         minHeight: 64,
         paddingHorizontal: 16,
         paddingVertical: 12,
+    },
+    disabledRow: {
+        opacity: 0.55,
     },
     divider: {
         backgroundColor: '#F1F5F9',

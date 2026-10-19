@@ -1,23 +1,23 @@
-// Importa a função base para disparo de chamadas HTTP.
 import { apiRequest } from '../api';
-// Importa as funções para recuperar e limpar a sessão persistida no aparelho.
 import { clearSession, getSession } from './usuarioStorage';
 
-// Realiza o logout do usuário, invalidando o token no backend e limpando o armazenamento local.
+// Revokes the current device remotely and always clears its local credential.
 export async function logout() {
-    // Recupera a sessão atual para obter o token que será revogado.
     const session = await getSession();
 
-    // Notifica o backend sobre o encerramento da sessão ativa.
-    await apiRequest('/logout', {
-        method: 'POST',
-        credentials: 'include',
-        // Se houver token JWT, envia no cabeçalho Authorization Bearer.
-        headers: session?.accessToken
-            ? { Authorization: `Bearer ${session.accessToken}` }
-            : undefined,
-    });
-
-    // Remove todos os dados locais de sessão gravados no AsyncStorage.
-    await clearSession();
+    try {
+        await apiRequest('/logout', {
+            method: 'POST',
+            credentials: 'include',
+            headers: session?.accessToken
+                ? {
+                    Authorization: `Bearer ${session.accessToken}`,
+                    ...(session.sessionId ? { 'X-Session-Id': String(session.sessionId) } : {}),
+                }
+                : undefined,
+        });
+    } finally {
+        // A local logout must complete even when the API is unavailable.
+        await clearSession();
+    }
 }
