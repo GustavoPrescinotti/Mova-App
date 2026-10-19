@@ -11,6 +11,26 @@ export const diarioPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${
 export const registrarObservacaoPaciente = (id, texto, dor) => authenticatedRequest(
     `/mobile/pacientes/${id}/diario`, { method: 'POST', body: jsonBody({ texto, dor }) },
 );
+export const anexarDocumentoProntuario = (id, registroId, documento) => {
+    const formData = new FormData();
+    const nome = documento.name || 'documento';
+    const tipo = documento.mimeType || 'application/octet-stream';
+
+    if (typeof File !== 'undefined' && documento.file instanceof File) {
+        formData.append('arquivo', documento.file, nome);
+    } else {
+        formData.append('arquivo', {
+            uri: documento.uri,
+            name: nome,
+            type: tipo,
+        });
+    }
+
+    return authenticatedRequest(
+        `/mobile/pacientes/${id}/diario/${registroId}/anexos`,
+        { method: 'POST', body: formData },
+    );
+};
 export const minhaAlta = () => authenticatedRequest('/mobile/me/alta');
 export const altaPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${id}/alta`);
 export const registrarAltaPaciente = (id, resumo_clinico, orientacoes) => authenticatedRequest(

@@ -21,6 +21,7 @@
         }
       ],
       "expo-notifications",
+      "expo-document-picker",
       "expo-secure-store"
     ],
     "ios": {

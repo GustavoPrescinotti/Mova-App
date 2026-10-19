@@ -221,6 +221,7 @@ export default function Pacientes({ navigation }) {
                             key={patient.id}
                             patient={patient}
                             onPress={patient.canEdit ? () => navigation.navigate('EditarPaciente', { patient }) : null}
+                            onRecordPress={patient.inTreatment ? () => navigation.navigate('EvolucaoPaciente', { patient }) : null}
                             onPlanPress={patient.canEdit ? () => navigation.navigate('EditarPlanoPaciente', { patient }) : null}
                             onTeamPress={patient.inTreatment ? () => navigation.navigate('EquipePaciente', { patient }) : null}
                             onStatusPress={patient.canChangeStatus ? () => confirmStatusChange(patient) : null}
@@ -304,7 +305,7 @@ function FilterButton({ label, selected, onPress }) {
 }
 
 // Cartão visual que exibe os dados cadastrais básicos de um paciente
-function PatientCard({ patient, onPress, onPlanPress, onTeamPress, onStatusPress, updatingStatus }) {
+function PatientCard({ patient, onPress, onRecordPress, onPlanPress, onTeamPress, onStatusPress, updatingStatus }) {
     return (
         <View style={styles.patientCard}>
         <TouchableOpacity activeOpacity={0.84} onPress={onPress}>
@@ -342,6 +343,17 @@ function PatientCard({ patient, onPress, onPlanPress, onTeamPress, onStatusPress
                 <Text style={styles.sessionText}>CPF: {patient.cpf}</Text>
             </View>
         </TouchableOpacity>
+        {onRecordPress && (
+            <TouchableOpacity
+                accessibilityLabel={`Abrir prontuário de ${patient.name}`}
+                accessibilityRole="button"
+                onPress={onRecordPress}
+                style={styles.recordButton}
+            >
+                <Feather name="clipboard" size={17} color="#FFFFFF" />
+                <Text style={styles.recordButtonText}>Abrir prontuário</Text>
+            </TouchableOpacity>
+        )}
         {onPlanPress && <TouchableOpacity onPress={onPlanPress} style={styles.planButton}>
             <Text style={styles.planButtonText}>Editar plano de exercícios</Text>
         </TouchableOpacity>}
@@ -377,6 +389,19 @@ function PatientCard({ patient, onPress, onPlanPress, onTeamPress, onStatusPress
 
 // Estilos da tela de Pacientes
 const styles = StyleSheet.create({
+    recordButton: {
+        alignItems: 'center',
+        backgroundColor: '#146BE8',
+        borderRadius: 8,
+        flexDirection: 'row',
+        gap: 8,
+        justifyContent: 'center',
+        marginTop: 12,
+        minHeight: 42,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+    },
+    recordButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
     planButton: { marginTop: 12, paddingVertical: 10, borderTopColor: '#DFE3E6', borderTopWidth: 1 },
     planButtonText: { color: '#146BE8', fontWeight: '700' },
     statusActionButton: {
