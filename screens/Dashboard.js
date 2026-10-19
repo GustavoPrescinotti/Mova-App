@@ -543,7 +543,9 @@ const styles = StyleSheet.create({
     },
     // Botão de navegação para os exercícios
     treatmentButton: {
-        height: 36,
+        minHeight: 48,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
         borderRadius: 3,
         backgroundColor: '#075FC5',
         flexDirection: 'row',
@@ -556,6 +558,8 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontSize: 12,
         fontWeight: '700',
+        flexShrink: 1,
+        textAlign: 'center',
     },
     // Contêiner do indicador de carregamento de sessão
     loadingSession: {

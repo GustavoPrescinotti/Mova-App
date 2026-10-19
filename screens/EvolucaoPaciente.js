@@ -11,13 +11,14 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
-import { altaPaciente, diarioPaciente, registrarAltaPaciente, registrarObservacaoPaciente } from '../services/sprintMobile';
+import { altaPaciente, diarioPaciente, planoPaciente, registrarAltaPaciente, registrarObservacaoPaciente } from '../services/sprintMobile';
 
 export default function EvolucaoPaciente({ navigation, route }) {
     const paciente = route.params?.patient;
     const pacienteId = paciente?.id;
     const [registros, setRegistros] = useState([]);
     const [alta, setAlta] = useState(null);
+    const [estadoPlano, setEstadoPlano] = useState('ativo');
     const [observacao, setObservacao] = useState('');
     const [dor, setDor] = useState('');
     const [resumo, setResumo] = useState('');
@@ -30,9 +31,13 @@ export default function EvolucaoPaciente({ navigation, route }) {
         if (!pacienteId) return;
         setCarregando(true);
         try {
-            const [diario, relatorio] = await Promise.all([diarioPaciente(pacienteId), altaPaciente(pacienteId)]);
+            const [diario, relatorio, plano] = await Promise.all([
+                diarioPaciente(pacienteId), altaPaciente(pacienteId),
+                planoPaciente(pacienteId).catch(() => null),
+            ]);
             setRegistros(diario.registros || []);
             setAlta(relatorio.alta || null);
+            if (plano) setEstadoPlano(plano.estado || 'ativo');
             setErro('');
         } catch (falha) {
             setErro(falha.message || 'Não foi possível carregar a evolução.');
@@ -73,7 +78,11 @@ export default function EvolucaoPaciente({ navigation, route }) {
             { text: 'Registrar alta', onPress: async () => {
                 setSalvando(true);
                 try {
-                    await registrarAltaPaciente(pacienteId, resumo.trim(), orientacoes.trim());
+                    const resposta = await registrarAltaPaciente(pacienteId, resumo.trim(), orientacoes.trim());
+                    setAlta(resposta.alta);
+                    setEstadoPlano('concluido');
+                    setResumo('');
+                    setOrientacoes('');
                     await carregar();
                     Alert.alert('Alta registrada', 'O relatório está disponível para o paciente. Agora você pode criar um plano de manutenção.');
                 } catch (falha) {
@@ -116,6 +125,16 @@ export default function EvolucaoPaciente({ navigation, route }) {
                 {alta ? <View style={styles.cartao}>
                     <Text style={styles.titulo}>Alta registrada</Text>
                     <Text style={styles.corpo}>{alta.texto_relatorio}</Text>
+                    <Text style={styles.ajuda}>O relatório também está disponível no aplicativo do paciente.</Text>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => navigation.navigate('EditarPlanoPaciente', { patient: paciente })}
+                        style={styles.botao}
+                    >
+                        <Text style={styles.textoBotao}>
+                            {estadoPlano === 'manutencao' ? 'Editar plano de manutenção' : 'Criar plano de manutenção'}
+                        </Text>
+                    </Pressable>
                 </View> : <View style={styles.cartao}>
                     <Text style={styles.ajuda}>Após resolver as consultas futuras, escreva a conclusão clínica e as orientações para o paciente. Os totais registrados serão incluídos automaticamente.</Text>
                     <Text style={styles.rotulo}>Resumo clínico</Text>

@@ -7,10 +7,14 @@ function useScaledStyle(style) {
     if (fontScale === 1) return style;
 
     const flattened = StyleSheet.flatten(style) || {};
+    const baseFontSize = typeof flattened.fontSize === 'number' ? flattened.fontSize : 14;
+    // Títulos e números grandes crescem menos para caber nos cartões e botões.
+    const scaledFontSize = Math.min(baseFontSize * fontScale, baseFontSize + 4);
+    const ratio = scaledFontSize / baseFontSize;
     return [style, {
-        fontSize: (flattened.fontSize || 14) * fontScale,
+        fontSize: scaledFontSize,
         ...(typeof flattened.lineHeight === 'number'
-            ? { lineHeight: flattened.lineHeight * fontScale }
+            ? { lineHeight: Math.max(scaledFontSize, flattened.lineHeight * ratio) }
             : {}),
     }];
 }

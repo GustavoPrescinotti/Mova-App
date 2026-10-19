@@ -6,6 +6,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 // Importação dos componentes fundamentais do React Native
 import {
     ActivityIndicator,
+    Alert,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -21,7 +22,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 // Barra de navegação inferior do perfil de Fisioterapeuta
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 // Serviço de requisição para listagem de pacientes cadastrados
-import { listPatients } from '../services/fisioterapeuta/pacientes';
+import { listPatients, updatePatientStatus } from '../services/fisioterapeuta/pacientes';
 
 // Opções de filtro para o status dos pacientes
 const FILTER_OPTIONS = ['Todos', 'Ativos', 'Inativos'];
@@ -50,6 +51,7 @@ function mapPatient(patient, index) {
         active: Number(patient.status) === 0,
         inTreatment: Number(patient.status_tratamento) === 1,
         canEdit: patient.pode_editar === true,
+        canChangeStatus: patient.pode_alterar_status === true,
         status: Number(patient.status) === 0 ? 'Ativo' : 'Inativo',
         initials: initials || 'P',
         avatarColor: avatarColors[index % avatarColors.length],
@@ -68,6 +70,8 @@ export default function Pacientes({ navigation }) {
     const [isLoading, setIsLoading] = useState(true);
     // Estado para armazenamento de eventuais mensagens de erro
     const [errorMessage, setErrorMessage] = useState('');
+    // ID do paciente cujo status está sendo salvo.
+    const [updatingPatientId, setUpdatingPatientId] = useState(null);
 
     // Função assíncrona para buscar a lista de pacientes no servidor
     const loadPatients = useCallback(async () => {
@@ -93,6 +97,50 @@ export default function Pacientes({ navigation }) {
     useFocusEffect(useCallback(() => {
         loadPatients();
     }, [loadPatients]));
+
+    // Solicita confirmação e ativa ou inativa a conta do paciente.
+    const confirmStatusChange = useCallback((patient) => {
+        const nextStatus = patient.active ? 1 : 0;
+        const action = patient.active ? 'inativar' : 'reativar';
+
+        Alert.alert(
+            `${patient.active ? 'Inativar' : 'Reativar'} paciente?`,
+            patient.active
+                ? `${patient.name} não poderá acessar a conta até ser reativado. O histórico será preservado.`
+                : `${patient.name} voltará a ter acesso à conta.`,
+            [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                    text: patient.active ? 'Inativar' : 'Reativar',
+                    style: patient.active ? 'destructive' : 'default',
+                    onPress: async () => {
+                        setUpdatingPatientId(patient.id);
+                        try {
+                            const response = await updatePatientStatus(patient.id, nextStatus);
+                            const active = Number(response.status ?? nextStatus) === 0;
+                            setPatients((currentPatients) => currentPatients.map((item) => (
+                                item.id === patient.id
+                                    ? { ...item, active, status: active ? 'Ativo' : 'Inativo' }
+                                    : item
+                            )));
+                            Alert.alert(
+                                active ? 'Paciente reativado' : 'Paciente inativado',
+                                response.mensagem?.descricao
+                                    || `${patient.name} foi ${active ? 'reativado' : 'inativado'} com sucesso.`,
+                            );
+                        } catch (error) {
+                            Alert.alert(
+                                `Não foi possível ${action}`,
+                                error.message || 'Tente novamente em instantes.',
+                            );
+                        } finally {
+                            setUpdatingPatientId(null);
+                        }
+                    },
+                },
+            ],
+        );
+    }, []);
 
     // Filtra os pacientes com base na busca textual e no filtro de status
     const filteredPatients = useMemo(() => {
@@ -175,6 +223,8 @@ export default function Pacientes({ navigation }) {
                             onPress={patient.canEdit ? () => navigation.navigate('EditarPaciente', { patient }) : null}
                             onPlanPress={patient.canEdit ? () => navigation.navigate('EditarPlanoPaciente', { patient }) : null}
                             onTeamPress={patient.inTreatment ? () => navigation.navigate('EquipePaciente', { patient }) : null}
+                            onStatusPress={patient.canChangeStatus ? () => confirmStatusChange(patient) : null}
+                            updatingStatus={updatingPatientId === patient.id}
                         />
                     ))}
 
@@ -254,7 +304,7 @@ function FilterButton({ label, selected, onPress }) {
 }
 
 // Cartão visual que exibe os dados cadastrais básicos de um paciente
-function PatientCard({ patient, onPress, onPlanPress, onTeamPress }) {
+function PatientCard({ patient, onPress, onPlanPress, onTeamPress, onStatusPress, updatingStatus }) {
     return (
         <View style={styles.patientCard}>
         <TouchableOpacity activeOpacity={0.84} onPress={onPress}>
@@ -298,6 +348,29 @@ function PatientCard({ patient, onPress, onPlanPress, onTeamPress }) {
         {onTeamPress && <TouchableOpacity onPress={onTeamPress} style={styles.planButton}>
             <Text style={styles.planButtonText}>Equipe de fisioterapeutas</Text>
         </TouchableOpacity>}
+        {onStatusPress && (
+            <TouchableOpacity
+                accessibilityLabel={`${patient.active ? 'Inativar' : 'Reativar'} paciente ${patient.name}`}
+                accessibilityRole="button"
+                activeOpacity={0.82}
+                disabled={updatingStatus}
+                onPress={onStatusPress}
+                style={[
+                    styles.statusActionButton,
+                    patient.active ? styles.deactivateButton : styles.activateButton,
+                    updatingStatus && styles.disabledButton,
+                ]}
+            >
+                {updatingStatus ? (
+                    <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                    <Feather name={patient.active ? 'user-x' : 'user-check'} size={17} color="#FFFFFF" />
+                )}
+                <Text style={styles.statusActionText}>
+                    {updatingStatus ? 'Salvando...' : patient.active ? 'Inativar paciente' : 'Reativar paciente'}
+                </Text>
+            </TouchableOpacity>
+        )}
         </View>
     );
 }
@@ -306,6 +379,21 @@ function PatientCard({ patient, onPress, onPlanPress, onTeamPress }) {
 const styles = StyleSheet.create({
     planButton: { marginTop: 12, paddingVertical: 10, borderTopColor: '#DFE3E6', borderTopWidth: 1 },
     planButtonText: { color: '#146BE8', fontWeight: '700' },
+    statusActionButton: {
+        alignItems: 'center',
+        borderRadius: 8,
+        flexDirection: 'row',
+        gap: 8,
+        justifyContent: 'center',
+        marginTop: 12,
+        minHeight: 42,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+    },
+    deactivateButton: { backgroundColor: '#C43D49' },
+    activateButton: { backgroundColor: '#178A61' },
+    disabledButton: { opacity: 0.55 },
+    statusActionText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
     // Contêiner principal da tela
     container: {
         backgroundColor: '#F6FAFD',
