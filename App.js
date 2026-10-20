@@ -22,6 +22,7 @@ import EditarPerfil from "./screens/EditarPerfil";
 import EditarPaciente from "./screens/EditarPaciente";
 import CadastrarPaciente from "./screens/CadastrarPaciente";
 import Exercicios from "./screens/Exercicios";
+import ExecutarExercicio from "./screens/ExecutarExercicio";
 import ExerciciosFisioterapeuta from "./screens/ExerciciosFisioterapeuta";
 import CadastrarExercicio from "./screens/CadastrarExercicio";
 import EditarExercicio from "./screens/EditarExercicio";
@@ -68,6 +69,7 @@ const screens = [
     { name: "DashboardAdministrador", component: DashboardAdministrador },
     // Catálogo e acompanhamento de exercícios prescritos para o paciente.
     { name: "Exercicios", component: Exercicios },
+    { name: "ExecutarExercicio", component: ExecutarExercicio },
     { name: "MinhaAgenda", component: MinhaAgenda },
     { name: "MinhaEvolucao", component: MinhaEvolucao },
     { name: "EvolucaoPaciente", component: EvolucaoPaciente },

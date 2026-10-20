@@ -22,7 +22,9 @@ const EMPTY_EXERCISE = {
     name: '',
     observationPoint: '',
     type: '',
+    initialAngle: '',
     angle: '',
+    tolerance: '15',
     duration: '',
     series: '',
     repetitions: '',
@@ -216,14 +218,33 @@ function ExerciseFields({ form, isEditing, pointDisplayValue, pointOptions, upda
                 />
             ) : null}
 
-            {/* Linha horizontal para ângulo alvo e tempo estimado de execução. */}
+            {/* Faixa angular usada para orientar e validar o movimento pela câmera. */}
             <View style={styles.fieldRow}>
                 <View style={styles.halfField}>
                     <FormInput
-                        label="Ângulo alvo"
+                        label="Ângulo inicial"
+                        onChangeText={(value) => updateField('initialAngle', value)}
+                        placeholder="Ex.: 160°"
+                        value={form.initialAngle}
+                    />
+                </View>
+                <View style={styles.halfField}>
+                    <FormInput
+                        label="Ângulo final"
                         onChangeText={(value) => updateField('angle', value)}
-                        placeholder="Ex.: 180°"
+                        placeholder="Ex.: 60°"
                         value={form.angle}
+                    />
+                </View>
+            </View>
+
+            <View style={styles.fieldRow}>
+                <View style={styles.halfField}>
+                    <FormInput
+                        label="Tolerância angular"
+                        onChangeText={(value) => updateField('tolerance', value)}
+                        placeholder="Ex.: 15°"
+                        value={form.tolerance}
                     />
                 </View>
                 <View style={styles.halfField}>

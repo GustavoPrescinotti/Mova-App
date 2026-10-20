@@ -19,7 +19,7 @@ function exercisePayload(exercise, includeId = false) {
         articulacao: exercise.observationPoint,
         angulo_inicial: toNumber(exercise.initialAngle, 0),
         angulo_final: toNumber(exercise.angle, 0),
-        tolerancia: toNumber(exercise.tolerance, 5),
+        tolerancia: toNumber(exercise.tolerance, 15),
         orientacao: exercise.description,
         series: toNumber(exercise.series, 1),
         repeticoes: repetitions,

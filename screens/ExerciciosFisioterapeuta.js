@@ -67,7 +67,7 @@ function mapExercise(exercise) {
         category: exercise.articulacao || 'Geral',
         initialAngle: exercise.angulo_inicial,
         angle: exercise.angulo_final ? `${exercise.angulo_final}°` : '180°',
-        tolerance: exercise.tolerancia ? `±${exercise.tolerancia}°` : '±5°',
+        tolerance: exercise.tolerancia ? `±${exercise.tolerancia}°` : '±15°',
         description: exercise.orientacao || '',
         series: exercise.series || 3,
         repetitions: exercise.repeticoes || 12,

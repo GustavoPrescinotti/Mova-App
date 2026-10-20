@@ -70,7 +70,6 @@ export async function prepararNotificacoesLocais() {
         await notifications.setNotificationChannelAsync('default', {
             name: 'Lembretes do Mova',
             importance: notifications.AndroidImportance.DEFAULT,
-            sound: 'default',
         });
     }
 
@@ -95,7 +94,7 @@ export async function mostrarAvisoLocal(tipo = 'atividade') {
     return Notifications.scheduleNotificationAsync({
         content: {
             ...aviso,
-            sound: 'default',
+            sound: true,
             data: { tipo },
         },
         trigger: null,
@@ -122,7 +121,7 @@ export async function agendarLembreteDiarioDeExercicios(hora = 9, minuto = 0) {
     return Notifications.scheduleNotificationAsync({
         content: {
             ...AVISOS.atividade,
-            sound: 'default',
+            sound: true,
             data: { tipo: 'lembrete_diario_exercicios' },
         },
         trigger: {
@@ -170,7 +169,7 @@ async function agendarLembreteDiario(tipo, hora, minuto) {
     return Notifications.scheduleNotificationAsync({
         content: {
             ...AVISOS[tipo],
-            sound: 'default',
+            sound: true,
             data: { tipo },
         },
         trigger: {
@@ -220,7 +219,7 @@ export async function sincronizarLembretesDoPaciente(dashboard) {
         await Notifications.scheduleNotificationAsync({
             content: {
                 ...AVISOS.consulta,
-                sound: 'default',
+                sound: true,
                 data: { tipo: 'lembrete_consulta' },
             },
             trigger: lembrete,

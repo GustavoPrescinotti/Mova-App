@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -13,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import { finalizarAvaliacao, iniciarAvaliacao, meuHistoricoPlano, meuPlano, meusExercicios } from '../services/sprintMobile';
+import { validarConfiguracaoVisao } from '../services/vision';
 
 const CAMPOS = [
     ['dor', 'Dor'],
@@ -42,6 +44,41 @@ function Notas({ titulo, notas, mudar }) {
     );
 }
 
+function ComparacaoNotas({ antes, depois }) {
+    const comparacoes = CAMPOS.map(([campo, rotulo]) => {
+        if (!/^\d{1,2}$/.test(depois[campo]) || Number(depois[campo]) > 10) return null;
+
+        const diferenca = Number(antes[campo]) - Number(depois[campo]);
+        const situacao = diferenca > 0
+            ? `melhorou ${diferenca} ponto${diferenca === 1 ? '' : 's'}`
+            : diferenca < 0
+                ? `aumentou ${Math.abs(diferenca)} ponto${diferenca === -1 ? '' : 's'}`
+                : 'permaneceu igual';
+
+        return { campo, rotulo, situacao, melhorou: diferenca > 0, piorou: diferenca < 0 };
+    }).filter(Boolean);
+
+    if (!comparacoes.length) return null;
+
+    return (
+        <View style={styles.comparisonCard}>
+            <Text style={styles.comparisonTitle}>Comparação com antes do exercício</Text>
+            {comparacoes.map((item) => (
+                <Text
+                    key={item.campo}
+                    style={[
+                        styles.comparisonText,
+                        item.melhorou && styles.comparisonBetter,
+                        item.piorou && styles.comparisonWorse,
+                    ]}
+                >
+                    {item.rotulo}: {item.situacao}
+                </Text>
+            ))}
+        </View>
+    );
+}
+
 function notasValidas(notas) {
     return CAMPOS.every(([campo]) => {
         const texto = notas[campo];
@@ -49,7 +86,7 @@ function notasValidas(notas) {
     });
 }
 
-export default function Exercicios({ navigation }) {
+export default function Exercicios({ navigation, route }) {
     const [exercicios, setExercicios] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [ocupado, setOcupado] = useState(false);
@@ -59,8 +96,25 @@ export default function Exercicios({ navigation }) {
     const [antes, setAntes] = useState({ dor: '', desconforto: '', dificuldade: '' });
     const [depois, setDepois] = useState({ dor: '', desconforto: '', dificuldade: '' });
     const [resultado, setResultado] = useState({ corretas: '', incorretas: '', erros: '' });
+    const [resultadoDaCamera, setResultadoDaCamera] = useState(false);
     const [historico, setHistorico] = useState([]);
     const [estadoPlano, setEstadoPlano] = useState('ativo');
+
+    useFocusEffect(useCallback(() => {
+        const retorno = route.params?.resultadoVisao;
+        if (!retorno) return;
+
+        setSelecionado(retorno.exercicio);
+        setIdAvaliacao(retorno.idAvaliacao);
+        setDepois({ dor: '', desconforto: '', dificuldade: '' });
+        setResultado({
+            corretas: String(retorno.corretas ?? 0),
+            incorretas: String(retorno.incorretas ?? 0),
+            erros: retorno.erros || '',
+        });
+        setResultadoDaCamera(true);
+        navigation.setParams({ resultadoVisao: undefined });
+    }, [navigation, route.params?.resultadoVisao]));
 
     const carregar = useCallback(async () => {
         setCarregando(true);
@@ -88,6 +142,13 @@ export default function Exercicios({ navigation }) {
         try {
             const resposta = await iniciarAvaliacao(selecionado.id_paciente_exercicio, antes);
             setIdAvaliacao(resposta.id_avaliacao);
+            const visao = validarConfiguracaoVisao(selecionado);
+            if (Platform.OS === 'android' && visao.disponivel) {
+                navigation.navigate('ExecutarExercicio', {
+                    exercicio: selecionado,
+                    idAvaliacao: resposta.id_avaliacao,
+                });
+            }
         } catch (falha) {
             Alert.alert('Não foi possível iniciar', falha.message);
         } finally {
@@ -118,6 +179,7 @@ export default function Exercicios({ navigation }) {
             setAntes({ dor: '', desconforto: '', dificuldade: '' });
             setDepois({ dor: '', desconforto: '', dificuldade: '' });
             setResultado({ corretas: '', incorretas: '', erros: '' });
+            setResultadoDaCamera(false);
             carregar();
         } catch (falha) {
             Alert.alert('Não foi possível finalizar', falha.message);
@@ -139,6 +201,11 @@ export default function Exercicios({ navigation }) {
                 {exercicios.map((exercicio) => (
                     <View key={exercicio.id_paciente_exercicio} style={styles.cartao}>
                         <Text style={styles.titulo}>{exercicio.nome}</Text>
+                        {validarConfiguracaoVisao(exercicio).disponivel && Platform.OS === 'android' && (
+                            <View style={styles.visionBadge}>
+                                <Text style={styles.visionBadgeText}>Acompanhamento pela câmera</Text>
+                            </View>
+                        )}
                         <Text style={styles.detalhe}>
                             {exercicio.series} séries · {exercicio.repeticoes} repetições · {exercicio.tempo || 0}s · intervalo {exercicio.intervalo || 0}s · dificuldade {exercicio.dificuldade}/5
                         </Text>
@@ -150,20 +217,27 @@ export default function Exercicios({ navigation }) {
                                 {idAvaliacao ? (
                                     <>
                                         <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
-                                        <Text style={styles.subtitulo}>Resultado informado por você</Text>
-                                        <TextInput accessibilityLabel="Repetições corretas" keyboardType="number-pad" placeholder="Repetições corretas" value={resultado.corretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, corretas: valor }))} style={styles.resultadoEntrada} />
-                                        <TextInput accessibilityLabel="Repetições incorretas" keyboardType="number-pad" placeholder="Repetições incorretas" value={resultado.incorretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, incorretas: valor }))} style={styles.resultadoEntrada} />
+                                        <ComparacaoNotas antes={antes} depois={depois} />
+                                        <Text style={styles.subtitulo}>{resultadoDaCamera ? 'Resultado medido pela câmera' : 'Resultado informado por você'}</Text>
+                                        <TextInput accessibilityLabel="Repetições corretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições corretas" value={resultado.corretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, corretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />
+                                        <TextInput accessibilityLabel="Repetições incorretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições incorretas" value={resultado.incorretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, incorretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />
                                         <TextInput accessibilityLabel="Erros ou observações" placeholder="Erros ou observações (opcional)" value={resultado.erros} onChangeText={(valor) => setResultado((atual) => ({ ...atual, erros: valor }))} maxLength={500} multiline style={styles.resultadoEntrada} />
                                     </>
                                 ) : (
                                     <Notas titulo="Antes do exercício" notas={antes} mudar={setAntes} />
                                 )}
                                 <Pressable disabled={ocupado} onPress={idAvaliacao ? registrarDepois : registrarAntes} style={styles.botao}>
-                                    <Text style={styles.textoBotao}>{idAvaliacao ? 'Concluir e salvar' : 'Registrar antes e começar'}</Text>
+                                    <Text style={styles.textoBotao}>
+                                        {idAvaliacao
+                                            ? 'Concluir e salvar'
+                                            : validarConfiguracaoVisao(exercicio).disponivel && Platform.OS === 'android'
+                                                ? 'Registrar antes e abrir câmera'
+                                                : 'Registrar antes e começar'}
+                                    </Text>
                                 </Pressable>
                             </>
                         ) : (
-                            <Pressable onPress={() => { setSelecionado(exercicio); setIdAvaliacao(null); }} style={styles.botao}>
+                            <Pressable onPress={() => { setSelecionado(exercicio); setIdAvaliacao(null); setResultadoDaCamera(false); }} style={styles.botao}>
                                 <Text style={styles.textoBotao}>Iniciar exercício</Text>
                             </Pressable>
                         )}
@@ -187,6 +261,8 @@ const styles = StyleSheet.create({
     conteudo: { padding: 18, paddingBottom: 40 },
     cartao: { backgroundColor: '#FFF', borderRadius: 14, padding: 17, marginBottom: 12, borderColor: '#DFE7F1', borderWidth: 1 },
     titulo: { fontSize: 17, fontWeight: '700', color: '#10264A' },
+    visionBadge: { alignSelf: 'flex-start', backgroundColor: '#E5F8F0', borderRadius: 20, marginTop: 8, paddingHorizontal: 10, paddingVertical: 5 },
+    visionBadgeText: { color: '#087A50', fontSize: 12, fontWeight: '700' },
     detalhe: { color: '#52637C', marginTop: 7, lineHeight: 21 },
     notas: { marginTop: 18 },
     subtitulo: { fontWeight: '700', color: '#10264A', marginBottom: 8 },
@@ -194,6 +270,12 @@ const styles = StyleSheet.create({
     rotulo: { color: '#344054', flex: 1, flexShrink: 1 },
     entrada: { borderWidth: 1, borderColor: '#BDC9D8', borderRadius: 8, minWidth: 72, textAlign: 'center', padding: 8, color: '#10264A' },
     resultadoEntrada: { borderWidth: 1, borderColor: '#BDC9D8', borderRadius: 8, padding: 10, color: '#10264A', marginTop: 8 },
+    resultadoMedido: { backgroundColor: '#EEF6FF', color: '#146BE8', fontWeight: '700' },
+    comparisonCard: { backgroundColor: '#F2F7FF', borderColor: '#C9DCF8', borderRadius: 10, borderWidth: 1, marginBottom: 14, marginTop: 8, padding: 12 },
+    comparisonTitle: { color: '#10264A', fontWeight: '700', marginBottom: 5 },
+    comparisonText: { color: '#52637C', marginTop: 3 },
+    comparisonBetter: { color: '#087A50', fontWeight: '700' },
+    comparisonWorse: { color: '#B42318', fontWeight: '700' },
     botao: { backgroundColor: '#146BE8', borderRadius: 9, padding: 13, alignItems: 'center', marginTop: 14 },
     textoBotao: { color: '#FFF', fontWeight: '700' },
     erro: { color: '#B42318' },
