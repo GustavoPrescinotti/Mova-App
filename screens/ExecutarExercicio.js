@@ -11,13 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/AccessibleText';
-import MovaPoseCamera from '../modules/mova-pose-camera';
+import MovaPoseCamera, { deleteRecording } from '../modules/mova-pose-camera';
 import { getSession } from '../services/usuario/usuarioStorage';
 import {
     criarSessaoExercicio,
     ESTADOS,
     NOMES_ARTICULACOES,
     prepararConfiguracao,
+    NOMES_POSICOES,
+    POSICOES,
     processarQuadro,
     resetarMovimento,
 } from '../services/vision';
@@ -44,11 +46,25 @@ export default function ExecutarExercicio({ navigation, route }) {
         Platform.OS === 'android' ? 'verificando' : 'indisponivel',
     );
     const [cameraPosition, setCameraPosition] = useState('front');
+    const [cameraAttempt, setCameraAttempt] = useState(0);
     const [cameraStatus, setCameraStatus] = useState({ state: 'starting', pointCount: 0 });
+    const [gravacaoAtiva, setGravacaoAtiva] = useState(true);
+    const [gravacaoStatus, setGravacaoStatus] = useState('starting');
+    const [gravacaoErro, setGravacaoErro] = useState('');
+    const resultadoPendenteRef = useRef(null);
+    const videoFinalizadoRef = useRef(false);
+    const saidaConfirmadaRef = useRef(false);
+    const [posicaoEscolhida, setPosicaoEscolhida] = useState(
+        () => configuracao.valor?.posicaoEsperada ?? POSICOES.AUTO,
+    );
+    const configuracaoAtiva = useMemo(() => (
+        configuracao.valor
+            ? { ...configuracao.valor, posicaoEsperada: posicaoEscolhida }
+            : null
+    ), [configuracao.valor, posicaoEscolhida]);
     const [sessao, setSessao] = useState(() => criarSessaoExercicio());
     const sessaoRef = useRef(sessao);
-    const corretasRef = useRef(0);
-    const incorretasRef = useRef(0);
+    const motivosErroRef = useRef({});
     const [descansoRestante, setDescansoRestante] = useState(0);
     const descansoAteRef = useRef(0);
     const finalizadoRef = useRef(false);
@@ -108,7 +124,39 @@ export default function ExecutarExercicio({ navigation, route }) {
         return () => clearInterval(timer);
     }, [emDescanso]);
 
+    useEffect(() => {
+        if (permissao !== 'permitida' || !['starting', 'detecting'].includes(cameraStatus.state)) {
+            return undefined;
+        }
+        const timer = setTimeout(() => {
+            setCameraStatus({
+                state: 'error',
+                pointCount: 0,
+                message: 'A câmera demorou para iniciar. Toque em Tentar novamente.',
+            });
+        }, 25000);
+        return () => clearTimeout(timer);
+    }, [cameraAttempt, cameraStatus.state, permissao]);
+
+    useEffect(() => {
+        if (gravacaoStatus !== 'finalizing') return undefined;
+        const timer = setTimeout(() => {
+            resultadoPendenteRef.current = null;
+            finalizadoRef.current = false;
+            setGravacaoStatus('error');
+            setGravacaoErro('O vídeo demorou para finalizar. Reinicie o exercício.');
+            setCameraStatus({ state: 'error', pointCount: 0, message: 'O vídeo demorou para finalizar. Reinicie o exercício.' });
+        }, 20000);
+        return () => clearTimeout(timer);
+    }, [gravacaoStatus]);
+
     useEffect(() => navigation.addListener('beforeRemove', (event) => {
+        if (saidaConfirmadaRef.current) return;
+        if (gravacaoStatus === 'finalizing' && !videoFinalizadoRef.current) {
+            event.preventDefault();
+            Alert.alert('Aguarde', 'O vídeo do exercício está sendo finalizado.');
+            return;
+        }
         if (finalizadoRef.current || acessoPaciente !== true) return;
         event.preventDefault();
         Alert.alert(
@@ -119,32 +167,34 @@ export default function ExecutarExercicio({ navigation, route }) {
                 {
                     text: 'Sair',
                     style: 'destructive',
-                    onPress: () => navigation.dispatch(event.data.action),
+                    onPress: () => {
+                        saidaConfirmadaRef.current = true;
+                        navigation.dispatch(event.data.action);
+                    },
                 },
             ],
         );
-    }), [acessoPaciente, navigation]);
+    }), [acessoPaciente, gravacaoStatus, navigation]);
 
     const receberPose = useCallback((event) => {
         if (
             finalizadoRef.current
-            || !configuracao.valor
+            || !configuracaoAtiva
+            || gravacaoStatus !== 'recording'
             || descansoAteRef.current > Date.now()
         ) return;
 
         const proxima = processarQuadro(
             sessaoRef.current,
             event.nativeEvent.points,
-            configuracao.valor,
+            configuracaoAtiva,
         );
         sessaoRef.current = proxima;
         setSessao(proxima);
 
-        if (proxima.repeticaoContada) {
-            corretasRef.current += 1;
-        }
         if (proxima.tentativaIncorreta) {
-            incorretasRef.current += 1;
+            const motivo = proxima.motivoErro || 'Movimento incorreto.';
+            motivosErroRef.current[motivo] = (motivosErroRef.current[motivo] || 0) + 1;
         }
 
         if (proxima.serieConcluida && !proxima.exercicioConcluido) {
@@ -157,40 +207,91 @@ export default function ExecutarExercicio({ navigation, route }) {
 
         if (proxima.exercicioConcluido) {
             finalizadoRef.current = true;
-            navigation.popTo('Exercicios', {
-                resultadoVisao: {
-                    exercicio,
-                    idAvaliacao,
-                    corretas: corretasRef.current,
-                    incorretas: incorretasRef.current,
-                    erros: `Visão computacional: ${corretasRef.current} repetição(ões) válida(s) e ${incorretasRef.current} tentativa(s) rejeitada(s).`,
-                },
-            });
+            const motivos = Object.entries(motivosErroRef.current)
+                .map(([motivo, vezes]) => `${motivo} (${vezes}x)`)
+                .join(' ');
+            resultadoPendenteRef.current = {
+                exercicio,
+                idAvaliacao,
+                corretas: proxima.repeticoesCorretasTotal,
+                incorretas: proxima.repeticoesIncorretasTotal,
+                erros: `Visão computacional: ${proxima.repeticoesCorretasTotal} válida(s), ${proxima.repeticoesIncorretasTotal} rejeitada(s). ${motivos}`.slice(0, 250),
+            };
+            setGravacaoStatus('finalizing');
+            setGravacaoAtiva(false);
         }
-    }, [configuracao.valor, exercicio, idAvaliacao, navigation]);
+    }, [configuracaoAtiva, exercicio, gravacaoStatus, idAvaliacao]);
+
+    const receberGravacao = useCallback((event) => {
+        const { state, uri, message } = event.nativeEvent;
+        if (state === 'recording') {
+            setGravacaoStatus('recording');
+        } else if (state === 'finalized' && resultadoPendenteRef.current && uri) {
+            videoFinalizadoRef.current = true;
+            setGravacaoStatus('finalized');
+            navigation.popTo('Exercicios', {
+                resultadoVisao: { ...resultadoPendenteRef.current, videoUri: uri },
+            });
+        } else if (state === 'finalized' && uri) {
+            deleteRecording(uri).catch(() => {});
+        } else if (state === 'error') {
+            resultadoPendenteRef.current = null;
+            finalizadoRef.current = false;
+            setGravacaoStatus('error');
+            setGravacaoErro(message || 'Falha ao gravar o vídeo.');
+            setCameraStatus({ state: 'error', pointCount: 0, message: message || 'Falha ao gravar o vídeo.' });
+        }
+    }, [navigation]);
+
+    const receberStatus = useCallback((event) => {
+        if (gravacaoStatus !== 'error') setCameraStatus(event.nativeEvent);
+    }, [gravacaoStatus]);
 
     const reiniciar = useCallback(() => {
         const novaSessao = criarSessaoExercicio();
         sessaoRef.current = novaSessao;
         descansoAteRef.current = 0;
         setDescansoRestante(0);
-        corretasRef.current = 0;
-        incorretasRef.current = 0;
+        motivosErroRef.current = {};
+        resultadoPendenteRef.current = null;
+        videoFinalizadoRef.current = false;
+        finalizadoRef.current = false;
+        setGravacaoStatus('starting');
+        setGravacaoErro('');
+        setGravacaoAtiva(true);
+        setCameraStatus({ state: 'starting', pointCount: 0 });
+        setCameraAttempt((attempt) => attempt + 1);
         setSessao(novaSessao);
     }, []);
 
     const trocarCamera = useCallback(() => {
+        const proxima = criarSessaoExercicio();
+        sessaoRef.current = proxima;
+        setSessao(proxima);
+        motivosErroRef.current = {};
+        descansoAteRef.current = 0;
+        setDescansoRestante(0);
+        setGravacaoStatus('starting');
+        setGravacaoErro('');
+        setCameraStatus({ state: 'starting', pointCount: 0 });
+        setCameraPosition((atual) => (atual === 'front' ? 'back' : 'front'));
+    }, []);
+
+    const escolherPosicao = useCallback((posicao) => {
+        if (posicao === posicaoEscolhida) return;
         const proxima = {
             ...resetarMovimento(sessaoRef.current),
             anguloAtual: null,
             historicoAngulos: [],
-            ultimoQuadroValidoMs: null,
         };
         sessaoRef.current = proxima;
         setSessao(proxima);
-        setCameraStatus({ state: 'starting', pointCount: 0 });
-        setCameraPosition((atual) => (atual === 'front' ? 'back' : 'front'));
-    }, []);
+        setPosicaoEscolhida(posicao);
+    }, [posicaoEscolhida]);
+
+    const tentarNovamente = () => {
+        reiniciar();
+    };
 
     if (acessoPaciente === null) {
         return (
@@ -274,21 +375,28 @@ export default function ExecutarExercicio({ navigation, route }) {
 
     const statusText = {
         starting: 'Iniciando câmera e detector...',
+        detecting: 'Câmera aberta. Iniciando detector de movimentos...',
         searching: 'Afaste o celular e enquadre o corpo inteiro',
         pose: `Corpo detectado: ${cameraStatus.pointCount} pontos`,
         error: cameraStatus.message || 'Erro na câmera ou na detecção',
+        unavailable: cameraStatus.message || 'Instale o novo APK para usar a câmera.',
     }[cameraStatus.state] || 'Iniciando câmera...';
     const articulacao = NOMES_ARTICULACOES[configuracao.valor.numeroArticulacao];
     const alvo = sessao.estadoMovimento === ESTADOS.INICIO
         ? configuracao.valor.anguloFinal
         : configuracao.valor.anguloInicial;
+    const mostrarAviso = gravacaoStatus === 'error' || sessao.tipoMensagem === 'aviso'
+        || ['error', 'unavailable'].includes(cameraStatus.state);
 
     return (
         <View style={styles.cameraScreen}>
             <MovaPoseCamera
+                key={`${cameraPosition}-${cameraAttempt}`}
                 cameraPosition={cameraPosition}
                 onPose={receberPose}
-                onStatus={(event) => setCameraStatus(event.nativeEvent)}
+                onStatus={receberStatus}
+                onRecording={receberGravacao}
+                recordingEnabled={gravacaoAtiva}
                 selectedPoints={[
                     configuracao.valor.pontoA,
                     configuracao.valor.pontoB,
@@ -322,22 +430,49 @@ export default function ExecutarExercicio({ navigation, route }) {
                             <Text style={styles.countText}>
                                 Repetições {sessao.repeticoesRealizadas}/{configuracao.valor.repeticoesPorSerie}
                             </Text>
+                            <Text style={styles.countText}>
+                                Corretas no total {sessao.repeticoesCorretasTotal}
+                            </Text>
+                            <Text style={styles.countText}>
+                                Incorretas no total {sessao.repeticoesIncorretasTotal}
+                            </Text>
                         </View>
                     </View>
 
                     <Text style={styles.stepText}>
                         {ETAPAS[sessao.estadoMovimento]} · alvo {Math.round(alvo)}° ± {Math.round(configuracao.valor.tolerancia)}°
                     </Text>
-                    <Text
-                        accessibilityLiveRegion="polite"
-                        style={[
-                            styles.feedbackText,
-                            (sessao.tipoMensagem === 'aviso' || cameraStatus.state === 'error')
-                                && styles.warningText,
-                        ]}
-                    >
-                        {sessao.mensagemStatus || statusText}
+                    <Text style={styles.recordingText}>
+                        {gravacaoStatus === 'recording'
+                            ? '● Gravando vídeo sem áudio para o fisioterapeuta'
+                            : gravacaoStatus === 'finalizing'
+                                ? 'Finalizando o vídeo...'
+                                : gravacaoStatus === 'error'
+                                    ? 'Gravação interrompida'
+                                : 'Preparando gravação do exercício...'}
                     </Text>
+                    <View style={[styles.feedbackBox, mostrarAviso && styles.feedbackWarning]}>
+                        <Feather
+                            name={mostrarAviso ? 'alert-triangle' : 'activity'}
+                            size={20}
+                            color={mostrarAviso ? '#FFD166' : '#00E88F'}
+                        />
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={[styles.feedbackText, mostrarAviso && styles.warningText]}
+                        >
+                            {gravacaoStatus === 'error'
+                                ? gravacaoErro
+                                : ['error', 'unavailable', 'starting', 'detecting'].includes(cameraStatus.state)
+                                ? statusText
+                                : sessao.mensagemStatus || statusText}
+                        </Text>
+                    </View>
+                    {(cameraStatus.state === 'error' || gravacaoStatus === 'error') && (
+                        <Pressable onPress={tentarNovamente} style={styles.retryButton}>
+                            <Text style={styles.retryButtonText}>Tentar novamente</Text>
+                        </Pressable>
+                    )}
                 </View>
 
                 {!!descansoRestante && (
@@ -349,15 +484,41 @@ export default function ExecutarExercicio({ navigation, route }) {
                     </View>
                 )}
 
-                <View style={styles.bottomActions}>
-                    <Pressable onPress={reiniciar} style={styles.cameraButton}>
-                        <Feather name="refresh-cw" color="#FFFFFF" size={18} />
-                        <Text style={styles.cameraButtonText}>Reiniciar</Text>
-                    </Pressable>
-                    <Pressable onPress={trocarCamera} style={styles.cameraButton}>
-                        <Feather name="repeat" color="#FFFFFF" size={18} />
-                        <Text style={styles.cameraButtonText}>Trocar câmera</Text>
-                    </Pressable>
+                <View style={styles.bottomArea}>
+                    <View style={styles.positionCard}>
+                        <Text style={styles.positionTitle}>
+                            Posição detectada: {NOMES_POSICOES[sessao.posicaoDetectada] || 'Não identificada'}
+                        </Text>
+                        <Text style={styles.positionHint}>
+                            Se a câmera não reconhecer sua posição, selecione como fará o exercício.
+                        </Text>
+                        <View style={styles.positionOptions}>
+                            {Object.values(POSICOES).map((posicao) => (
+                                <Pressable
+                                    key={posicao}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected: posicaoEscolhida === posicao }}
+                                    onPress={() => escolherPosicao(posicao)}
+                                    style={[
+                                        styles.positionOption,
+                                        posicaoEscolhida === posicao && styles.positionOptionSelected,
+                                    ]}
+                                >
+                                    <Text style={styles.positionOptionText}>{NOMES_POSICOES[posicao]}</Text>
+                                </Pressable>
+                            ))}
+                        </View>
+                    </View>
+                    <View style={styles.bottomActions}>
+                        <Pressable disabled={gravacaoStatus === 'finalizing'} onPress={reiniciar} style={styles.cameraButton}>
+                            <Feather name="refresh-cw" color="#FFFFFF" size={18} />
+                            <Text style={styles.cameraButtonText}>Reiniciar</Text>
+                        </Pressable>
+                        <Pressable disabled={gravacaoStatus === 'finalizing'} onPress={trocarCamera} style={styles.cameraButton}>
+                            <Feather name="repeat" color="#FFFFFF" size={18} />
+                            <Text style={styles.cameraButtonText}>Trocar câmera</Text>
+                        </Pressable>
+                    </View>
                 </View>
             </SafeAreaView>
         </View>
@@ -378,11 +539,24 @@ const styles = StyleSheet.create({
     countBlock: { flex: 1 },
     countText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', marginVertical: 2 },
     stepText: { color: '#FFFFFF', fontSize: 13, marginTop: 3 },
-    feedbackText: { color: '#00E88F', fontSize: 13, marginTop: 6 },
+    recordingText: { color: '#FFD166', fontSize: 12, fontWeight: '700', marginTop: 6 },
+    feedbackBox: { alignItems: 'center', backgroundColor: 'rgba(0, 232, 143, 0.12)', borderRadius: 10, flexDirection: 'row', gap: 10, marginTop: 10, padding: 10 },
+    feedbackWarning: { backgroundColor: 'rgba(255, 209, 102, 0.14)' },
+    feedbackText: { color: '#00E88F', flex: 1, fontSize: 15, fontWeight: '700', lineHeight: 20 },
     warningText: { color: '#FFD166' },
+    retryButton: { alignSelf: 'flex-start', borderColor: '#FFD166', borderRadius: 8, borderWidth: 1, marginTop: 10, paddingHorizontal: 14, paddingVertical: 8 },
+    retryButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
     restCard: { alignItems: 'center', alignSelf: 'center', backgroundColor: 'rgba(6, 18, 33, 0.94)', borderRadius: 18, paddingHorizontal: 28, paddingVertical: 20 },
     restTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
     restTime: { color: '#00E88F', fontSize: 36, fontWeight: '800', marginTop: 5 },
+    bottomArea: { gap: 10 },
+    positionCard: { backgroundColor: 'rgba(6, 18, 33, 0.9)', borderRadius: 14, padding: 12 },
+    positionTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+    positionHint: { color: '#B8C7D9', fontSize: 12, marginTop: 3 },
+    positionOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 9 },
+    positionOption: { borderColor: '#8FA3BA', borderRadius: 16, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 7 },
+    positionOptionSelected: { backgroundColor: '#146BE8', borderColor: '#146BE8' },
+    positionOptionText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
     bottomActions: { flexDirection: 'row', gap: 10 },
     cameraButton: { alignItems: 'center', backgroundColor: 'rgba(6, 18, 33, 0.9)', borderColor: '#00E88F', borderRadius: 24, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 8, justifyContent: 'center', padding: 13 },
     cameraButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },

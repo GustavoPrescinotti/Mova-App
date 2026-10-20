@@ -70,8 +70,9 @@ export async function apiRequest(path, options = {}) {
         options.body?.constructor?.name === 'FormData' ||
         Boolean(options.body && typeof options.body.append === 'function');
 
-    // Permite um tempo limite estendido (45s) para uploads de foto ou 20s para chamadas normais.
-    const effectiveTimeoutMs = isFormData ? 45000 : REQUEST_TIMEOUT_MS;
+    // Permite timeout específico para arquivos grandes; uploads comuns continuam com 45s.
+    const { timeoutMs, ...requestOptions } = options;
+    const effectiveTimeoutMs = timeoutMs || (isFormData ? 45000 : REQUEST_TIMEOUT_MS);
     // Agenda o cancelamento da requisição após o tempo limite estipulado.
     const timeout = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
@@ -79,7 +80,7 @@ export async function apiRequest(path, options = {}) {
         // Executa a chamada HTTP utilizando o fetch nativo.
         const response = await fetch(`${API_URL}${path}`, {
             // Propaga as opções customizadas (method, body, etc.).
-            ...options,
+            ...requestOptions,
             // Configura os cabeçalhos HTTP necessários.
             headers: {
                 // Solicita retorno em formato JSON.

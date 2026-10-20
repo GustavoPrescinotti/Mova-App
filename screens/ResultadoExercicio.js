@@ -11,7 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/AccessibleText';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
-import { compararAvaliacao, resumirDor } from '../services/resultadoAvaliacao';
+import {
+    calcularQualidadeExecucao,
+    compararAvaliacao,
+    resumirDor,
+} from '../services/resultadoAvaliacao';
 import { getSession } from '../services/usuario/usuarioStorage';
 
 const APRESENTACAO = {
@@ -20,9 +24,17 @@ const APRESENTACAO = {
     igual: { cor: '#52637C', fundo: '#EEF2F6', icone: 'minus', texto: 'Permaneceu igual' },
 };
 
+const QUALIDADE = {
+    excelente: { cor: '#087A50', fundo: '#DDF7EA' },
+    boa: { cor: '#146BE8', fundo: '#E5F0FF' },
+    regular: { cor: '#9A6700', fundo: '#FFF3CD' },
+    precisa_melhorar: { cor: '#B42318', fundo: '#FEECEB' },
+    nao_avaliada: { cor: '#52637C', fundo: '#EEF2F6' },
+};
+
 export default function ResultadoExercicio({ navigation, route }) {
     const [acessoPaciente, setAcessoPaciente] = useState(null);
-    const { exercicio, antes, depois, resultado } = route.params || {};
+    const { exercicio, antes, depois, resultado, medidoPelaCamera = false } = route.params || {};
 
     useEffect(() => {
         let ativo = true;
@@ -41,6 +53,11 @@ export default function ResultadoExercicio({ navigation, route }) {
         [antes, depois],
     );
     const resumoDor = useMemo(() => resumirDor(antes, depois), [antes, depois]);
+    const desempenho = useMemo(
+        () => calcularQualidadeExecucao(resultado?.corretas, resultado?.incorretas),
+        [resultado?.corretas, resultado?.incorretas],
+    );
+    const visualQualidade = QUALIDADE[desempenho.nivel];
 
     if (acessoPaciente === null) {
         return (
@@ -116,13 +133,28 @@ export default function ResultadoExercicio({ navigation, route }) {
                 <View style={styles.cameraCard}>
                     <View style={styles.cameraTituloLinha}>
                         <Feather name="camera" color="#146BE8" size={20} />
-                        <Text style={styles.cameraTitulo}>Medição da visão computacional</Text>
+                        <Text style={styles.cameraTitulo}>
+                            {medidoPelaCamera ? 'Medição da visão computacional' : 'Execução informada pelo paciente'}
+                        </Text>
+                    </View>
+                    <View style={styles.desempenhoLinha}>
+                        <View>
+                            <Text style={styles.percentualLegenda}>Percentual de acerto</Text>
+                            <Text style={styles.percentualValor}>
+                                {desempenho.percentual == null ? '—' : `${desempenho.percentual}%`}
+                            </Text>
+                        </View>
+                        <View style={[styles.qualidadeBadge, { backgroundColor: visualQualidade.fundo }]}>
+                            <Text style={[styles.qualidadeTexto, { color: visualQualidade.cor }]}>
+                                {desempenho.qualidade}
+                            </Text>
+                        </View>
                     </View>
                     <Text style={styles.cameraTexto}>
                         Repetições corretas: {resultado?.corretas ?? 0}
                     </Text>
                     <Text style={styles.cameraTexto}>
-                        Tentativas rejeitadas: {resultado?.incorretas ?? 0}
+                        Repetições incorretas: {resultado?.incorretas ?? 0}
                     </Text>
                 </View>
 
@@ -168,6 +200,11 @@ const styles = StyleSheet.create({
     cameraCard: { backgroundColor: '#EEF6FF', borderRadius: 14, marginTop: 8, padding: 15 },
     cameraTituloLinha: { alignItems: 'center', flexDirection: 'row', gap: 8 },
     cameraTitulo: { color: '#10264A', fontWeight: '800' },
+    desempenhoLinha: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, marginTop: 14 },
+    percentualLegenda: { color: '#52637C', fontSize: 12 },
+    percentualValor: { color: '#10264A', fontSize: 30, fontWeight: '800', marginTop: 2 },
+    qualidadeBadge: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 },
+    qualidadeTexto: { fontSize: 13, fontWeight: '800' },
     cameraTexto: { color: '#52637C', marginTop: 7 },
     avisoCard: { alignItems: 'flex-start', flexDirection: 'row', gap: 9, marginTop: 16, paddingHorizontal: 4 },
     avisoTexto: { color: '#52637C', flex: 1, fontSize: 12, lineHeight: 18 },

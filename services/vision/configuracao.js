@@ -1,4 +1,5 @@
 import { obterNumeroArticulacao, obterPontosAngulo } from './pose.js';
+import { normalizarPosicao } from './posicoes.js';
 
 export const TOLERANCIA_PADRAO = 15;
 
@@ -54,6 +55,9 @@ export function prepararConfiguracao(exercicio) {
 
     return {
         nome: exercicio.nome || 'Exercício',
+        posicaoEsperada: normalizarPosicao(
+            exercicio.posicao_corporal ?? exercicio.posicao ?? exercicio.postura,
+        ),
         numeroArticulacao,
         anguloInicial,
         anguloFinal,

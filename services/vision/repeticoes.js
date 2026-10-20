@@ -34,12 +34,25 @@ export function criarEstadoExercicio() {
         estadoMovimento: ESTADOS.AGUARDANDO,
         serieAtual: 1,
         repeticoesRealizadas: 0,
+        repeticoesCorretasTotal: 0,
+        repeticoesIncorretasTotal: 0,
         exercicioConcluido: false,
         framesConfirmacao: 0,
         inicioRepeticaoMs: null,
         tempoRepeticao: 0,
         mensagemStatus: '',
         tipoMensagem: 'normal',
+        saiuDaPosicaoInicial: false,
+        framesForaInicial: 0,
+        framesRetornoIncompleto: 0,
+        referenciaPostura: null,
+        framesPosturaIncorreta: 0,
+        motivoPosturaIncorreta: null,
+        motivoErro: null,
+        posicaoDetectada: null,
+        posicaoCandidata: null,
+        framesPosicao: 0,
+        ultimaPosicaoValidaMs: null,
     };
 }
 
@@ -86,6 +99,7 @@ export function registrarRepeticaoValida(estadoAtual, repeticoesPorSerie, totalS
     const novoEstado = {
         ...estadoAtual,
         repeticoesRealizadas: estadoAtual.repeticoesRealizadas + 1,
+        repeticoesCorretasTotal: estadoAtual.repeticoesCorretasTotal + 1,
     };
 
     if (novoEstado.repeticoesRealizadas < repeticoesPorSerie) {
@@ -118,5 +132,11 @@ export function resetarMovimento(estadoAtual) {
         framesConfirmacao: 0,
         inicioRepeticaoMs: null,
         tempoRepeticao: 0,
+        saiuDaPosicaoInicial: false,
+        framesForaInicial: 0,
+        framesRetornoIncompleto: 0,
+        referenciaPostura: null,
+        framesPosturaIncorreta: 0,
+        motivoPosturaIncorreta: null,
     };
 }

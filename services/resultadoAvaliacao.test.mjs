@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compararAvaliacao, resumirDor } from './resultadoAvaliacao.js';
+import {
+    calcularQualidadeExecucao,
+    compararAvaliacao,
+    resumirDor,
+} from './resultadoAvaliacao.js';
 
 test('compara melhora, piora e valor igual após o exercício', () => {
     const comparacoes = compararAvaliacao(
@@ -42,5 +46,28 @@ test('informa quando a dor aumentou ou permaneceu igual', () => {
             { dor: '5', desconforto: '1', dificuldade: '1' },
         ),
         'Sua dor permaneceu igual após o exercício.',
+    );
+});
+
+test('calcula o percentual e a qualidade de cada execução', () => {
+    assert.deepEqual(
+        calcularQualidadeExecucao(9, 1),
+        { percentual: 90, qualidade: 'Excelente', nivel: 'excelente' },
+    );
+    assert.deepEqual(
+        calcularQualidadeExecucao(3, 1),
+        { percentual: 75, qualidade: 'Boa', nivel: 'boa' },
+    );
+    assert.deepEqual(
+        calcularQualidadeExecucao(3, 2),
+        { percentual: 60, qualidade: 'Regular', nivel: 'regular' },
+    );
+    assert.deepEqual(
+        calcularQualidadeExecucao(2, 3),
+        { percentual: 40, qualidade: 'Precisa melhorar', nivel: 'precisa_melhorar' },
+    );
+    assert.deepEqual(
+        calcularQualidadeExecucao(0, 0),
+        { percentual: null, qualidade: 'Não avaliada', nivel: 'nao_avaliada' },
     );
 });

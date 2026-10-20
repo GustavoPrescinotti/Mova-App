@@ -35,3 +35,28 @@ export function resumirDor(antes, depois) {
     }
     return 'Sua dor permaneceu igual após o exercício.';
 }
+
+export function calcularQualidadeExecucao(corretas, incorretas) {
+    const repeticoesCorretas = Number(corretas);
+    const repeticoesIncorretas = Number(incorretas);
+
+    if (
+        !Number.isFinite(repeticoesCorretas)
+        || !Number.isFinite(repeticoesIncorretas)
+        || repeticoesCorretas < 0
+        || repeticoesIncorretas < 0
+    ) {
+        return { percentual: null, qualidade: 'Não avaliada', nivel: 'nao_avaliada' };
+    }
+
+    const totalTentativas = repeticoesCorretas + repeticoesIncorretas;
+    if (totalTentativas === 0) {
+        return { percentual: null, qualidade: 'Não avaliada', nivel: 'nao_avaliada' };
+    }
+
+    const percentual = Math.round((repeticoesCorretas / totalTentativas) * 100);
+    if (percentual >= 90) return { percentual, qualidade: 'Excelente', nivel: 'excelente' };
+    if (percentual >= 75) return { percentual, qualidade: 'Boa', nivel: 'boa' };
+    if (percentual >= 60) return { percentual, qualidade: 'Regular', nivel: 'regular' };
+    return { percentual, qualidade: 'Precisa melhorar', nivel: 'precisa_melhorar' };
+}

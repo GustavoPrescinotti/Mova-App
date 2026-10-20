@@ -13,7 +13,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
 import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
-import { finalizarAvaliacao, iniciarAvaliacao, meuHistoricoPlano, meuPlano, meusExercicios } from '../services/sprintMobile';
+import { enviarVideoAvaliacao, finalizarAvaliacao, iniciarAvaliacao, meuHistoricoPlano, meuPlano, meusExercicios } from '../services/sprintMobile';
+import { deleteRecording } from '../modules/mova-pose-camera';
 import { validarConfiguracaoVisao } from '../services/vision';
 
 const CAMPOS = [
@@ -97,6 +98,7 @@ export default function Exercicios({ navigation, route }) {
     const [depois, setDepois] = useState({ dor: '', desconforto: '', dificuldade: '' });
     const [resultado, setResultado] = useState({ corretas: '', incorretas: '', erros: '' });
     const [resultadoDaCamera, setResultadoDaCamera] = useState(false);
+    const [videoUri, setVideoUri] = useState(null);
     const [historico, setHistorico] = useState([]);
     const [estadoPlano, setEstadoPlano] = useState('ativo');
 
@@ -113,6 +115,7 @@ export default function Exercicios({ navigation, route }) {
             erros: retorno.erros || '',
         });
         setResultadoDaCamera(true);
+        setVideoUri(retorno.videoUri || null);
         navigation.setParams({ resultadoVisao: undefined });
     }, [navigation, route.params?.resultadoVisao]));
 
@@ -177,7 +180,12 @@ export default function Exercicios({ navigation, route }) {
                 antes: { ...antes },
                 depois: { ...depois },
                 resultado: { ...resultado },
+                medidoPelaCamera: resultadoDaCamera,
             };
+            if (resultadoDaCamera) {
+                if (!videoUri) throw new Error('O vídeo do exercício não foi finalizado. Refaça a execução pela câmera.');
+                await enviarVideoAvaliacao(idAvaliacao, videoUri);
+            }
             await finalizarAvaliacao(idAvaliacao, {
                 ...depois,
                 repeticoes_corretas: Number(resultado.corretas),
@@ -190,12 +198,39 @@ export default function Exercicios({ navigation, route }) {
             setDepois({ dor: '', desconforto: '', dificuldade: '' });
             setResultado({ corretas: '', incorretas: '', erros: '' });
             setResultadoDaCamera(false);
+            if (videoUri) deleteRecording(videoUri).catch(() => {});
+            setVideoUri(null);
             carregar().catch(() => {});
             navigation.navigate('ResultadoExercicio', avaliacaoConcluida);
         } catch (falha) {
             Alert.alert('Não foi possível finalizar', falha.message);
         } finally {
             setOcupado(false);
+        }
+    }
+
+    function escolherExercicio(exercicio) {
+        const selecionar = () => {
+            if (videoUri) deleteRecording(videoUri).catch(() => {});
+            setSelecionado(exercicio);
+            setIdAvaliacao(null);
+            setAntes({ dor: '', desconforto: '', dificuldade: '' });
+            setDepois({ dor: '', desconforto: '', dificuldade: '' });
+            setResultado({ corretas: '', incorretas: '', erros: '' });
+            setResultadoDaCamera(false);
+            setVideoUri(null);
+        };
+        if (videoUri) {
+            Alert.alert(
+                'Descartar vídeo não enviado?',
+                'A gravação atual ainda não foi salva no histórico. Ao mudar de exercício, ela será descartada.',
+                [
+                    { text: 'Continuar avaliação', style: 'cancel' },
+                    { text: 'Descartar e mudar', style: 'destructive', onPress: selecionar },
+                ],
+            );
+        } else {
+            selecionar();
         }
     }
 
@@ -230,12 +265,20 @@ export default function Exercicios({ navigation, route }) {
                                         <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
                                         <ComparacaoNotas antes={antes} depois={depois} />
                                         <Text style={styles.subtitulo}>{resultadoDaCamera ? 'Resultado medido pela câmera' : 'Resultado informado por você'}</Text>
+                                        {resultadoDaCamera && <Text style={styles.detalhe}>O vídeo será enviado com segurança ao salvar. Ficará disponível por 30 dias no histórico do fisioterapeuta.</Text>}
                                         <TextInput accessibilityLabel="Repetições corretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições corretas" value={resultado.corretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, corretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />
                                         <TextInput accessibilityLabel="Repetições incorretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições incorretas" value={resultado.incorretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, incorretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />
                                         <TextInput accessibilityLabel="Erros ou observações" placeholder="Erros ou observações (opcional)" value={resultado.erros} onChangeText={(valor) => setResultado((atual) => ({ ...atual, erros: valor }))} maxLength={500} multiline style={styles.resultadoEntrada} />
                                     </>
                                 ) : (
-                                    <Notas titulo="Antes do exercício" notas={antes} mudar={setAntes} />
+                                    <>
+                                        <Notas titulo="Antes do exercício" notas={antes} mudar={setAntes} />
+                                        {validarConfiguracaoVisao(exercicio).disponivel && Platform.OS === 'android' && (
+                                            <Text style={styles.detalhe}>
+                                                A execução será gravada em vídeo, sem áudio, para análise do fisioterapeuta. O vídeo ficará disponível por 30 dias.
+                                            </Text>
+                                        )}
+                                    </>
                                 )}
                                 <Pressable disabled={ocupado} onPress={idAvaliacao ? registrarDepois : registrarAntes} style={styles.botao}>
                                     <Text style={styles.textoBotao}>
@@ -248,7 +291,7 @@ export default function Exercicios({ navigation, route }) {
                                 </Pressable>
                             </>
                         ) : (
-                            <Pressable onPress={() => { setSelecionado(exercicio); setIdAvaliacao(null); setResultadoDaCamera(false); }} style={styles.botao}>
+                            <Pressable onPress={() => escolherExercicio(exercicio)} style={styles.botao}>
                                 <Text style={styles.textoBotao}>Iniciar exercício</Text>
                             </Pressable>
                         )}
@@ -258,7 +301,8 @@ export default function Exercicios({ navigation, route }) {
                     <Text style={styles.titulo}>Últimas execuções</Text>
                     {historico.map((registro) => <Text key={registro.id_avaliacao} style={styles.detalhe}>
                         {registro.exercicio} · {new Date(registro.data).toLocaleDateString('pt-BR')}
-                        {registro.percentual_acerto == null ? '' : ` · ${registro.percentual_acerto}% de acerto informado`}
+                        {registro.percentual_acerto == null ? '' : ` · ${registro.percentual_acerto}% de acerto`}
+                        {!registro.qualidade_execucao ? '' : ` · ${registro.qualidade_execucao}`}
                     </Text>)}
                 </View>}
             </ScrollView>

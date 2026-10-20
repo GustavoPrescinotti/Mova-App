@@ -42,6 +42,18 @@ export const iniciarAvaliacao = (id, notas) => authenticatedRequest(
 export const finalizarAvaliacao = (id, notas) => authenticatedRequest(
     `/mobile/me/avaliacoes/${id}/finalizar`, { method: 'PUT', body: jsonBody(notas) },
 );
+export const enviarVideoAvaliacao = (id, uri) => {
+    const formData = new FormData();
+    formData.append('video', {
+        uri,
+        name: `avaliacao-${id}.mp4`,
+        type: 'video/mp4',
+    });
+    return authenticatedRequest(
+        `/mobile/me/avaliacoes/${id}/video`,
+        { method: 'POST', body: formData, timeoutMs: 180000 },
+    );
+};
 export const planoPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${id}/plano`);
 export const modelosPlano = () => authenticatedRequest('/planos/modelos');
 export const detalhesModeloPlano = (id) => authenticatedRequest(`/planos/modelos/${id}`);

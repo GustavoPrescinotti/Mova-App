@@ -1,19 +1,43 @@
-import { requireNativeViewManager } from 'expo-modules-core';
-import React from 'react';
+import { requireNativeModule, requireNativeViewManager } from 'expo-modules-core';
+import React, { useEffect } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
 let NativeView;
 
-export default function MovaPoseCamera(props) {
-    if (Platform.OS !== 'android') return null;
+export async function deleteRecording(uri) {
+    if (Platform.OS !== 'android' || !uri) return false;
+    return requireNativeModule('MovaPoseCamera').deleteRecording(uri);
+}
 
-    try {
-        NativeView ||= requireNativeViewManager('MovaPoseCamera');
-    } catch {
+export default function MovaPoseCamera(props) {
+    const { onStatus } = props;
+    let unavailable = false;
+    if (Platform.OS === 'android') {
+        try {
+            NativeView ||= requireNativeViewManager('MovaPoseCamera');
+        } catch {
+            unavailable = true;
+        }
+    }
+
+    useEffect(() => {
+        if (unavailable) {
+            onStatus?.({
+                nativeEvent: {
+                    state: 'unavailable',
+                    pointCount: 0,
+                    message: 'Esta instalação não contém a câmera de visão computacional. Instale o novo APK do Mova.',
+                },
+            });
+        }
+    }, [onStatus, unavailable]);
+
+    if (Platform.OS !== 'android') return null;
+    if (unavailable) {
         return (
-            <View style={styles.unavailable}>
+            <View style={[styles.unavailable, props.style]}>
                 <Text style={styles.unavailableText}>
-                    Recompile o aplicativo Android para ativar a visão computacional.
+                    Instale o novo APK do Mova para ativar a visão computacional.
                 </Text>
             </View>
         );
