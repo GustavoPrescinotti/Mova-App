@@ -23,6 +23,7 @@ import EditarPaciente from "./screens/EditarPaciente";
 import CadastrarPaciente from "./screens/CadastrarPaciente";
 import Exercicios from "./screens/Exercicios";
 import ExecutarExercicio from "./screens/ExecutarExercicio";
+import ResultadoExercicio from "./screens/ResultadoExercicio";
 import ExerciciosFisioterapeuta from "./screens/ExerciciosFisioterapeuta";
 import CadastrarExercicio from "./screens/CadastrarExercicio";
 import EditarExercicio from "./screens/EditarExercicio";
@@ -46,6 +47,14 @@ import MinhaEvolucao from "./screens/MinhaEvolucao";
 import EvolucaoPaciente from "./screens/EvolucaoPaciente";
 import Chat from "./screens/Chat";
 import Acessibilidade from "./screens/Acessibilidade";
+import AdminFisioterapeutas from "./screens/AdminFisioterapeutas";
+import CadastrarFisioterapeuta from "./screens/CadastrarFisioterapeuta";
+import EditarFisioterapeuta from "./screens/EditarFisioterapeuta";
+import AdminUsuarios from "./screens/AdminUsuarios";
+import AdminAdministradores from "./screens/AdminAdministradores";
+import CadastrarAdministrador from "./screens/CadastrarAdministrador";
+import EditarAdministrador from "./screens/EditarAdministrador";
+
 
 // Cria a instância do navegador em pilha (Stack Navigator).
 const Stack = createNativeStackNavigator();
@@ -67,9 +76,19 @@ const screens = [
     { name: "Dashboard", component: Dashboard },
     // Área inicial de contas administrativas.
     { name: "DashboardAdministrador", component: DashboardAdministrador },
+    // Gestão administrativa completa
+    { name: "AdminFisioterapeutas", component: AdminFisioterapeutas },
+    { name: "CadastrarFisioterapeuta", component: CadastrarFisioterapeuta },
+    { name: "EditarFisioterapeuta", component: EditarFisioterapeuta },
+    { name: "AdminUsuarios", component: AdminUsuarios },
+    { name: "AdminAdministradores", component: AdminAdministradores },
+    { name: "CadastrarAdministrador", component: CadastrarAdministrador },
+    { name: "EditarAdministrador", component: EditarAdministrador },
+
     // Catálogo e acompanhamento de exercícios prescritos para o paciente.
     { name: "Exercicios", component: Exercicios },
     { name: "ExecutarExercicio", component: ExecutarExercicio },
+    { name: "ResultadoExercicio", component: ResultadoExercicio },
     { name: "MinhaAgenda", component: MinhaAgenda },
     { name: "MinhaEvolucao", component: MinhaEvolucao },
     { name: "EvolucaoPaciente", component: EvolucaoPaciente },

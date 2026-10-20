@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../components/AccessibleText';
 import MovaPoseCamera from '../modules/mova-pose-camera';
+import { getSession } from '../services/usuario/usuarioStorage';
 import {
     criarSessaoExercicio,
     ESTADOS,
@@ -30,6 +31,7 @@ const ETAPAS = {
 
 export default function ExecutarExercicio({ navigation, route }) {
     const { exercicio, idAvaliacao } = route.params || {};
+    const [acessoPaciente, setAcessoPaciente] = useState(null);
     const configuracao = useMemo(() => {
         try {
             return { valor: prepararConfiguracao(exercicio), erro: '' };
@@ -51,6 +53,18 @@ export default function ExecutarExercicio({ navigation, route }) {
     const descansoAteRef = useRef(0);
     const finalizadoRef = useRef(false);
     const emDescanso = descansoRestante > 0;
+
+    useEffect(() => {
+        let ativo = true;
+        getSession()
+            .then((sessao) => {
+                if (ativo) setAcessoPaciente(Number(sessao?.user?.profileType) === 0);
+            })
+            .catch(() => {
+                if (ativo) setAcessoPaciente(false);
+            });
+        return () => { ativo = false; };
+    }, []);
 
     const solicitarCamera = useCallback(async () => {
         if (Platform.OS !== 'android') return;
@@ -75,11 +89,12 @@ export default function ExecutarExercicio({ navigation, route }) {
     }, []);
 
     useEffect(() => {
+        if (acessoPaciente !== true) return undefined;
         const timer = setTimeout(() => {
             solicitarCamera().catch(() => setPermissao('negada'));
         }, 0);
         return () => clearTimeout(timer);
-    }, [solicitarCamera]);
+    }, [acessoPaciente, solicitarCamera]);
 
     useEffect(() => {
         if (!descansoAteRef.current) return undefined;
@@ -94,7 +109,7 @@ export default function ExecutarExercicio({ navigation, route }) {
     }, [emDescanso]);
 
     useEffect(() => navigation.addListener('beforeRemove', (event) => {
-        if (finalizadoRef.current) return;
+        if (finalizadoRef.current || acessoPaciente !== true) return;
         event.preventDefault();
         Alert.alert(
             'Interromper exercício?',
@@ -108,7 +123,7 @@ export default function ExecutarExercicio({ navigation, route }) {
                 },
             ],
         );
-    }), [navigation]);
+    }), [acessoPaciente, navigation]);
 
     const receberPose = useCallback((event) => {
         if (
@@ -176,6 +191,30 @@ export default function ExecutarExercicio({ navigation, route }) {
         setCameraStatus({ state: 'starting', pointCount: 0 });
         setCameraPosition((atual) => (atual === 'front' ? 'back' : 'front'));
     }, []);
+
+    if (acessoPaciente === null) {
+        return (
+            <SafeAreaView style={styles.fallback}>
+                <ActivityIndicator color="#146BE8" size="large" />
+                <Text style={styles.fallbackText}>Verificando o perfil do paciente...</Text>
+            </SafeAreaView>
+        );
+    }
+
+    if (!acessoPaciente) {
+        return (
+            <SafeAreaView style={styles.fallback}>
+                <Feather name="lock" size={38} color="#B42318" />
+                <Text style={styles.fallbackTitle}>Visão exclusiva do paciente</Text>
+                <Text style={styles.fallbackText}>
+                    A câmera para executar os exercícios só pode ser usada pelo perfil do paciente.
+                </Text>
+                <Pressable onPress={() => navigation.goBack()} style={styles.primaryButton}>
+                    <Text style={styles.primaryButtonText}>Voltar</Text>
+                </Pressable>
+            </SafeAreaView>
+        );
+    }
 
     if (!exercicio || !idAvaliacao || configuracao.erro) {
         return (

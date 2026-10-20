@@ -148,6 +148,11 @@ export default function Exercicios({ navigation, route }) {
                     exercicio: selecionado,
                     idAvaliacao: resposta.id_avaliacao,
                 });
+            } else if (Platform.OS === 'android') {
+                Alert.alert(
+                    'Visão computacional indisponível',
+                    visao.motivo || 'O exercício ainda não possui uma configuração válida para a câmera.',
+                );
             }
         } catch (falha) {
             Alert.alert('Não foi possível iniciar', falha.message);
@@ -167,20 +172,26 @@ export default function Exercicios({ navigation, route }) {
         }
         setOcupado(true);
         try {
+            const avaliacaoConcluida = {
+                exercicio: selecionado,
+                antes: { ...antes },
+                depois: { ...depois },
+                resultado: { ...resultado },
+            };
             await finalizarAvaliacao(idAvaliacao, {
                 ...depois,
                 repeticoes_corretas: Number(resultado.corretas),
                 repeticoes_incorretas: Number(resultado.incorretas),
                 erros: resultado.erros.trim(),
             });
-            Alert.alert('Concluído', 'Suas respostas antes e depois foram registradas.');
             setSelecionado(null);
             setIdAvaliacao(null);
             setAntes({ dor: '', desconforto: '', dificuldade: '' });
             setDepois({ dor: '', desconforto: '', dificuldade: '' });
             setResultado({ corretas: '', incorretas: '', erros: '' });
             setResultadoDaCamera(false);
-            carregar();
+            carregar().catch(() => {});
+            navigation.navigate('ResultadoExercicio', avaliacaoConcluida);
         } catch (falha) {
             Alert.alert('Não foi possível finalizar', falha.message);
         } finally {
@@ -229,7 +240,7 @@ export default function Exercicios({ navigation, route }) {
                                 <Pressable disabled={ocupado} onPress={idAvaliacao ? registrarDepois : registrarAntes} style={styles.botao}>
                                     <Text style={styles.textoBotao}>
                                         {idAvaliacao
-                                            ? 'Concluir e salvar'
+                                            ? 'Salvar e ver resultado'
                                             : validarConfiguracaoVisao(exercicio).disponivel && Platform.OS === 'android'
                                                 ? 'Registrar antes e abrir câmera'
                                                 : 'Registrar antes e começar'}

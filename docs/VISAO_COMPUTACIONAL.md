@@ -28,7 +28,17 @@ O atendimento do exercício acontece em três etapas, sempre para o exercício s
 2. As quantidades de repetições corretas e incorretas são preenchidas pela visão computacional e ficam bloqueadas para edição manual.
 3. O paciente informa novamente as notas de **dor**, **desconforto** e **dificuldade**.
 4. Enquanto as notas são preenchidas, o aplicativo compara os valores com a avaliação inicial e informa se cada item melhorou, piorou ou permaneceu igual.
-5. Ao tocar em **Concluir e salvar**, o aplicativo finaliza a avaliação no backend com as notas antes e depois, as repetições medidas e o resumo dos erros detectados.
+5. Ao tocar em **Salvar e ver resultado**, o aplicativo finaliza a avaliação no backend com as notas antes e depois, as repetições medidas e o resumo dos erros detectados.
+
+### 4. Resultado da melhora
+
+1. Depois de salvar as notas finais, o paciente é levado para a tela **Resultado do exercício**.
+2. A tela mostra os valores antes e depois de dor, desconforto e dificuldade.
+3. Cada indicador informa claramente se melhorou, aumentou ou permaneceu igual.
+4. As repetições corretas e as tentativas rejeitadas pela câmera também são apresentadas.
+5. O resultado é identificado como autorrelato do paciente e não substitui a avaliação clínica do fisioterapeuta.
+
+A execução com câmera e a tela de resultado são exclusivas do perfil do paciente. O fisioterapeuta configura a prescrição e os parâmetros do exercício, mas não acessa a execução por visão computacional.
 
 Se a câmera não estiver disponível ou o exercício ainda não possuir configuração de visão, o aplicativo mantém o fluxo manual para que o paciente consiga concluir a avaliação.
 
