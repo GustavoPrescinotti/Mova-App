@@ -1,4 +1,5 @@
 import { authenticatedRequest, jsonBody } from './authenticatedApi';
+import { File } from 'expo-file-system';
 
 export const meusExercicios = () => authenticatedRequest('/mobile/me/exercicios');
 export const meuPlano = () => authenticatedRequest('/mobile/me/plano');
@@ -43,12 +44,12 @@ export const finalizarAvaliacao = (id, notas) => authenticatedRequest(
     `/mobile/me/avaliacoes/${id}/finalizar`, { method: 'PUT', body: jsonBody(notas) },
 );
 export const enviarVideoAvaliacao = (id, uri) => {
+    const video = new File(uri);
+    if (!video.exists || video.size === 0) {
+        throw new Error('O vídeo gravado não está disponível. Refaça a execução pela câmera.');
+    }
     const formData = new FormData();
-    formData.append('video', {
-        uri,
-        name: `avaliacao-${id}.mp4`,
-        type: 'video/mp4',
-    });
+    formData.append('video', video);
     return authenticatedRequest(
         `/mobile/me/avaliacoes/${id}/video`,
         { method: 'POST', body: formData, timeoutMs: 180000 },
