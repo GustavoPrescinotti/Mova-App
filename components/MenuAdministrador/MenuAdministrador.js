@@ -34,6 +34,12 @@ const tabs = [
         screen: 'AdminAdministradores',
         icon: 'shield',
     },
+    {
+        id: 'Auditoria',
+        label: 'Auditoria',
+        screen: 'AdminAuditoria',
+        icon: 'file-text',
+    },
 ];
 
 export default function MenuAdministrador({ navigation, activeTab = 'Home' }) {

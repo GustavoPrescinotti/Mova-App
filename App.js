@@ -54,6 +54,7 @@ import AdminUsuarios from "./screens/AdminUsuarios";
 import AdminAdministradores from "./screens/AdminAdministradores";
 import CadastrarAdministrador from "./screens/CadastrarAdministrador";
 import EditarAdministrador from "./screens/EditarAdministrador";
+import AdminAuditoria from "./screens/AdminAuditoria";
 
 
 // Cria a instância do navegador em pilha (Stack Navigator).
@@ -84,6 +85,7 @@ const screens = [
     { name: "AdminAdministradores", component: AdminAdministradores },
     { name: "CadastrarAdministrador", component: CadastrarAdministrador },
     { name: "EditarAdministrador", component: EditarAdministrador },
+    { name: "AdminAuditoria", component: AdminAuditoria },
 
     // Catálogo e acompanhamento de exercícios prescritos para o paciente.
     { name: "Exercicios", component: Exercicios },
