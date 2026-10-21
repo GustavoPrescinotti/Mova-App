@@ -3,7 +3,7 @@ import { createNavigationContainerRef, NavigationContainer } from "@react-naviga
 // Importa o criador de pilha nativa de telas para transições fluidas e performáticas.
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React, { useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { prepararNotificacoesLocais } from "./services/localNotifications";
@@ -197,20 +197,29 @@ export default function App() {
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
         <SafeAreaProvider>
-            <AccessibilityProvider>
-                <NavigationContainer ref={navigationRef}>
-                    {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
-                    <Stack.Navigator
-                        initialRouteName="Home"
-                        screenOptions={{ headerShown: false }}
-                    >
-                        {/* Itera sobre a lista de telas registrando cada Stack.Screen dinamicamente. */}
-                        {screens.map((screen) => (
-                            <Stack.Screen key={screen.name} {...screen} />
-                        ))}
-                    </Stack.Navigator>
-                </NavigationContainer>
-            </AccessibilityProvider>
+            <KeyboardAvoidingView
+                behavior={Platform.select({ android: 'height', ios: 'padding' })}
+                style={styles.keyboardArea}
+            >
+                <AccessibilityProvider>
+                    <NavigationContainer ref={navigationRef}>
+                        {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
+                        <Stack.Navigator
+                            initialRouteName="Home"
+                            screenOptions={{ headerShown: false }}
+                        >
+                            {/* Itera sobre a lista de telas registrando cada Stack.Screen dinamicamente. */}
+                            {screens.map((screen) => (
+                                <Stack.Screen key={screen.name} {...screen} />
+                            ))}
+                        </Stack.Navigator>
+                    </NavigationContainer>
+                </AccessibilityProvider>
+            </KeyboardAvoidingView>
         </SafeAreaProvider>
     );
 }
+
+const styles = StyleSheet.create({
+    keyboardArea: { flex: 1 },
+});

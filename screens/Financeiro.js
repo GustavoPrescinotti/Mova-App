@@ -7,7 +7,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    KeyboardAvoidingView,
     Modal,
+    Platform,
     RefreshControl,
     ScrollView,
     StatusBar,
@@ -512,7 +514,10 @@ export default function Financeiro({ navigation }) {
                 transparent
                 visible={isModalOpen}
             >
-                <View style={styles.modalOverlay}>
+                <KeyboardAvoidingView
+                    behavior={Platform.select({ android: 'height', ios: 'padding' })}
+                    style={styles.modalOverlay}
+                >
                     <View style={styles.modalContent}>
                         {/* Cabeçalho do modal */}
                         <View style={styles.modalHeader}>
@@ -733,7 +738,7 @@ export default function Financeiro({ navigation }) {
                             </View>
                         )}
                     </View>
-                </View>
+                </KeyboardAvoidingView>
             </Modal>
 
             {/* Menu Inferior do Fisioterapeuta com a aba Financeiro selecionada */}

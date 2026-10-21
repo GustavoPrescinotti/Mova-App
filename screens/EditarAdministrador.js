@@ -3,8 +3,6 @@ import { Feather } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import {
     Alert,
-    KeyboardAvoidingView,
-    Platform,
     ScrollView,
     StatusBar,
     StyleSheet,
@@ -94,10 +92,6 @@ export default function EditarAdministrador({ navigation, route }) {
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
             <ScreenHeader navigation={navigation} title="Editar Administrador" />
 
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                style={styles.keyboardContainer}
-            >
                 <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                     <Text style={styles.sectionTitle}>Identificação do Administrador</Text>
 
@@ -197,14 +191,12 @@ export default function EditarAdministrador({ navigation, route }) {
                         title="Salvar Alterações"
                     />
                 </ScrollView>
-            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
 
 const styles = StyleSheet.create({
     safeArea: { flex: 1, backgroundColor: '#F6F9FD' },
-    keyboardContainer: { flex: 1 },
     content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 36 },
     sectionTitle: { color: '#101E36', fontSize: 16, fontWeight: '800', marginBottom: 4 },
     sectionSubtitle: { color: '#64748B', fontSize: 13, marginBottom: 16 },

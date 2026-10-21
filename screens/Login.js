@@ -6,7 +6,6 @@ import MaskInput, { Masks } from 'react-native-mask-input';
 // Importa componentes visuais nativos usados na tela.
 import {
     Alert,
-    KeyboardAvoidingView,
     Platform,
     ScrollView,
     StatusBar,
@@ -151,12 +150,7 @@ export default function Login({ navigation }) {
 
     // Renderiza a interface visual da tela.
     return (
-        // Ajusta a altura do conteúdo quando o teclado virtual aparece.
-        <KeyboardAvoidingView
-            behavior={Platform.select({ ios: 'padding', android: 'height' })}
-            style={styles.container}
-        >
-            <SafeAreaView style={styles.safeArea}>
+            <SafeAreaView style={[styles.container, styles.safeArea]}>
                 {/* Configura a aparência da barra de status do celular. */}
                 <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
@@ -212,7 +206,6 @@ export default function Login({ navigation }) {
                     />
                 </ScrollView>
             </SafeAreaView>
-        </KeyboardAvoidingView>
     );
 }
 

@@ -506,7 +506,7 @@ export default function AjudaSuporte({ navigation }) {
             >
                 {/* Camada de fundo semitransparente */}
                 <KeyboardAvoidingView
-                    behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                    behavior={Platform.select({ android: 'height', ios: 'padding' })}
                     style={styles.modalOverlay}
                 >
                     {/* Conteúdo branco do modal */}

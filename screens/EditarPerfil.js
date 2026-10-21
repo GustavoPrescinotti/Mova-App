@@ -10,7 +10,6 @@ import {
     ActivityIndicator,
     Alert,
     Image,
-    KeyboardAvoidingView,
     Modal,
     Platform,
     Pressable,
@@ -305,10 +304,6 @@ export default function EditarPerfil({ navigation, route }) {
             <StatusBar barStyle="dark-content" backgroundColor="#F6F9FD" />
             {/* Cabeçalho com botão de voltar e título da tela. */}
             <ScreenHeader navigation={navigation} title="Editar perfil" />
-            <KeyboardAvoidingView
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-                style={styles.keyboardView}
-            >
                 <ScrollView
                     bounces={false}
                     contentContainerStyle={styles.content}
@@ -425,7 +420,6 @@ export default function EditarPerfil({ navigation, route }) {
                         </View>
                     </View>
                 </Modal>
-            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
@@ -461,7 +455,6 @@ function formatCpf(value) {
 // Estilos visuais do formulário de edição de perfil e modal de confirmação.
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: '#F6F9FD' },
-    keyboardView: { flex: 1 },
     content: { paddingBottom: 36, paddingHorizontal: 20, paddingTop: 10 },
     avatarWrapper: { alignSelf: 'center', height: 103, marginBottom: 24, position: 'relative', width: 103 },
     avatar: { alignItems: 'center', backgroundColor: '#EAF2FF', borderColor: '#C4D4E9', borderRadius: 50, borderWidth: 1.4, height: 96, justifyContent: 'center', width: 96 },

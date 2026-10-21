@@ -7,8 +7,6 @@ import React, { useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
-    KeyboardAvoidingView,
-    Platform,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -88,8 +86,6 @@ export default function AlterarSenha({ navigation }) {
     return (
         // Camada de fundo semitransparente escurecida (overlay).
         <SafeAreaView style={styles.overlay} edges={['top', 'bottom', 'left', 'right']}>
-            {/* Ajusta a altura da tela dinamicamente quando o teclado virtual sobe no iOS. */}
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboardView}>
                 <ScrollView
                     bounces={false}
                     contentContainerStyle={styles.overlayContent}
@@ -128,7 +124,6 @@ export default function AlterarSenha({ navigation }) {
                         </View>
                     </View>
                 </ScrollView>
-            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
@@ -136,7 +131,6 @@ export default function AlterarSenha({ navigation }) {
 // Estilos visuais do modal transparente de alteração de senha.
 const styles = StyleSheet.create({
     overlay: { backgroundColor: 'rgba(15, 23, 42, 0.58)', flex: 1 },
-    keyboardView: { flex: 1 },
     overlayContent: { alignItems: 'center', flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingVertical: 24 },
     dialog: { backgroundColor: '#FFFFFF', borderRadius: 20, maxWidth: 380, paddingBottom: 24, paddingHorizontal: 22, paddingTop: 28, width: '100%' },
     closeButton: { alignItems: 'center', height: 36, justifyContent: 'center', position: 'absolute', right: 10, top: 10, width: 36, zIndex: 1 },
