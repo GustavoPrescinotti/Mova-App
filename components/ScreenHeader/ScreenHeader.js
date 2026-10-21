@@ -28,7 +28,7 @@ export default function ScreenHeader({ navigation, title }) {
             </Pressable>
 
             {/* Título da tela centralizado em destaque. */}
-            <Text style={styles.title}>{title}</Text>
+            <Text numberOfLines={1} style={styles.title}>{title}</Text>
 
             {/* Espaçador invisível à direita com a mesma largura do botão de voltar para balancear o título. */}
             <View style={styles.spacer} />
@@ -53,8 +53,11 @@ const styles = StyleSheet.create({
     },
     title: {
         color: '#0B1B3B',
+        flex: 1,
         fontSize: 20,
         fontWeight: '800',
+        paddingHorizontal: 8,
+        textAlign: 'center',
     },
     spacer: {
         width: 44,

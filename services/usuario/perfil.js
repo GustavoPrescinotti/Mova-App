@@ -74,6 +74,14 @@ export async function updateUserProfile({ name, email, cpf, crefito, photo }) {
             formData.append('foto_perfil', photo.blob, photo.name || 'perfil.jpg');
         } else if (typeof Blob !== 'undefined' && photo instanceof Blob) {
             formData.append('foto_perfil', photo, photo.name || 'perfil.jpg');
+        } else if (photo.uri) {
+            // Formato nativo aceito pelo FormData do React Native. Esse caminho cobre
+            // Android e iOS quando o ImagePicker não devolve a representação Base64.
+            formData.append('foto_perfil', {
+                uri: photo.uri,
+                name: photo.name || 'perfil.jpg',
+                type: photo.type || 'image/jpeg',
+            });
         } else {
             throw new ApiError('Não foi possível preparar a foto para envio. Escolha outra imagem e tente novamente.');
         }

@@ -82,11 +82,14 @@ const styles = StyleSheet.create({
   },
   // Espaçamentos principais distribuídos verticalmente.
   content: {
+    alignSelf: 'center',
     flexGrow: 1,
     justifyContent: 'space-between',
+    maxWidth: 520,
     paddingBottom: 26,
     paddingHorizontal: 24,
     paddingTop: 32,
+    width: '100%',
   },
   // Reduz os espaçamentos quando a altura da tela é pequena.
   compactContent: {

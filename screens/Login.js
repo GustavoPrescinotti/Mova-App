@@ -229,9 +229,12 @@ const styles = StyleSheet.create({
     },
     // Centraliza o formulário e permite crescimento para funcionamento da rolagem.
     scrollContent: {
+        alignSelf: 'center',
         flexGrow: 1,
-        paddingHorizontal: 24,
         justifyContent: 'center',
+        maxWidth: 480,
+        paddingHorizontal: 24,
+        width: '100%',
     },
     // Define o tamanho e o espaçamento do logo.
     logo: {
