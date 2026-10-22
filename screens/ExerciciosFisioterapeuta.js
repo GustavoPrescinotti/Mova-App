@@ -8,6 +8,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 // Importação de componentes visuais do React Native
 import {
     ActivityIndicator,
+    Modal,
+    Pressable,
     RefreshControl,
     ScrollView,
     StatusBar,
@@ -19,6 +21,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 // Componente que renderiza a logomarca do app
 import AppLogo from '../components/AppLogo/AppLogo';
+import VideoTutorial from '../components/VideoTutorial/VideoTutorial';
 // Menu de navegação inferior voltado para o perfil de Fisioterapeuta
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 // Serviço assíncrono para listagem dos exercícios cadastrados
@@ -33,6 +36,12 @@ const JOINT_FILTERS = [
     'Quadril',
     'Cotovelo',
     'Tornozelo',
+];
+
+const VIDEO_FILTERS = [
+    { id: 'todos', label: 'Todos' },
+    { id: 'com_video', label: 'Com vídeo', icon: 'video' },
+    { id: 'sem_video', label: 'Sem vídeo', icon: 'video-off' },
 ];
 
 // Dicionário de temas visuais (ícone, cor e fundo) mapeados para cada articulação corporal
@@ -75,6 +84,7 @@ function mapExercise(exercise) {
         icon: jointTheme.icon,
         iconColor: jointTheme.color,
         iconBackground: jointTheme.bg,
+        videoAvailable: exercise.video_disponivel === true,
     };
 }
 
@@ -84,6 +94,10 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
     const [searchText, setSearchText] = useState('');
     // Estado da articulação selecionada no filtro em carrossel
     const [selectedJoint, setSelectedJoint] = useState('Todos');
+    // Estado do filtro por disponibilidade de vídeo demonstrativo
+    const [selectedVideoFilter, setSelectedVideoFilter] = useState('todos');
+    // Exercício cujo vídeo está sendo visualizado no modal
+    const [previewExercise, setPreviewExercise] = useState(null);
     // Lista completa de exercícios obtida do servidor
     const [exercises, setExercises] = useState([]);
     // Estado de carregamento inicial
@@ -141,9 +155,15 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                 item.observationPoint.toLowerCase().includes(query) ||
                 item.description.toLowerCase().includes(query);
 
-            return matchesJoint && matchesQuery;
+            const matchesVideo =
+                selectedVideoFilter === 'todos' ||
+                (selectedVideoFilter === 'com_video'
+                    ? item.videoAvailable
+                    : !item.videoAvailable);
+
+            return matchesJoint && matchesQuery && matchesVideo;
         });
-    }, [exercises, searchText, selectedJoint]);
+    }, [exercises, searchText, selectedJoint, selectedVideoFilter]);
 
     // Calcula estatísticas rápidas consolidadas sobre os exercícios
     const stats = useMemo(() => {
@@ -153,9 +173,11 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
         const distinctJoints = new Set(
             exercises.map((e) => e.observationPoint).filter(Boolean),
         ).size;
+        const videos = exercises.filter((exercise) => exercise.videoAvailable).length;
         return {
             total,
             joints: distinctJoints || (total > 0 ? 1 : 0),
+            videos,
         };
     }, [exercises]);
 
@@ -185,12 +207,21 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
             >
                 {/* Linha com Título e Subtítulo da tela */}
                 <View style={styles.titleRow}>
-                    <View>
+                    <View style={styles.titleCopy}>
                         <Text style={styles.screenTitle}>Catálogo de Exercícios</Text>
                         <Text style={styles.screenSubtitle}>
-                            Gerencie os movimentos e protocolos dos seus pacientes
+                            Biblioteca com vídeos, instruções e parâmetros de execução
                         </Text>
                     </View>
+                    <TouchableOpacity
+                        accessibilityLabel="Cadastrar novo exercício"
+                        activeOpacity={0.85}
+                        onPress={() => navigation.navigate('CadastrarExercicio')}
+                        style={styles.newButtonHeader}
+                    >
+                        <Feather color="#FFFFFF" name="plus" size={15} />
+                        <Text style={styles.newButtonHeaderText}>Novo</Text>
+                    </TouchableOpacity>
                 </View>
 
                 {/* Métricas e estatísticas rápidas em 3 cartões */}
@@ -217,14 +248,14 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                         </View>
                     </View>
 
-                    {/* Cartão de Exercícios Ativos */}
+                    {/* Cartão de Exercícios com Vídeo */}
                     <View style={styles.statCard}>
                         <View style={[styles.statIconBadge, { backgroundColor: '#FEF3C7' }]}>
-                            <Feather color="#D97706" name="check-circle" size={18} />
+                            <Feather color="#D97706" name="video" size={18} />
                         </View>
                         <View>
-                            <Text style={styles.statNumber}>100%</Text>
-                            <Text style={styles.statLabel}>Ativos</Text>
+                            <Text style={styles.statNumber}>{stats.videos}</Text>
+                            <Text style={styles.statLabel}>Com vídeo</Text>
                         </View>
                     </View>
                 </View>
@@ -283,6 +314,43 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                     })}
                 </ScrollView>
 
+                {/* Filtro rápido pela disponibilidade de vídeo demonstrativo */}
+                <View style={styles.videoFilterSection}>
+                    <Text style={styles.videoFilterLabel}>Vídeo demonstrativo</Text>
+                    <View style={styles.videoFilterRow}>
+                        {VIDEO_FILTERS.map((filter) => {
+                            const isSelected = selectedVideoFilter === filter.id;
+                            return (
+                                <TouchableOpacity
+                                    key={filter.id}
+                                    activeOpacity={0.8}
+                                    onPress={() => setSelectedVideoFilter(filter.id)}
+                                    style={[
+                                        styles.videoFilterChip,
+                                        isSelected && styles.videoFilterChipActive,
+                                    ]}
+                                >
+                                    {filter.icon ? (
+                                        <Feather
+                                            color={isSelected ? '#FFFFFF' : '#475569'}
+                                            name={filter.icon}
+                                            size={13}
+                                        />
+                                    ) : null}
+                                    <Text
+                                        style={[
+                                            styles.videoFilterChipText,
+                                            isSelected && styles.videoFilterChipTextActive,
+                                        ]}
+                                    >
+                                        {filter.label}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+                </View>
+
                 {/* Cabeçalho da listagem com contador de itens */}
                 <View style={styles.listHeader}>
                     <Text style={styles.listHeaderTitle}>Exercícios Cadastrados</Text>
@@ -320,7 +388,7 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                         </View>
                         <Text style={styles.emptyTitle}>Nenhum exercício encontrado</Text>
                         <Text style={styles.emptySubtitle}>
-                            {searchText || selectedJoint !== 'Todos'
+                            {searchText || selectedJoint !== 'Todos' || selectedVideoFilter !== 'todos'
                                 ? 'Tente ajustar os filtros ou a busca digitada.'
                                 : 'Cadastre seu primeiro exercício para começar.'}
                         </Text>
@@ -342,11 +410,63 @@ export default function ExerciciosFisioterapeuta({ navigation }) {
                                 key={exercise.id}
                                 exercise={exercise}
                                 onPress={() => navigation.navigate('EditarExercicio', { exercise })}
+                                onPreview={() => setPreviewExercise(exercise)}
                             />
                         ))}
                     </View>
                 )}
             </ScrollView>
+
+            <Modal
+                animationType="fade"
+                onRequestClose={() => setPreviewExercise(null)}
+                transparent
+                visible={Boolean(previewExercise)}
+            >
+                <Pressable
+                    accessibilityLabel="Fechar prévia do vídeo"
+                    onPress={() => setPreviewExercise(null)}
+                    style={styles.modalOverlay}
+                >
+                    <Pressable onPress={(event) => event.stopPropagation()} style={styles.modalCard}>
+                        <View style={styles.modalHeader}>
+                            <View style={styles.modalTitleCopy}>
+                                <Text numberOfLines={2} style={styles.modalTitle}>
+                                    {previewExercise?.name}
+                                </Text>
+                                <Text style={styles.modalSubtitle}>Vídeo demonstrativo do exercício</Text>
+                            </View>
+                            <TouchableOpacity
+                                accessibilityLabel="Fechar"
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                                onPress={() => setPreviewExercise(null)}
+                                style={styles.modalCloseButton}
+                            >
+                                <Feather color="#475569" name="x" size={20} />
+                            </TouchableOpacity>
+                        </View>
+
+                        {previewExercise ? (
+                            <VideoTutorial
+                                caminho={`/exercicios/${previewExercise.id}/video-tutorial`}
+                            />
+                        ) : null}
+
+                        <TouchableOpacity
+                            activeOpacity={0.85}
+                            onPress={() => {
+                                const exercise = previewExercise;
+                                setPreviewExercise(null);
+                                navigation.navigate('EditarExercicio', { exercise });
+                            }}
+                            style={styles.modalEditButton}
+                        >
+                            <Feather color="#FFFFFF" name="edit-2" size={15} />
+                            <Text style={styles.modalEditButtonText}>Editar exercício</Text>
+                        </TouchableOpacity>
+                    </Pressable>
+                </Pressable>
+            </Modal>
 
             {/* Botão Flutuante (FAB) para cadastrar novo exercício */}
             <TouchableOpacity
@@ -393,7 +513,7 @@ function ProfessionalHeader({ navigation }) {
 }
 
 // Componente de cartão visual individual que exibe o exercício cadastrado
-function ExerciseCard({ exercise, onPress }) {
+function ExerciseCard({ exercise, onPress, onPreview }) {
     return (
         <TouchableOpacity
             activeOpacity={0.88}
@@ -421,6 +541,20 @@ function ExerciseCard({ exercise, onPress }) {
                     <Text numberOfLines={1} style={styles.cardName}>
                         {exercise.name}
                     </Text>
+                    {exercise.videoAvailable ? (
+                        <TouchableOpacity
+                            accessibilityLabel={`Assistir vídeo de ${exercise.name}`}
+                            activeOpacity={0.8}
+                            onPress={(event) => {
+                                event.stopPropagation();
+                                onPreview();
+                            }}
+                            style={styles.videoBadge}
+                        >
+                            <Feather color="#087A55" name="play-circle" size={12} />
+                            <Text style={styles.videoBadgeText}>Vídeo</Text>
+                        </TouchableOpacity>
+                    ) : null}
                 </View>
 
                 {/* Linha de etiquetas/badges (articulação, séries, ângulo) */}
@@ -518,6 +652,10 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         marginBottom: 16,
+    },
+    titleCopy: {
+        flex: 1,
+        paddingRight: 12,
     },
     // Título da página
     screenTitle: {
@@ -638,6 +776,44 @@ const styles = StyleSheet.create({
         color: '#FFFFFF',
         fontWeight: '700',
     },
+    videoFilterSection: {
+        marginBottom: 18,
+        marginTop: -6,
+    },
+    videoFilterLabel: {
+        color: '#64748B',
+        fontSize: 11,
+        fontWeight: '700',
+        marginBottom: 7,
+        textTransform: 'uppercase',
+    },
+    videoFilterRow: {
+        flexDirection: 'row',
+        gap: 8,
+    },
+    videoFilterChip: {
+        alignItems: 'center',
+        backgroundColor: '#FFFFFF',
+        borderColor: '#D7E0EA',
+        borderRadius: 10,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: 5,
+        paddingHorizontal: 11,
+        paddingVertical: 7,
+    },
+    videoFilterChipActive: {
+        backgroundColor: '#087A55',
+        borderColor: '#087A55',
+    },
+    videoFilterChipText: {
+        color: '#475569',
+        fontSize: 11.5,
+        fontWeight: '700',
+    },
+    videoFilterChipTextActive: {
+        color: '#FFFFFF',
+    },
     // Cabeçalho da listagem com contador
     listHeader: {
         alignItems: 'center',
@@ -698,8 +874,26 @@ const styles = StyleSheet.create({
     // Nome do exercício
     cardName: {
         color: '#101820',
+        flex: 1,
         fontSize: 15,
         fontWeight: '700',
+    },
+    videoBadge: {
+        alignItems: 'center',
+        backgroundColor: '#E8F8F0',
+        borderColor: '#B7E4CF',
+        borderRadius: 8,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: 4,
+        marginLeft: 8,
+        paddingHorizontal: 7,
+        paddingVertical: 4,
+    },
+    videoBadgeText: {
+        color: '#087A55',
+        fontSize: 10.5,
+        fontWeight: '800',
     },
     // Linha de badges/tags
     cardBadgesRow: {
@@ -825,6 +1019,63 @@ const styles = StyleSheet.create({
     },
     // Texto do botão de estado vazio
     emptyButtonText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        fontWeight: '700',
+    },
+    modalOverlay: {
+        alignItems: 'center',
+        backgroundColor: 'rgba(15, 23, 42, 0.72)',
+        flex: 1,
+        justifyContent: 'center',
+        padding: 20,
+    },
+    modalCard: {
+        backgroundColor: '#FFFFFF',
+        borderRadius: 18,
+        maxWidth: 620,
+        padding: 18,
+        width: '100%',
+    },
+    modalHeader: {
+        alignItems: 'flex-start',
+        flexDirection: 'row',
+        marginBottom: 14,
+    },
+    modalTitleCopy: {
+        flex: 1,
+        paddingRight: 12,
+    },
+    modalTitle: {
+        color: '#101820',
+        fontSize: 18,
+        fontWeight: '800',
+    },
+    modalSubtitle: {
+        color: '#64748B',
+        fontSize: 12,
+        marginTop: 3,
+    },
+    modalCloseButton: {
+        alignItems: 'center',
+        backgroundColor: '#F1F5F9',
+        borderRadius: 16,
+        height: 32,
+        justifyContent: 'center',
+        width: 32,
+    },
+    modalEditButton: {
+        alignItems: 'center',
+        alignSelf: 'flex-end',
+        backgroundColor: '#0058BC',
+        borderRadius: 10,
+        flexDirection: 'row',
+        gap: 6,
+        marginTop: 14,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+    },
+    modalEditButtonText: {
         color: '#FFFFFF',
         fontSize: 13,
         fontWeight: '700',

@@ -31,6 +31,11 @@ const ETAPAS = {
     [ESTADOS.CONCLUIDO]: 'Exercício concluído',
 };
 
+function formatarTempo(segundos) {
+    const valor = Math.max(0, Math.floor(segundos || 0));
+    return `${String(Math.floor(valor / 60)).padStart(2, '0')}:${String(valor % 60).padStart(2, '0')}`;
+}
+
 export default function ExecutarExercicio({ navigation, route }) {
     const { exercicio, idAvaliacao } = route.params || {};
     const [acessoPaciente, setAcessoPaciente] = useState(null);
@@ -69,6 +74,9 @@ export default function ExecutarExercicio({ navigation, route }) {
     const descansoAteRef = useRef(0);
     const finalizadoRef = useRef(false);
     const emDescanso = descansoRestante > 0;
+    const [tempoDecorrido, setTempoDecorrido] = useState(0);
+    const inicioExecucaoRef = useRef(null);
+    const [instrucoesAbertas, setInstrucoesAbertas] = useState(false);
 
     useEffect(() => {
         let ativo = true;
@@ -123,6 +131,17 @@ export default function ExecutarExercicio({ navigation, route }) {
         const timer = setInterval(atualizar, 250);
         return () => clearInterval(timer);
     }, [emDescanso]);
+
+    useEffect(() => {
+        if (gravacaoStatus !== 'recording') return undefined;
+        if (!inicioExecucaoRef.current) inicioExecucaoRef.current = Date.now();
+        const atualizar = () => {
+            setTempoDecorrido(Math.floor((Date.now() - inicioExecucaoRef.current) / 1000));
+        };
+        atualizar();
+        const timer = setInterval(atualizar, 500);
+        return () => clearInterval(timer);
+    }, [gravacaoStatus]);
 
     useEffect(() => {
         if (permissao !== 'permitida' || !['starting', 'detecting'].includes(cameraStatus.state)) {
@@ -262,6 +281,8 @@ export default function ExecutarExercicio({ navigation, route }) {
         setCameraStatus({ state: 'starting', pointCount: 0 });
         setCameraAttempt((attempt) => attempt + 1);
         setSessao(novaSessao);
+        inicioExecucaoRef.current = null;
+        setTempoDecorrido(0);
     }, []);
 
     const trocarCamera = useCallback(() => {
@@ -271,6 +292,8 @@ export default function ExecutarExercicio({ navigation, route }) {
         motivosErroRef.current = {};
         descansoAteRef.current = 0;
         setDescansoRestante(0);
+        inicioExecucaoRef.current = null;
+        setTempoDecorrido(0);
         setGravacaoStatus('starting');
         setGravacaoErro('');
         setCameraStatus({ state: 'starting', pointCount: 0 });
@@ -387,6 +410,8 @@ export default function ExecutarExercicio({ navigation, route }) {
         : configuracao.valor.anguloInicial;
     const mostrarAviso = gravacaoStatus === 'error' || sessao.tipoMensagem === 'aviso'
         || ['error', 'unavailable'].includes(cameraStatus.state);
+    const tempoEstimado = Math.max(0, Number(exercicio?.tempo) || 0);
+    const tempoRestante = tempoEstimado ? Math.max(0, tempoEstimado - tempoDecorrido) : null;
 
     return (
         <View style={styles.cameraScreen}>
@@ -436,6 +461,10 @@ export default function ExecutarExercicio({ navigation, route }) {
                             <Text style={styles.countText}>
                                 Incorretas no total {sessao.repeticoesIncorretasTotal}
                             </Text>
+                            <Text accessibilityLiveRegion="polite" style={styles.timeText}>
+                                Tempo {formatarTempo(tempoDecorrido)}
+                                {tempoRestante == null ? '' : ` · restante ${formatarTempo(tempoRestante)}`}
+                            </Text>
                         </View>
                     </View>
 
@@ -451,6 +480,27 @@ export default function ExecutarExercicio({ navigation, route }) {
                                     ? 'Gravação interrompida'
                                 : 'Preparando gravação do exercício...'}
                     </Text>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: instrucoesAbertas }}
+                        onPress={() => setInstrucoesAbertas((abertas) => !abertas)}
+                        style={styles.instructionsButton}
+                    >
+                        <Feather name="info" color="#B9D8FF" size={16} />
+                        <Text style={styles.instructionsButtonText}>
+                            {instrucoesAbertas ? 'Ocultar instruções' : 'Ver instruções'}
+                        </Text>
+                    </Pressable>
+                    {instrucoesAbertas && (
+                        <View style={styles.instructionsBox}>
+                            <Text style={styles.instructionsText}>
+                                {exercicio?.orientacao || 'Faça o movimento lentamente e respeite os limites do seu corpo.'}
+                            </Text>
+                            {!!exercicio?.criterios && (
+                                <Text style={styles.instructionsWarning}>Cuidados: {exercicio.criterios}</Text>
+                            )}
+                        </View>
+                    )}
                     <View style={[styles.feedbackBox, mostrarAviso && styles.feedbackWarning]}>
                         <Feather
                             name={mostrarAviso ? 'alert-triangle' : 'activity'}
@@ -538,8 +588,14 @@ const styles = StyleSheet.create({
     angle: { color: '#00E88F', fontSize: 38, fontWeight: '800', minWidth: 116 },
     countBlock: { flex: 1 },
     countText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', marginVertical: 2 },
+    timeText: { color: '#B9D8FF', fontSize: 12, fontWeight: '700', marginTop: 4 },
     stepText: { color: '#FFFFFF', fontSize: 13, marginTop: 3 },
     recordingText: { color: '#FFD166', fontSize: 12, fontWeight: '700', marginTop: 6 },
+    instructionsButton: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, marginTop: 8, paddingVertical: 3 },
+    instructionsButtonText: { color: '#B9D8FF', fontSize: 12, fontWeight: '700' },
+    instructionsBox: { backgroundColor: 'rgba(20, 107, 232, 0.16)', borderRadius: 9, marginTop: 7, padding: 9 },
+    instructionsText: { color: '#FFFFFF', fontSize: 12, lineHeight: 17 },
+    instructionsWarning: { color: '#FFD166', fontSize: 11, lineHeight: 16, marginTop: 5 },
     feedbackBox: { alignItems: 'center', backgroundColor: 'rgba(0, 232, 143, 0.12)', borderRadius: 10, flexDirection: 'row', gap: 10, marginTop: 10, padding: 10 },
     feedbackWarning: { backgroundColor: 'rgba(255, 209, 102, 0.14)' },
     feedbackText: { color: '#00E88F', flex: 1, fontSize: 15, fontWeight: '700', lineHeight: 20 },

@@ -16,7 +16,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Permita que o Mova acesse suas fotos para atualizar a imagem de perfil.",
+          "photosPermission": "Permita que o Mova acesse fotos e vídeos para atualizar o perfil e adicionar demonstrações de exercícios.",
           "cameraPermission": "Permita que o Mova use a câmera para atualizar a imagem de perfil.",
           "microphonePermission": false
         }
@@ -24,7 +24,8 @@
       "expo-notifications",
       "expo-document-picker",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-video"
     ],
     "ios": {
       "supportsTablet": true

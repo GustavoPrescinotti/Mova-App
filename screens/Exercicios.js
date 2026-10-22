@@ -16,6 +16,7 @@ import MenuUsuario from '../components/MenuUsuario/MenuUsuario';
 import { enviarVideoAvaliacao, finalizarAvaliacao, iniciarAvaliacao, meuHistoricoPlano, meuPlano, meusExercicios } from '../services/sprintMobile';
 import { deleteRecording } from '../modules/mova-pose-camera';
 import { validarConfiguracaoVisao } from '../services/vision';
+import VideoTutorial from '../components/VideoTutorial/VideoTutorial';
 
 const CAMPOS = [
     ['dor', 'Dor'],
@@ -103,21 +104,21 @@ export default function Exercicios({ navigation, route }) {
     const [estadoPlano, setEstadoPlano] = useState('ativo');
 
     useFocusEffect(useCallback(() => {
-        const retorno = route.params?.resultadoVisao;
+        const retorno = route.params?.resultadoVisao || route.params?.resultadoGuiado;
         if (!retorno) return;
 
         setSelecionado(retorno.exercicio);
         setIdAvaliacao(retorno.idAvaliacao);
         setDepois({ dor: '', desconforto: '', dificuldade: '' });
         setResultado({
-            corretas: String(retorno.corretas ?? 0),
-            incorretas: String(retorno.incorretas ?? 0),
+            corretas: retorno.corretas == null ? '' : String(retorno.corretas),
+            incorretas: retorno.incorretas == null ? '' : String(retorno.incorretas),
             erros: retorno.erros || '',
         });
-        setResultadoDaCamera(true);
+        setResultadoDaCamera(Boolean(route.params?.resultadoVisao));
         setVideoUri(retorno.videoUri || null);
-        navigation.setParams({ resultadoVisao: undefined });
-    }, [navigation, route.params?.resultadoVisao]));
+        navigation.setParams({ resultadoGuiado: undefined, resultadoVisao: undefined });
+    }, [navigation, route.params?.resultadoGuiado, route.params?.resultadoVisao]));
 
     const carregar = useCallback(async () => {
         setCarregando(true);
@@ -151,11 +152,11 @@ export default function Exercicios({ navigation, route }) {
                     exercicio: selecionado,
                     idAvaliacao: resposta.id_avaliacao,
                 });
-            } else if (Platform.OS === 'android') {
-                Alert.alert(
-                    'Visão computacional indisponível',
-                    visao.motivo || 'O exercício ainda não possui uma configuração válida para a câmera.',
-                );
+            } else {
+                navigation.navigate('ExecutarExercicioManual', {
+                    exercicio: selecionado,
+                    idAvaliacao: resposta.id_avaliacao,
+                });
             }
         } catch (falha) {
             Alert.alert('Não foi possível iniciar', falha.message);
@@ -260,6 +261,20 @@ export default function Exercicios({ navigation, route }) {
                         {!!exercicio.criterios && <Text style={styles.detalhe}>Cuidados: {exercicio.criterios}</Text>}
                         {selecionado?.id_paciente_exercicio === exercicio.id_paciente_exercicio ? (
                             <>
+                                {!idAvaliacao && exercicio.video_disponivel && (
+                                    <View style={styles.tutorialCard}>
+                                        <Text style={styles.subtitulo}>Assista antes de começar</Text>
+                                        <VideoTutorial caminho={`/mobile/me/exercicios/${exercicio.id_paciente_exercicio}/video-tutorial`} />
+                                    </View>
+                                )}
+                                {!idAvaliacao && (
+                                    <View style={styles.guideSummary}>
+                                        <Text style={styles.guideTitle}>Sua execução guiada</Text>
+                                        <Text style={styles.guideText}>
+                                            {exercicio.series} séries de {exercicio.repeticoes} repetições · {exercicio.intervalo || 0}s de intervalo · tempo estimado {exercicio.tempo || 0}s
+                                        </Text>
+                                    </View>
+                                )}
                                 {idAvaliacao ? (
                                     <>
                                         <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
@@ -286,7 +301,7 @@ export default function Exercicios({ navigation, route }) {
                                             ? 'Salvar e ver resultado'
                                             : validarConfiguracaoVisao(exercicio).disponivel && Platform.OS === 'android'
                                                 ? 'Registrar antes e abrir câmera'
-                                                : 'Registrar antes e começar'}
+                                                : 'Registrar antes e abrir guia'}
                                     </Text>
                                 </Pressable>
                             </>
@@ -331,6 +346,10 @@ const styles = StyleSheet.create({
     comparisonText: { color: '#52637C', marginTop: 3 },
     comparisonBetter: { color: '#087A50', fontWeight: '700' },
     comparisonWorse: { color: '#B42318', fontWeight: '700' },
+    tutorialCard: { backgroundColor: '#F8FBFF', borderColor: '#C9DCF8', borderRadius: 12, borderWidth: 1, marginTop: 15, padding: 11 },
+    guideSummary: { backgroundColor: '#EEF6FF', borderRadius: 10, marginTop: 12, padding: 12 },
+    guideTitle: { color: '#10264A', fontWeight: '800' },
+    guideText: { color: '#52637C', lineHeight: 19, marginTop: 4 },
     botao: { backgroundColor: '#146BE8', borderRadius: 9, padding: 13, alignItems: 'center', marginTop: 14 },
     textoBotao: { color: '#FFF', fontWeight: '700' },
     erro: { color: '#B42318' },

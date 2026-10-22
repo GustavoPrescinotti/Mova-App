@@ -1,6 +1,7 @@
 import { Text, TextInput } from '../AccessibleText';
 // Importa os ícones Feather da Expo.
 import { Feather } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 // Importa o React e o hook de estado local useState.
 import React, { useState } from 'react';
 // Importa componentes visuais do React Native para renderização do formulário e folha modal.
@@ -15,7 +16,12 @@ import {
 } from 'react-native';
 // Importa SafeAreaView para respeitar os limites de tela.
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { listExercisePoints } from '../../services/fisioterapeuta/exercicios';
+import {
+    deleteExerciseTutorial,
+    listExercisePoints,
+    uploadExerciseTutorial,
+} from '../../services/fisioterapeuta/exercicios';
+import VideoTutorial from '../VideoTutorial/VideoTutorial';
 
 // Modelo inicial padrão para a criação de um novo exercício fisioterapêutico.
 const EMPTY_EXERCISE = {
@@ -67,6 +73,8 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
     // Controla o estado de envio para bloquear cliques concorrentes.
     const [isSaving, setIsSaving] = useState(false);
     const [pontos, setPontos] = useState([]);
+    const [videoSelecionado, setVideoSelecionado] = useState(null);
+    const [removerVideo, setRemoverVideo] = useState(false);
 
     React.useEffect(() => {
         let ativo = true;
@@ -107,7 +115,14 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
 
         setIsSaving(true);
         try {
-            await onSubmit(form);
+            const resposta = await onSubmit(form);
+            const idExercicio = exercise?.id || resposta?.id_exercicio;
+            if (videoSelecionado) {
+                if (!idExercicio) throw new Error('O exercício foi salvo, mas não foi possível identificar o cadastro para enviar o vídeo.');
+                await uploadExerciseTutorial(idExercicio, videoSelecionado.uri);
+            } else if (removerVideo && idExercicio) {
+                await deleteExerciseTutorial(idExercicio);
+            }
             Alert.alert(
                 'Sucesso',
                 isEditing ? 'Exercício atualizado com sucesso.' : 'Exercício cadastrado com sucesso.',
@@ -118,6 +133,33 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
         } finally {
             setIsSaving(false);
         }
+    };
+
+    const selecionarVideo = async () => {
+        const permissao = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permissao.granted) {
+            Alert.alert('Permissão necessária', 'Permita o acesso aos vídeos para escolher uma demonstração do exercício.');
+            return;
+        }
+
+        const resultado = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['videos'],
+            quality: 0.8,
+            videoMaxDuration: 120,
+        });
+        const arquivo = resultado.assets?.[0];
+        if (resultado.canceled || !arquivo) return;
+        if (arquivo.fileSize && arquivo.fileSize > 100 * 1024 * 1024) {
+            Alert.alert('Vídeo muito grande', 'Escolha um vídeo de até 100 MB.');
+            return;
+        }
+        setVideoSelecionado(arquivo);
+        setRemoverVideo(false);
+    };
+
+    const removerVideoSelecionado = () => {
+        setVideoSelecionado(null);
+        setRemoverVideo(Boolean(exercise?.videoAvailable));
     };
 
     // Abre alerta nativo de confirmação antes de excluir o exercício do catálogo.
@@ -154,6 +196,11 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
             updateField={updateField}
             pointOptions={pointOptions}
             pointDisplayValue={pointDisplayValue}
+            exercise={exercise}
+            onRemoveVideo={removerVideoSelecionado}
+            onSelectVideo={selecionarVideo}
+            removeVideo={removerVideo}
+            selectedVideo={videoSelecionado}
         />
     );
 
@@ -184,7 +231,19 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
 }
 
 // Subcomponente que contém todos os campos interativos do exercício.
-function ExerciseFields({ form, isEditing, pointDisplayValue, pointOptions, updateField }) {
+function ExerciseFields({
+    exercise,
+    form,
+    isEditing,
+    onRemoveVideo,
+    onSelectVideo,
+    pointDisplayValue,
+    pointOptions,
+    removeVideo,
+    selectedVideo,
+    updateField,
+}) {
+    const videoDisponivel = Boolean(selectedVideo || (exercise?.videoAvailable && !removeVideo));
     return (
         <>
             <Text style={styles.sectionTitle}>Informações do exercício</Text>
@@ -290,6 +349,32 @@ function ExerciseFields({ form, isEditing, pointDisplayValue, pointOptions, upda
                 textAlignVertical="top"
                 value={form.description}
             />
+
+            <Text style={[styles.sectionTitle, styles.videoSectionTitle]}>Vídeo demonstrativo</Text>
+            <Text style={styles.videoHelp}>
+                Mostre a execução correta em um vídeo curto de até 2 minutos e 100 MB.
+            </Text>
+            {videoDisponivel && (
+                <VideoTutorial
+                    caminho={selectedVideo ? null : `/exercicios/${exercise.id}/video-tutorial`}
+                    uriLocal={selectedVideo?.uri}
+                />
+            )}
+            <View style={styles.videoActions}>
+                <TouchableOpacity onPress={onSelectVideo} style={styles.videoButton}>
+                    <Feather color="#146BE8" name="video" size={17} />
+                    <Text style={styles.videoButtonText}>
+                        {videoDisponivel ? 'Trocar vídeo' : 'Selecionar vídeo'}
+                    </Text>
+                </TouchableOpacity>
+                {videoDisponivel && (
+                    <TouchableOpacity onPress={onRemoveVideo} style={[styles.videoButton, styles.videoRemoveButton]}>
+                        <Feather color="#B42318" name="trash-2" size={17} />
+                        <Text style={styles.videoRemoveText}>Remover</Text>
+                    </TouchableOpacity>
+                )}
+            </View>
+            {removeVideo && <Text style={styles.videoRemoved}>O vídeo atual será removido ao salvar.</Text>}
 
             {/* Card com alternador do status ativo/inativo do exercício no catálogo. */}
             <View style={styles.activeRow}>
@@ -543,6 +628,35 @@ const styles = StyleSheet.create({
         height: 96,
         padding: 12,
     },
+    videoHelp: {
+        color: '#64748B',
+        fontSize: 12,
+        lineHeight: 18,
+        marginBottom: 10,
+        marginTop: -10,
+    },
+    videoSectionTitle: { marginTop: 20 },
+    videoActions: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: 9,
+        marginTop: 10,
+    },
+    videoButton: {
+        alignItems: 'center',
+        backgroundColor: '#EEF5FF',
+        borderColor: '#BFD7F6',
+        borderRadius: 10,
+        borderWidth: 1,
+        flexDirection: 'row',
+        gap: 7,
+        minHeight: 42,
+        paddingHorizontal: 13,
+    },
+    videoButtonText: { color: '#146BE8', fontSize: 13, fontWeight: '700' },
+    videoRemoveButton: { backgroundColor: '#FFF4F3', borderColor: '#F3C2BE' },
+    videoRemoveText: { color: '#B42318', fontSize: 13, fontWeight: '700' },
+    videoRemoved: { color: '#B42318', fontSize: 12, marginTop: 8 },
     activeRow: {
         alignItems: 'center',
         backgroundColor: '#FFFFFF',

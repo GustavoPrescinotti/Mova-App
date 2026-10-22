@@ -1,5 +1,6 @@
 // Importa a função de chamada autenticada e o conversor de objetos para string JSON.
 import { authenticatedRequest, jsonBody } from '../authenticatedApi';
+import { File } from 'expo-file-system';
 
 // Converte valores textuais ou numéricos em inteiros válidos, com opção de valor de retorno padrão.
 function toNumber(value, fallback = null) {
@@ -74,6 +75,29 @@ export function updateExercise(exercise) {
 export function deleteExercise(exerciseId) {
     // Executa a requisição DELETE passando o ID como query parameter.
     return authenticatedRequest(`/deletar_exercicio?id=${exerciseId}`, {
+        method: 'DELETE',
+    });
+}
+
+export function uploadExerciseTutorial(exerciseId, uri) {
+    const video = new File(uri);
+    if (!video.exists || video.size === 0) {
+        throw new Error('O vídeo selecionado não está disponível. Escolha o arquivo novamente.');
+    }
+    if (video.size > 100 * 1024 * 1024) {
+        throw new Error('O vídeo demonstrativo deve ter no máximo 100 MB.');
+    }
+    const formData = new FormData();
+    formData.append('video', video);
+    return authenticatedRequest(`/exercicios/${exerciseId}/video-tutorial`, {
+        method: 'POST',
+        body: formData,
+        timeoutMs: 180000,
+    });
+}
+
+export function deleteExerciseTutorial(exerciseId) {
+    return authenticatedRequest(`/exercicios/${exerciseId}/video-tutorial`, {
         method: 'DELETE',
     });
 }
