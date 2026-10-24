@@ -1,7 +1,8 @@
 // Importa a classe de erro customizada e o utilitário de requisições base.
 import { ApiError, apiRequest, resolveApiAssetUrl } from '../api';
+import { authenticatedRequest } from '../authenticatedApi';
 // Importa utilitários para leitura, atualização e persistência de sessão do usuário.
-import { getSession, saveSession, updateSessionUser } from './usuarioStorage';
+import { getDeviceMetadata, getSession, saveSession, updateSessionUser } from './usuarioStorage';
 
 // Garante que o usuário possua uma sessão válida e ativa antes de executar operações de perfil.
 async function requireSession() {
@@ -17,20 +18,14 @@ async function requireSession() {
     return session;
 }
 
-// Cria o objeto de cabeçalho HTTP com a autorização Bearer Token.
-function authorizationHeader(accessToken) {
-    return { Authorization: `Bearer ${accessToken}` };
-}
-
 // Consulta os dados completos do perfil do usuário autenticado no backend.
 export async function getUserProfile() {
     // Valida a sessão ativa.
     const session = await requireSession();
 
     // Dispara requisição GET na rota de edição com o ID do usuário.
-    const profile = await apiRequest(`/editar_usuario/${session.user.id}`, {
+    const profile = await authenticatedRequest(`/editar_usuario/${session.user.id}`, {
         method: 'GET',
-        headers: authorizationHeader(session.accessToken),
     });
 
     if (profile?.foto_perfil) {
@@ -88,9 +83,8 @@ export async function updateUserProfile({ name, email, cpf, crefito, photo }) {
     }
 
     // Dispara a requisição POST para atualizar os dados no backend.
-    const response = await apiRequest(`/editar_usuario/${session.user.id}`, {
+    const response = await authenticatedRequest(`/editar_usuario/${session.user.id}`, {
         method: 'POST',
-        headers: authorizationHeader(session.accessToken),
         body: formData,
     });
 
@@ -115,6 +109,7 @@ export async function changeUserPassword(currentPassword, newPassword) {
     const session = await requireSession();
     // Busca os dados do perfil para obter o CPF cadastrado.
     const profile = await getUserProfile();
+    const device = await getDeviceMetadata();
     // Realiza tentativa de login para autenticar que a senha atual fornecida é verdadeira.
     const loginResponse = await apiRequest('/login', {
         method: 'POST',
@@ -122,6 +117,11 @@ export async function changeUserPassword(currentPassword, newPassword) {
             cpf: String(profile.cpf || '').replace(/\D/g, ''),
             senha: currentPassword,
         }),
+        headers: {
+            'X-Device-Id': device.deviceId,
+            'X-Device-Name': device.deviceName,
+            'X-Device-Platform': device.platform,
+        },
     });
 
     // Se o login falhar ou não retornar token, interrompe o fluxo.
@@ -133,15 +133,16 @@ export async function changeUserPassword(currentPassword, newPassword) {
     const formData = new FormData();
     formData.append('senha', newPassword);
 
+    // O novo login substitui a sessão anterior deste aparelho. Persiste o novo
+    // token antes da próxima chamada para o cliente autenticado já utilizá-lo.
+    await saveSession(loginResponse, device);
+
     // Dispara a requisição POST de atualização de senha com o novo token validado.
-    const response = await apiRequest(`/editar_usuario/${session.user.id}`, {
+    const response = await authenticatedRequest(`/editar_usuario/${session.user.id}`, {
         method: 'POST',
-        headers: authorizationHeader(loginResponse.access_token),
         body: formData,
     });
 
-    // Salva a nova sessão gerada.
-    await saveSession(loginResponse);
     // Retorna o resultado.
     return response;
 }

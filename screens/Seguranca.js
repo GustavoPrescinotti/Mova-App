@@ -7,7 +7,6 @@ import {
     ActivityIndicator,
     Alert,
     Modal,
-    Platform,
     Pressable,
     ScrollView,
     StatusBar,
@@ -25,11 +24,6 @@ import {
 } from '../services/usuario/getBiometria';
 import { getUserProfile } from '../services/usuario/perfil';
 import { getSession } from '../services/usuario/usuarioStorage';
-import {
-    listActiveSessions,
-    revokeOtherSessions,
-    revokeSession,
-} from '../services/usuario/sessoes';
 
 const TWO_FACTOR_KEY = '@mova:two_factor_enabled';
 
@@ -39,20 +33,17 @@ export default function Seguranca({ navigation }) {
     const [is2faEnabled, setIs2faEnabled] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
-    const [activeSessions, setActiveSessions] = useState([]);
-    const [isRevokingSessions, setIsRevokingSessions] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
 
         async function loadSecuritySettings() {
             try {
-                const [session, profile, biometricsPref, twoFactorPref, sessions] = await Promise.all([
+                const [session, profile, biometricsPref, twoFactorPref] = await Promise.all([
                     getSession(),
                     getUserProfile().catch(() => null),
                     getBiometricsPreference(),
                     AsyncStorage.getItem(TWO_FACTOR_KEY),
-                    listActiveSessions().catch(() => null),
                 ]);
 
                 if (!isMounted) return;
@@ -61,13 +52,6 @@ export default function Seguranca({ navigation }) {
                 setUserEmail(email);
                 setIsBiometricsEnabled(biometricsPref);
                 setIs2faEnabled(twoFactorPref === 'true');
-                setActiveSessions(sessions?.length ? sessions : [{
-                    id: session?.sessionId || 'current-device',
-                    deviceName: Platform.OS === 'ios' ? 'Apple iPhone' : 'Dispositivo Android',
-                    platform: Platform.OS,
-                    lastActivity: null,
-                    isCurrent: true,
-                }]);
             } catch {
                 // Mantém estados padrão em caso de erro
             } finally {
@@ -129,66 +113,6 @@ export default function Seguranca({ navigation }) {
         } catch {
             Alert.alert('Erro', 'Não foi possível salvar a preferência.');
         }
-    };
-
-    const handleTerminateOtherSessions = () => {
-        Alert.alert(
-            'Encerrar outras sessões',
-            'Deseja desconectar sua conta de todos os outros aparelhos e computadores? Você continuará conectado apenas neste dispositivo.',
-            [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                    text: 'Encerrar todas',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            setIsRevokingSessions(true);
-                            const result = await revokeOtherSessions();
-                            setActiveSessions((sessions) => sessions.filter((session) => session.isCurrent));
-                            const total = Number(result?.revogadas ?? result?.revoked ?? 0);
-                            if (total === 0) {
-                                // The backend may omit the count; the successful
-                                // response still means every remote session was revoked.
-                                setActiveSessions((sessions) => sessions.filter((session) => session.isCurrent));
-                            }
-                        Alert.alert(
-                            'Sessões encerradas',
-                            'Todas as outras sessões ativas foram desconectadas com sucesso por segurança.'
-                        );
-                        } catch (error) {
-                            Alert.alert('Nao foi possivel encerrar as sessoes', error.message || 'Tente novamente em instantes.');
-                        } finally {
-                            setIsRevokingSessions(false);
-                        }
-                    },
-                },
-            ]
-        );
-    };
-
-    const handleTerminateSession = (session) => {
-        Alert.alert(
-            'Encerrar sessao deste aparelho',
-            `Desconectar ${session.deviceName}? Ele precisara entrar novamente com senha.`,
-            [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                    text: 'Desconectar',
-                    style: 'destructive',
-                    onPress: async () => {
-                        try {
-                            setIsRevokingSessions(true);
-                            await revokeSession(session.id);
-                            setActiveSessions((sessions) => sessions.filter((item) => item.id !== session.id));
-                        } catch (error) {
-                            Alert.alert('Nao foi possivel desconectar o aparelho', error.message || 'Tente novamente em instantes.');
-                        } finally {
-                            setIsRevokingSessions(false);
-                        }
-                    },
-                },
-            ]
-        );
     };
 
     const handleExportData = () => {
@@ -348,81 +272,6 @@ export default function Seguranca({ navigation }) {
                                 value={is2faEnabled}
                             />
                         </View>
-                    </View>
-
-                    {/* Seção: Dispositivos & Sessões */}
-                    <Text style={styles.sectionHeader}>DISPOSITIVOS E SESSÕES</Text>
-                    <View style={styles.card}>
-                        <View style={styles.row}>
-                            <View style={[styles.iconCircle, { backgroundColor: '#F8FAFC' }]}>
-                                <Feather color="#475569" name="tablet" size={19} strokeWidth={1.8} />
-                            </View>
-                            <View style={styles.rowContent}>
-                                <View style={styles.titleWithBadge}>
-                                    <Text style={styles.rowTitle}>
-                                        {activeSessions.find((session) => session.isCurrent)?.deviceName
-                                            || (Platform.OS === 'ios' ? 'Apple iPhone' : 'Dispositivo Android')}
-                                    </Text>
-                                    <View style={styles.activePill}>
-                                        <Text style={styles.activePillText}>Este aparelho</Text>
-                                    </View>
-                                </View>
-                                <Text style={styles.rowSubtitle}>
-                                    Conectado agora • Sessão atual ativa
-                                </Text>
-                            </View>
-                        </View>
-
-                        {activeSessions.filter((session) => !session.isCurrent).map((session) => (
-                            <React.Fragment key={String(session.id)}>
-                                <View style={styles.divider} />
-                                <TouchableOpacity
-                                    accessibilityLabel={`Desconectar ${session.deviceName}`}
-                                    activeOpacity={0.7}
-                                    disabled={isRevokingSessions || !session.id}
-                                    onPress={() => handleTerminateSession(session)}
-                                    style={[styles.row, isRevokingSessions && styles.disabledRow]}
-                                >
-                                    <View style={[styles.iconCircle, { backgroundColor: '#FFF7ED' }]}>
-                                        <Feather color="#C2410C" name="smartphone" size={18} strokeWidth={2} />
-                                    </View>
-                                    <View style={styles.rowContent}>
-                                        <Text style={styles.rowTitle}>{session.deviceName}</Text>
-                                        <Text style={styles.rowSubtitle}>
-                                            {session.lastActivity
-                                                ? `Ultima atividade: ${String(session.lastActivity)}`
-                                                : `Sessao ativa em ${session.platform || 'outro aparelho'}`}
-                                        </Text>
-                                    </View>
-                                    <Feather color="#DC2626" name="log-out" size={18} strokeWidth={2} />
-                                </TouchableOpacity>
-                            </React.Fragment>
-                        ))}
-
-                        <View style={styles.divider} />
-
-                        <TouchableOpacity
-                            accessibilityLabel="Encerrar outras sessões"
-                            activeOpacity={0.7}
-                            disabled={isRevokingSessions}
-                            onPress={handleTerminateOtherSessions}
-                            style={[styles.row, isRevokingSessions && styles.disabledRow]}
-                        >
-                            <View style={[styles.iconCircle, { backgroundColor: '#FEF2F2' }]}>
-                                <Feather color="#DC2626" name="log-out" size={18} strokeWidth={2} />
-                            </View>
-                            <View style={styles.rowContent}>
-                                <Text style={[styles.rowTitle, { color: '#DC2626' }]}>
-                                    Encerrar outras sessões
-                                </Text>
-                                <Text style={styles.rowSubtitle}>
-                                    Desconecta sua conta de outros aparelhos
-                                </Text>
-                            </View>
-                            {isRevokingSessions
-                                ? <ActivityIndicator color="#DC2626" size="small" />
-                                : <Feather color="#DC2626" name="chevron-right" size={20} />}
-                        </TouchableOpacity>
                     </View>
 
                     {/* Seção: Privacidade e LGPD */}
@@ -752,9 +601,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingVertical: 12,
     },
-    disabledRow: {
-        opacity: 0.55,
-    },
     divider: {
         backgroundColor: '#F1F5F9',
         height: 1,
@@ -772,11 +618,6 @@ const styles = StyleSheet.create({
         flex: 1,
         marginRight: 8,
     },
-    titleWithBadge: {
-        alignItems: 'center',
-        flexDirection: 'row',
-        gap: 6,
-    },
     rowTitle: {
         color: '#1E293B',
         fontSize: 14.5,
@@ -786,17 +627,6 @@ const styles = StyleSheet.create({
         color: '#64748B',
         fontSize: 12,
         marginTop: 2,
-    },
-    activePill: {
-        backgroundColor: '#DCFCE7',
-        borderRadius: 6,
-        paddingHorizontal: 6,
-        paddingVertical: 2,
-    },
-    activePillText: {
-        color: '#15803D',
-        fontSize: 10.5,
-        fontWeight: '700',
     },
     footerNote: {
         color: '#94A3B8',

@@ -99,6 +99,7 @@ export default function Exercicios({ navigation, route }) {
     const [depois, setDepois] = useState({ dor: '', desconforto: '', dificuldade: '' });
     const [resultado, setResultado] = useState({ corretas: '', incorretas: '', erros: '' });
     const [resultadoDaCamera, setResultadoDaCamera] = useState(false);
+    const [metricasVisao, setMetricasVisao] = useState(null);
     const [videoUri, setVideoUri] = useState(null);
     const [historico, setHistorico] = useState([]);
     const [estadoPlano, setEstadoPlano] = useState('ativo');
@@ -116,6 +117,7 @@ export default function Exercicios({ navigation, route }) {
             erros: retorno.erros || '',
         });
         setResultadoDaCamera(Boolean(route.params?.resultadoVisao));
+        setMetricasVisao(retorno.metricasVisao || null);
         setVideoUri(retorno.videoUri || null);
         navigation.setParams({ resultadoGuiado: undefined, resultadoVisao: undefined });
     }, [navigation, route.params?.resultadoGuiado, route.params?.resultadoVisao]));
@@ -182,6 +184,7 @@ export default function Exercicios({ navigation, route }) {
                 depois: { ...depois },
                 resultado: { ...resultado },
                 medidoPelaCamera: resultadoDaCamera,
+                metricasVisao,
             };
             if (resultadoDaCamera) {
                 if (!videoUri) throw new Error('O vídeo do exercício não foi finalizado. Refaça a execução pela câmera.');
@@ -192,6 +195,7 @@ export default function Exercicios({ navigation, route }) {
                 repeticoes_corretas: Number(resultado.corretas),
                 repeticoes_incorretas: Number(resultado.incorretas),
                 erros: resultado.erros.trim(),
+                ...(resultadoDaCamera && metricasVisao ? { metricas_visao: metricasVisao } : {}),
             });
             setSelecionado(null);
             setIdAvaliacao(null);
@@ -199,6 +203,7 @@ export default function Exercicios({ navigation, route }) {
             setDepois({ dor: '', desconforto: '', dificuldade: '' });
             setResultado({ corretas: '', incorretas: '', erros: '' });
             setResultadoDaCamera(false);
+            setMetricasVisao(null);
             if (videoUri) deleteRecording(videoUri).catch(() => {});
             setVideoUri(null);
             carregar().catch(() => {});
@@ -219,6 +224,7 @@ export default function Exercicios({ navigation, route }) {
             setDepois({ dor: '', desconforto: '', dificuldade: '' });
             setResultado({ corretas: '', incorretas: '', erros: '' });
             setResultadoDaCamera(false);
+            setMetricasVisao(null);
             setVideoUri(null);
         };
         if (videoUri) {
@@ -280,6 +286,10 @@ export default function Exercicios({ navigation, route }) {
                                         <Notas titulo="Depois do exercício" notas={depois} mudar={setDepois} />
                                         <ComparacaoNotas antes={antes} depois={depois} />
                                         <Text style={styles.subtitulo}>{resultadoDaCamera ? 'Resultado medido pela câmera' : 'Resultado informado por você'}</Text>
+                                        {resultadoDaCamera && Number.isFinite(metricasVisao?.resumo?.notaMedia) && <View style={styles.guideSummary}>
+                                            <Text style={styles.guideTitle}>Qualidade dos movimentos: {Math.round(metricasVisao.resumo.notaMedia)} / 100</Text>
+                                            <Text style={styles.guideText}>Amplitude média {Math.round(metricasVisao.resumo.amplitudeMedia || 0)}°. {metricasVisao.resumo.mensagem || 'Confira o resultado com seu fisioterapeuta.'}</Text>
+                                        </View>}
                                         {resultadoDaCamera && <Text style={styles.detalhe}>O vídeo será enviado com segurança ao salvar. Ficará disponível por 30 dias no histórico do fisioterapeuta.</Text>}
                                         <TextInput accessibilityLabel="Repetições corretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições corretas" value={resultado.corretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, corretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />
                                         <TextInput accessibilityLabel="Repetições incorretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições incorretas" value={resultado.incorretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, incorretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />

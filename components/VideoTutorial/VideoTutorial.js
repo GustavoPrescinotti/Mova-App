@@ -4,7 +4,7 @@ import { VideoView, useVideoPlayer } from 'expo-video';
 
 import { Text } from '../AccessibleText';
 import { API_URL } from '../../services/api';
-import { getDeviceMetadata, getSession } from '../../services/usuario/usuarioStorage';
+import { getSession } from '../../services/usuario/usuarioStorage';
 
 function Player({ source }) {
     const player = useVideoPlayer(source, (instancia) => {
@@ -43,16 +43,14 @@ export default function VideoTutorial({ caminho, uriLocal }) {
             return () => { ativo = false; };
         }
 
-        Promise.all([getSession(), getDeviceMetadata()])
-            .then(([sessao, dispositivo]) => {
+        getSession()
+            .then((sessao) => {
                 if (!ativo || !sessao?.accessToken) return;
                 setFonteRemota({
                     uri: `${API_URL}${caminho}`,
                     contentType: 'progressive',
                     headers: {
                         Authorization: `Bearer ${sessao.accessToken}`,
-                        'X-Device-Id': dispositivo.deviceId,
-                        ...(sessao.sessionId ? { 'X-Session-Id': String(sessao.sessionId) } : {}),
                     },
                 });
                 setErro('');

@@ -22,6 +22,8 @@ import {
     uploadExerciseTutorial,
 } from '../../services/fisioterapeuta/exercicios';
 import VideoTutorial from '../VideoTutorial/VideoTutorial';
+import { NOMES_POSICOES, POSICOES, prepararConfiguracao } from '../../services/vision';
+import { numeroAngular } from '../../services/vision/numeros';
 
 // Modelo inicial padrão para a criação de um novo exercício fisioterapêutico.
 const EMPTY_EXERCISE = {
@@ -53,6 +55,7 @@ function getInitialForm(exercise, isEditing) {
     return {
         ...EMPTY_EXERCISE,
         ...exercise,
+        parametrosVisao: { ...(exercise?.parametrosVisao || exercise?.parametros_visao || {}) },
         observationPoint: exercise?.observationPoint || '',
         duration: exercise?.duration || (isEditing ? '5 min' : ''),
         angle: exercise?.angle || (isEditing ? '180° ± 5°' : ''),
@@ -93,15 +96,15 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
     }, []);
 
     const pointOptions = pontos
-        .map((ponto) => String(ponto.id_pontos ?? ponto.id ?? ''))
+        .map((ponto) => String(ponto.id_pontos ?? ponto.id_ponto ?? ponto.id ?? ''))
         .filter(Boolean);
 
     const pointLabel = pontos.find(
-        (ponto) => String(ponto.id_pontos ?? ponto.id) === String(form.observationPoint),
+        (ponto) => String(ponto.id_pontos ?? ponto.id_ponto ?? ponto.id) === String(form.observationPoint),
     );
 
     const pointDisplayValue = pointLabel
-        ? String(pointLabel.numero ?? pointLabel.nome ?? pointLabel.id_pontos)
+        ? String(pointLabel.nome || pointLabel.numero || pointLabel.id_pontos)
         : form.observationPoint;
 
     // Atualiza um campo específico no estado do exercício.
@@ -115,7 +118,17 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
 
         setIsSaving(true);
         try {
-            const resposta = await onSubmit(form);
+            const parametrosVisao = Object.fromEntries(Object.entries(form.parametrosVisao || {}).filter(([, valor]) => valor !== '').map(([chave, valor]) => {
+                const numerico = ['visibilidade_minima', 'confirmacao_ms', 'permanencia_ms', 'compensacao_ms', 'amplitude_minima', 'velocidade_minima', 'velocidade_maxima', 'tempo_minimo', 'tempo_maximo'].includes(chave);
+                return [chave, numerico ? Number(String(valor).replace(',', '.')) : valor];
+            }));
+            if (Object.keys(parametrosVisao).length) prepararConfiguracao({
+                numero_articulacao: pointLabel?.numero ?? exercise?.numeroArticulacao,
+                angulo_inicial: numeroAngular(form.initialAngle, NaN), angulo_final: numeroAngular(form.angle, NaN),
+                tolerancia: numeroAngular(form.tolerance, NaN), series: Number(form.series) || 1,
+                repeticoes: Number(form.repetitions) || 1, parametros_visao: parametrosVisao,
+            });
+            const resposta = await onSubmit({ ...form, parametrosVisao });
             const idExercicio = exercise?.id || resposta?.id_exercicio;
             if (videoSelecionado) {
                 if (!idExercicio) throw new Error('O exercício foi salvo, mas não foi possível identificar o cadastro para enviar o vídeo.');
@@ -196,6 +209,7 @@ export default function ExercicioForm({ navigation, exercise, onDelete, onSubmit
             updateField={updateField}
             pointOptions={pointOptions}
             pointDisplayValue={pointDisplayValue}
+            pointNumber={pointLabel?.numero ?? exercise?.numeroArticulacao}
             exercise={exercise}
             onRemoveVideo={removerVideoSelecionado}
             onSelectVideo={selecionarVideo}
@@ -239,6 +253,7 @@ function ExerciseFields({
     onSelectVideo,
     pointDisplayValue,
     pointOptions,
+    pointNumber,
     removeVideo,
     selectedVideo,
     updateField,
@@ -350,6 +365,8 @@ function ExerciseFields({
                 value={form.description}
             />
 
+            <VisionRulesFields parametros={form.parametrosVisao || {}} numeroArticulacao={pointNumber} mudar={(parametros) => updateField('parametrosVisao', parametros)} />
+
             <Text style={[styles.sectionTitle, styles.videoSectionTitle]}>Vídeo demonstrativo</Text>
             <Text style={styles.videoHelp}>
                 Mostre a execução correta em um vídeo curto de até 2 minutos e 100 MB.
@@ -399,6 +416,60 @@ function ExerciseFields({
 }
 
 // Subcomponente de layout de tela cheia para cadastrar novos exercícios.
+function VisionRulesFields({ parametros, numeroArticulacao, mudar }) {
+    const [aberto, setAberto] = useState(false);
+    const alterar = (chave, valor) => {
+        const proximo = { ...parametros };
+        if (valor === undefined) delete proximo[chave];
+        else proximo[chave] = valor;
+        mudar(proximo);
+    };
+    const regras = parametros.compensacoes ?? ([13, 14].includes(Number(numeroArticulacao)) ? ['tronco', 'ombro_elevado'] : []);
+    const escolhas = [
+        ['lado', 'Lado de análise', [['prescrito', 'Lado do ponto prescrito'], ['auto', 'Escolher lado mais visível antes do ciclo']]],
+        ['plano', 'Vista da câmera', [['livre', 'Livre'], ['frontal', 'De frente'], ['lateral', 'De lado'], ['transversal', 'Transversal']]],
+        ['posicao_corporal', 'Posição corporal', Object.values(POSICOES).map(valor => [valor, NOMES_POSICOES[valor]])],
+        ['enquadramento', 'Enquadramento necessário', [['articulacao', 'Região da articulação'], ['corpo_inteiro', 'Corpo inteiro']]],
+        ['modo_angulo', 'Medição do movimento', [['auto', '3D quando disponível'], ['2d', 'Imagem 2D'], ['3d', 'Exigir pontos 3D']]],
+    ];
+    const campos = [
+        ['permanencia_ms', 'Permanência no alvo (ms)', '200'],
+        ['confirmacao_ms', 'Confirmação da posição (ms)', '200'],
+        ['compensacao_ms', 'Confirmar erro postural após (ms)', '500'],
+        ['visibilidade_minima', 'Confiança mínima (0,5 a 0,95)', '0.6'],
+        ['amplitude_minima', 'Amplitude mínima (graus)', '20'],
+        ['tempo_minimo', 'Tempo mínimo por repetição (s)', 'Opcional'],
+        ['tempo_maximo', 'Tempo máximo por repetição (s)', 'Opcional'],
+        ['velocidade_minima', 'Velocidade mínima (graus/s)', 'Opcional'],
+        ['velocidade_maxima', 'Velocidade máxima (graus/s)', 'Opcional'],
+    ];
+    return <View style={styles.visionRules}>
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: aberto }} onPress={() => setAberto(valor => !valor)} style={styles.visionRulesHeader}>
+            <Feather name="camera" size={19} color="#146BE8" /><Text style={styles.visionRulesTitle}>Acompanhamento pela câmera</Text><Feather name={aberto ? 'chevron-up' : 'chevron-down'} size={18} color="#146BE8" />
+        </TouchableOpacity>
+        {aberto && <View style={styles.visionRulesBody}>
+            <Text style={styles.visionHelp}>Defina os critérios para este exercício. Ajuste após validar a câmera; a pontuação é auxiliar ao acompanhamento profissional.</Text>
+            {escolhas.map(([chave, titulo, opcoes]) => {
+                const atual = parametros[chave] ?? opcoes[0][0];
+                return <SelectField key={chave} label={titulo} value={opcoes.find(([valor]) => valor === atual)?.[1] || atual} onPress={() => {
+                    const novo = nextOption(opcoes.map(([valor]) => valor), atual);
+                    alterar(chave, novo === 'prescrito' ? undefined : novo);
+                }} />;
+            })}
+            <Text style={styles.label}>Compensações a acompanhar</Text>
+            <Text style={styles.visionHelp}>Joelhos e simetria exigem vista frontal; o apoio do calcanhar exige os pés visíveis. Critérios sem visibilidade não recebem nota.</Text>
+            {[
+                ['tronco', 'Inclinação do tronco'], ['ombro_elevado', 'Elevação do ombro'],
+                ['cotovelo_afastado', 'Cotovelo afastado do corpo'], ['joelho_medial', 'Joelho para dentro'],
+                ['simetria', 'Assimetria dos joelhos'], ['calcanhar', 'Elevação do calcanhar'],
+            ].map(([chave, titulo]) => <View key={chave} style={styles.visionSwitchRow}><Text style={styles.visionSwitchText}>{titulo}</Text><Switch accessibilityLabel={titulo} value={regras.includes(chave)} onValueChange={(ativo) => alterar('compensacoes', ativo ? [...regras, chave] : regras.filter(regra => regra !== chave))} /></View>)}
+            {campos.map(([chave, titulo, padrao]) => <FormInput key={chave} label={titulo} keyboardType="decimal-pad" placeholder={padrao} value={String(parametros[chave] ?? '')} onChangeText={valor => alterar(chave, valor)} />)}
+            <View style={styles.visionSwitchRow}><Text style={styles.visionSwitchText}>Permitir amplitude confortável na calibração</Text><Switch accessibilityLabel="Autorizar amplitude adaptada" value={parametros.permitir_amplitude_adaptada === true} onValueChange={ativo => alterar('permitir_amplitude_adaptada', ativo)} /></View>
+            <Text style={styles.visionHelp}>Desativado: mantém o alvo prescrito. Ative apenas quando a adaptação fizer parte da orientação; a amplitude medida nunca ampliará o limite prescrito.</Text>
+        </View>}
+    </View>;
+}
+
 function CreateExerciseScreen({ fields, isSaving, onBack, onSubmit, title }) {
     return (
         <SafeAreaView style={styles.createScreen} edges={['top']}>
@@ -500,6 +571,7 @@ function FormInput({ icon, label, ...inputProps }) {
                     placeholderTextColor="#98A5B7"
                     style={[styles.input, icon && styles.inputWithIcon]}
                     {...inputProps}
+                    value={inputProps.value == null ? '' : String(inputProps.value)}
                 />
             </View>
         </View>
@@ -523,6 +595,13 @@ function SelectField({ label, onPress, placeholder, value }) {
 
 // Folha de estilos completa com sistema de design e dimensões ergonômicas.
 const styles = StyleSheet.create({
+    visionRules: { backgroundColor: '#EFF6FF', borderColor: '#C8DDF6', borderRadius: 12, borderWidth: 1, marginTop: 16 },
+    visionRulesHeader: { alignItems: 'center', flexDirection: 'row', gap: 8, padding: 13 },
+    visionRulesTitle: { color: '#10264A', flex: 1, fontSize: 14, fontWeight: '700' },
+    visionRulesBody: { padding: 13, paddingTop: 0 },
+    visionHelp: { color: '#52637C', fontSize: 12, lineHeight: 18, marginBottom: 12 },
+    visionSwitchRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 10 },
+    visionSwitchText: { color: '#1E293B', flex: 1, fontSize: 13 },
     createScreen: {
         backgroundColor: '#F5F9FD',
         flex: 1,

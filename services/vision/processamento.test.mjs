@@ -106,7 +106,7 @@ test('posição escolhida permite análise quando as pernas não estão visívei
     assert.equal(sessao.exercicioConcluido, true);
 });
 
-test('a posição estimada exige quatro quadros e desaparece quando o corpo sai do enquadramento', () => {
+test('a posição estimada exige 300 ms e desaparece quando o corpo sai do enquadramento', () => {
     const config = prepararConfiguracao(EXERCICIO);
     const emPe = poseNaPosicao(160, config, POSICOES.EM_PE);
     let sessao = criarSessaoExercicio();
@@ -173,9 +173,9 @@ test('marca tentativa rápida demais como incorreta', () => {
     let tentativasIncorretas = 0;
 
     for (const pose of [
-        ...Array(8).fill(inicial),
-        ...Array(10).fill(final),
-        ...Array(10).fill(inicial),
+        ...Array(20).fill(inicial),
+        ...Array(20).fill(final),
+        ...Array(20).fill(inicial),
     ]) {
         sessao = processarQuadro(sessao, pose, config, instante);
         if (sessao.tentativaIncorreta) tentativasIncorretas += 1;

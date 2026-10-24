@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     quickActionsRow: {
         flexDirection: 'row',
         gap: 12,
-        marginBottom: 48,
+        marginBottom: 18,
     },
     // Cartão individual de ação rápida
     quickActionCard: {

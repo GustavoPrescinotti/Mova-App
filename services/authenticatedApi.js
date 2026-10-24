@@ -1,13 +1,10 @@
 import { ApiError, apiRequest } from './api';
 import {
-    clearSession,
-    getDeviceMetadata,
     getSession,
-    notifySessionInvalidated,
+    invalidateSessionIfCurrent,
 } from './usuario/usuarioStorage';
 
-// Executes a protected request and binds it to both the locally stored token
-// and the generated installation identifier.
+// Executes a protected request using the locally stored access token.
 export async function authenticatedRequest(path, options = {}) {
     const session = await getSession();
 
@@ -15,23 +12,18 @@ export async function authenticatedRequest(path, options = {}) {
         throw new ApiError('Sessao nao encontrada. Entre novamente.', 401);
     }
 
-    const device = await getDeviceMetadata();
-
     try {
         return await apiRequest(path, {
             ...options,
             headers: {
                 Authorization: `Bearer ${session.accessToken}`,
-                'X-Device-Id': device.deviceId,
-                ...(session.sessionId ? { 'X-Session-Id': String(session.sessionId) } : {}),
                 ...options.headers,
             },
         });
     } catch (error) {
-        // A 401 includes tokens that expired or were revoked on another device.
+        // A genuine 401 invalidates only the token used by this request.
         if (error instanceof ApiError && error.status === 401) {
-            await clearSession();
-            notifySessionInvalidated();
+            await invalidateSessionIfCurrent(session.accessToken);
         }
         throw error;
     }

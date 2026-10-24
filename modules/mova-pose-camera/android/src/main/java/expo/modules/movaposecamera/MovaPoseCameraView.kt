@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.Size
 import android.widget.FrameLayout
@@ -11,6 +12,7 @@ import android.widget.LinearLayout
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.camera.video.FileOutputOptions
@@ -44,6 +46,10 @@ class MovaPoseCameraView(
         var detector: PoseLandmarkerHelper? = null
         var failed = false
         var receivedFrame = false
+        var lastAnalysisStartedMs = 0L
+        var lastFrameTimestampMs = 0L
+        var averageFrameIntervalMs = 0.0
+        var analysisIntervalMs = 50L
     }
 
     private val onStatus by EventDispatcher()
@@ -70,6 +76,14 @@ class MovaPoseCameraView(
     private var session = 0
     private var lastStatusEventMs = 0L
     private var lastPoseEventMs = 0L
+
+    private fun PosePoint.toEvent() = mapOf(
+        "x" to x,
+        "y" to y,
+        "z" to z,
+        "visibility" to visibility,
+        "presence" to presence,
+    )
 
     init {
         cameraContainer.addView(previewView, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -204,6 +218,11 @@ class MovaPoseCameraView(
                 newAnalysis.setAnalyzer(newSession.executor) { imageProxy ->
                     try {
                         if (currentSession != session || newSession.failed) return@setAnalyzer
+                        val analysisStartedMs = SystemClock.uptimeMillis()
+                        if (newSession.lastAnalysisStartedMs > 0L
+                            && analysisStartedMs - newSession.lastAnalysisStartedMs < newSession.analysisIntervalMs
+                        ) return@setAnalyzer
+                        newSession.lastAnalysisStartedMs = analysisStartedMs
                         if (!newSession.receivedFrame) {
                             newSession.receivedFrame = true
                             post {
@@ -216,39 +235,45 @@ class MovaPoseCameraView(
                         if (newSession.detector == null) {
                             newSession.detector = PoseLandmarkerHelper(context)
                         }
-                        val points = newSession.detector!!.detect(imageProxy)
-                        val rotation = imageProxy.imageInfo.rotationDegrees
-                        val imageWidth = if (rotation == 90 || rotation == 270) {
-                            imageProxy.height
-                        } else {
-                            imageProxy.width
+                        val frame = newSession.detector!!.detect(imageProxy)
+                        val points = frame.points
+                        val analysisMs = SystemClock.uptimeMillis() - analysisStartedMs
+                        // Leave headroom on slower phones instead of continuously saturating CPU.
+                        val targetInterval = (analysisMs * 1.25).toLong().coerceIn(50L, 250L)
+                        newSession.analysisIntervalMs = (newSession.analysisIntervalMs * 0.8 + targetInterval * 0.2).toLong()
+                        if (newSession.lastFrameTimestampMs > 0L) {
+                            val interval = (frame.timestampMs - newSession.lastFrameTimestampMs).toDouble()
+                            newSession.averageFrameIntervalMs = if (newSession.averageFrameIntervalMs == 0.0) interval
+                            else newSession.averageFrameIntervalMs * 0.8 + interval * 0.2
                         }
-                        val imageHeight = if (rotation == 90 || rotation == 270) {
-                            imageProxy.width
-                        } else {
-                            imageProxy.height
-                        }
+                        newSession.lastFrameTimestampMs = frame.timestampMs
+                        val fps = if (newSession.averageFrameIntervalMs > 0.0) 1000.0 / newSession.averageFrameIntervalMs else 0.0
 
                         post {
                             if (currentSession != session || !isAttachedToWindow) return@post
                             overlayView.setPose(
                                 points,
                                 cameraPosition == "front",
-                                imageWidth,
-                                imageHeight,
+                                frame.imageWidth,
+                                frame.imageHeight,
+                                frame.timestampMs,
                             )
-                            val now = android.os.SystemClock.uptimeMillis()
-                            if (now - lastPoseEventMs >= 100L) {
+                            val now = SystemClock.uptimeMillis()
+                            if (now - lastPoseEventMs >= 45L) {
                                 lastPoseEventMs = now
-                                onPose(mapOf(
-                                    "points" to points.map { point ->
-                                        mapOf(
-                                            "x" to point.x,
-                                            "y" to point.y,
-                                            "visibility" to point.visibility,
-                                        )
-                                    },
-                                ))
+                                val landmarks = points.map { it.toEvent() }
+                                onPose(buildMap {
+                                    put("points", landmarks)
+                                    put("landmarks", landmarks)
+                                    put("worldLandmarks", frame.worldLandmarks.map { it.toEvent() })
+                                    put("timestampMs", frame.timestampMs)
+                                    put("imageWidth", frame.imageWidth)
+                                    put("imageHeight", frame.imageHeight)
+                                    put("inferenceMs", frame.inferenceMs)
+                                    put("fps", fps)
+                                    put("delegate", "cpu")
+                                    frame.brightness?.let { put("brightness", it) }
+                                })
                             }
                             if (now - lastStatusEventMs >= 250L) {
                                 lastStatusEventMs = now
@@ -284,7 +309,12 @@ class MovaPoseCameraView(
                     .build()
                 val newVideoCapture = VideoCapture.withOutput(recorder)
                 videoCapture = newVideoCapture
-                provider.bindToLifecycle(activity, selector, newPreview, newAnalysis, newVideoCapture)
+                val useCases = UseCaseGroup.Builder()
+                    .addUseCase(newPreview)
+                    .addUseCase(newAnalysis)
+                    .addUseCase(newVideoCapture)
+                previewView.viewPort?.let(useCases::setViewPort)
+                provider.bindToLifecycle(activity, selector, useCases.build())
                 startRecording()
             } catch (error: Exception) {
                 Log.e(TAG, "Falha ao iniciar a câmera", error)
@@ -301,6 +331,7 @@ class MovaPoseCameraView(
         recording = null
         clearStartupTimeout()
         lastPoseEventMs = 0L
+        lastStatusEventMs = 0L
         analysis?.clearAnalyzer()
         listOfNotNull(preview, analysis, videoCapture).takeIf { it.isNotEmpty() }?.let { useCases ->
             cameraProvider?.unbind(*useCases.toTypedArray())

@@ -1,7 +1,7 @@
 import { apiRequest } from '../api';
 import { clearSession, getSession } from './usuarioStorage';
 
-// Revokes the current device remotely and always clears its local credential.
+// Clears the server cookie and always removes the local credential.
 export async function logout() {
     const session = await getSession();
 
@@ -12,7 +12,6 @@ export async function logout() {
             headers: session?.accessToken
                 ? {
                     Authorization: `Bearer ${session.accessToken}`,
-                    ...(session.sessionId ? { 'X-Session-Id': String(session.sessionId) } : {}),
                 }
                 : undefined,
         });

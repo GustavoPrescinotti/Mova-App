@@ -7,6 +7,7 @@ import { AppState, KeyboardAvoidingView, Platform, StyleSheet } from "react-nati
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { prepararNotificacoesLocais } from "./services/localNotifications";
+import { atividadeNativaAutorizada, limparAtividadeNativa } from "./services/atividadeNativa";
 import {
     getSession,
     subscribeToSessionInvalidation,
@@ -158,6 +159,7 @@ export default function App() {
     const shouldLockOnForeground = useRef(false);
 
     const showLogin = () => {
+        limparAtividadeNativa();
         if (navigationRef.isReady()) {
             navigationRef.resetRoot({ index: 0, routes: [{ name: "Login" }] });
         }
@@ -173,8 +175,8 @@ export default function App() {
         const unsubscribeInvalidation = subscribeToSessionInvalidation(showLogin);
         const subscription = AppState.addEventListener('change', async (nextAppState) => {
             // Do not use "inactive" here: iOS can enter that state while its
-            // own Face ID dialog is on screen. A real background transition
-            // always requires an unlock on return.
+            // own Face ID dialog is on screen. Backgrounding requires an unlock,
+            // except during a short, explicit native picker/share operation.
             if (nextAppState === 'background') {
                 shouldLockOnForeground.current = true;
             }
@@ -182,7 +184,7 @@ export default function App() {
             if (appState.current === 'background' && nextAppState === 'active' && shouldLockOnForeground.current) {
                 shouldLockOnForeground.current = false;
                 const session = await getSession();
-                if (session?.accessToken) {
+                if (session?.accessToken && !atividadeNativaAutorizada(session.accessToken)) {
                     showLogin();
                 }
             }

@@ -34,7 +34,7 @@ const QUALIDADE = {
 
 export default function ResultadoExercicio({ navigation, route }) {
     const [acessoPaciente, setAcessoPaciente] = useState(null);
-    const { exercicio, antes, depois, resultado, medidoPelaCamera = false } = route.params || {};
+    const { exercicio, antes, depois, resultado, medidoPelaCamera = false, metricasVisao } = route.params || {};
 
     useEffect(() => {
         let ativo = true;
@@ -157,6 +157,15 @@ export default function ResultadoExercicio({ navigation, route }) {
                         Repetições incorretas: {resultado?.incorretas ?? 0}
                     </Text>
                 </View>
+
+                {medidoPelaCamera && Number.isFinite(metricasVisao?.resumo?.notaMedia) && <View style={styles.cameraCard}>
+                    <Text style={styles.cameraTitulo}>Qualidade dos movimentos</Text>
+                    <Text style={styles.percentualValor}>{Math.round(metricasVisao.resumo.notaMedia)} / 100</Text>
+                    <Text style={styles.cameraTexto}>Amplitude média: {Math.round(metricasVisao.resumo.amplitudeMedia || 0)}°</Text>
+                    {!!metricasVisao.resumo.mensagem && <Text style={styles.cameraTexto}>{metricasVisao.resumo.mensagem}</Text>}
+                    {(metricasVisao.repeticoes || []).slice(-5).map((repeticao, indice) => <Text key={indice} style={styles.cameraTexto}>Repetição {(metricasVisao.repeticoes || []).length - Math.min(5, (metricasVisao.repeticoes || []).length) + indice + 1}: {Math.round(repeticao.nota || 0)} / 100 · {Math.round(repeticao.amplitude || 0)}°</Text>)}
+                    <Text style={styles.cameraTexto}>Pontuação indicativa da câmera, para acompanhamento com o fisioterapeuta.</Text>
+                </View>}
 
                 <View style={styles.avisoCard}>
                     <Feather name="info" color="#52637C" size={18} />

@@ -1,6 +1,7 @@
 // Importa a função de chamada autenticada e o conversor de objetos para string JSON.
 import { authenticatedRequest, jsonBody } from '../authenticatedApi';
 import { File } from 'expo-file-system';
+import { numeroAngular } from '../vision/numeros';
 
 // Converte valores textuais ou numéricos em inteiros válidos, com opção de valor de retorno padrão.
 function toNumber(value, fallback = null) {
@@ -18,10 +19,11 @@ function exercisePayload(exercise, includeId = false) {
     const payload = {
         nome: exercise.name,
         articulacao: exercise.observationPoint,
-        angulo_inicial: toNumber(exercise.initialAngle, 0),
-        angulo_final: toNumber(exercise.angle, 0),
-        tolerancia: toNumber(exercise.tolerance, 15),
+        angulo_inicial: numeroAngular(exercise.initialAngle, 0),
+        angulo_final: numeroAngular(exercise.angle, 0),
+        tolerancia: numeroAngular(exercise.tolerance, 15),
         orientacao: exercise.description,
+        parametros_visao: exercise.parametrosVisao || exercise.parametros_visao || {},
         series: toNumber(exercise.series, 1),
         repeticoes: repetitions,
         tempo: repetitions === null ? toNumber(exercise.duration) : null,
@@ -78,6 +80,7 @@ export function deleteExercise(exerciseId) {
         method: 'DELETE',
     });
 }
+
 
 export function uploadExerciseTutorial(exerciseId, uri) {
     const video = new File(uri);

@@ -18,6 +18,18 @@ const SECURE_STORE_OPTIONS = {
 // Navigation subscribes here so a server-side revocation can immediately
 // remove protected screens after an authenticated request returns 401.
 const invalidationListeners = new Set();
+let sessionWriteQueue = Promise.resolve();
+
+function writeSession(operation) {
+    const result = sessionWriteQueue.then(operation);
+    sessionWriteQueue = result.catch(() => {});
+    return result;
+}
+
+async function removeStoredSession() {
+    await SecureStore.deleteItemAsync(SESSION_KEY);
+    await AsyncStorage.removeItem(LEGACY_SESSION_KEY);
+}
 
 function createDeviceId() {
     return `mova-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
@@ -52,9 +64,6 @@ export async function saveSession(loginResponse, device = null) {
     const currentDevice = device || await getDeviceMetadata();
     const session = {
         accessToken: loginResponse.access_token,
-        // The API should return an id for each login. It is used to manage
-        // remote devices without invalidating every session for the account.
-        sessionId: loginResponse.session_id || loginResponse.id_sessao || null,
         deviceId: currentDevice.deviceId,
         user: {
             id: loginResponse.id_usuario,
@@ -64,7 +73,7 @@ export async function saveSession(loginResponse, device = null) {
         },
     };
 
-    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), SECURE_STORE_OPTIONS);
+    await writeSession(() => SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session), SECURE_STORE_OPTIONS));
     return session;
 }
 
@@ -100,23 +109,34 @@ export async function getSession() {
 }
 
 export async function updateSessionUser(userData) {
-    const session = await getSession();
-    if (!session) return null;
+    return writeSession(async () => {
+        const session = await getSession();
+        if (!session) return null;
 
-    const updatedSession = {
-        ...session,
-        user: {
-            ...session.user,
-            ...userData,
-        },
-    };
+        const updatedSession = {
+            ...session,
+            user: {
+                ...session.user,
+                ...userData,
+            },
+        };
 
-    await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(updatedSession), SECURE_STORE_OPTIONS);
-    return updatedSession;
+        await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(updatedSession), SECURE_STORE_OPTIONS);
+        return updatedSession;
+    });
 }
 
 export async function clearSession() {
-    await SecureStore.deleteItemAsync(SESSION_KEY);
-    // A partially completed migration must not leave a readable token behind.
-    await AsyncStorage.removeItem(LEGACY_SESSION_KEY);
+    await writeSession(removeStoredSession);
+}
+
+export async function invalidateSessionIfCurrent(accessToken) {
+    if (!accessToken) return false;
+    return writeSession(async () => {
+        const currentSession = await getSession();
+        if (currentSession?.accessToken !== accessToken) return false;
+        await removeStoredSession();
+        notifySessionInvalidated();
+        return true;
+    });
 }

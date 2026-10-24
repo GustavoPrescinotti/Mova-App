@@ -25,7 +25,8 @@
       "expo-document-picker",
       "expo-secure-store",
       "expo-font",
-      "expo-video"
+      "expo-video",
+      "expo-sharing"
     ],
     "ios": {
       "supportsTablet": true

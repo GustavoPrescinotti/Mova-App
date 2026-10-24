@@ -4,3 +4,6 @@ export * from './pose.js';
 export * from './posicoes.js';
 export * from './processamento.js';
 export * from './repeticoes.js';
+export * from './enquadramento.js';
+export * from './qualidade.js';
+export * from './classificador.js';
