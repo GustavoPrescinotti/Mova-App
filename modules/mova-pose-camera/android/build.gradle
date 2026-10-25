@@ -1,26 +1,46 @@
+// Continua a instrução iniciada nas linhas anteriores: plugins {
 plugins {
+  // Continua a instrução iniciada nas linhas anteriores: id 'com.android.library'
   id 'com.android.library'
+  // Continua a instrução iniciada nas linhas anteriores: id 'expo-module-gradle-plugin'
   id 'expo-module-gradle-plugin'
+// Fecha a estrutura aberta nas linhas anteriores.
 }
 
+// Atribui o valor calculado a partir desta expressão: group = 'expo.modules.movaposecamera'
 group = 'expo.modules.movaposecamera'
+// Atribui o valor calculado a partir desta expressão: version = '1.0.0'
 version = '1.0.0'
 
+// Continua a instrução iniciada nas linhas anteriores: android {
 android {
+  // Continua a instrução iniciada nas linhas anteriores: namespace 'expo.modules.movaposecamera'
   namespace 'expo.modules.movaposecamera'
 
+  // Continua a instrução iniciada nas linhas anteriores: defaultConfig {
   defaultConfig {
+    // Continua a instrução iniciada nas linhas anteriores: versionCode 1
     versionCode 1
+    // Continua a instrução iniciada nas linhas anteriores: versionName '1.0.0'
     versionName '1.0.0'
+  // Fecha a estrutura aberta nas linhas anteriores.
   }
+// Fecha a estrutura aberta nas linhas anteriores.
 }
 
+// Continua a instrução iniciada nas linhas anteriores: dependencies {
 dependencies {
   // MediaPipe 0.10.26+ ships Android native libraries aligned for devices
   // that use 16 KB memory pages. The .1 patch also keeps ARMv7 support.
+  // Continua a instrução iniciada nas linhas anteriores: implementation 'com.google.mediapipe:tasks-vision:0.10.26.1'
   implementation 'com.google.mediapipe:tasks-vision:0.10.26.1'
+  // Continua a instrução iniciada nas linhas anteriores: implementation 'androidx.camera:camera-camera2:1.4.2'
   implementation 'androidx.camera:camera-camera2:1.4.2'
+  // Continua a instrução iniciada nas linhas anteriores: implementation 'androidx.camera:camera-lifecycle:1.4.2'
   implementation 'androidx.camera:camera-lifecycle:1.4.2'
+  // Continua a instrução iniciada nas linhas anteriores: implementation 'androidx.camera:camera-view:1.4.2'
   implementation 'androidx.camera:camera-view:1.4.2'
+  // Continua a instrução iniciada nas linhas anteriores: implementation 'androidx.camera:camera-video:1.4.2'
   implementation 'androidx.camera:camera-video:1.4.2'
+// Fecha a estrutura aberta nas linhas anteriores.
 }

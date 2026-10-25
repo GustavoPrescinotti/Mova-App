@@ -1,9 +1,18 @@
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './angulos.js';
 export * from './angulos.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './configuracao.js';
 export * from './configuracao.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './pose.js';
 export * from './pose.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './posicoes.js';
 export * from './posicoes.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './processamento.js';
 export * from './processamento.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './repeticoes.js';
 export * from './repeticoes.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './enquadramento.js';
 export * from './enquadramento.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './qualidade.js';
 export * from './qualidade.js';
+// Exporta a declaração ou valor indicado para uso em outros módulos: export * from './classificador.js';
 export * from './classificador.js';
