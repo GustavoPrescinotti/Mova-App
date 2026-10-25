@@ -1,5 +1,8 @@
 import { authenticatedRequest, jsonBody } from './authenticatedApi';
-import { File } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { API_URL } from './api';
+import { getSession } from './usuario/usuarioStorage';
 
 export const meusExercicios = () => authenticatedRequest('/mobile/me/exercicios');
 export const meuPlano = () => authenticatedRequest('/mobile/me/plano');
@@ -32,6 +35,29 @@ export const anexarDocumentoProntuario = (id, registroId, documento) => {
         { method: 'POST', body: formData },
     );
 };
+export async function abrirDocumentoProntuario(pacienteId, registroId, documento) {
+    // O navegador externo não recebe o token do app. Por isso, baixamos pela
+    // rota autenticada e entregamos somente a cópia temporária ao visualizador.
+    const sessao = await getSession();
+    if (!sessao?.accessToken) throw new Error('Entre novamente para abrir o documento.');
+    if (!(await Sharing.isAvailableAsync())) {
+        throw new Error('O visualizador de documentos não está disponível neste aparelho.');
+    }
+    const pasta = new Directory(Paths.cache, 'mova-prontuario');
+    if (!pasta.exists) pasta.create({ idempotent: true, intermediates: true });
+    const nome = (documento.nome || 'documento').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const destino = new File(pasta, `${registroId}-${documento.id}-${nome}`);
+    const arquivo = await File.downloadFileAsync(
+        `${API_URL}/mobile/pacientes/${pacienteId}/diario/${registroId}/anexos/${encodeURIComponent(documento.id)}`,
+        destino,
+        { idempotent: true, headers: { Authorization: `Bearer ${sessao.accessToken}` } },
+    );
+    await Sharing.shareAsync(arquivo.uri, {
+        mimeType: documento.mime || 'application/octet-stream',
+        dialogTitle: `Abrir ${documento.nome || 'documento'}`,
+    });
+}
+
 export const minhaAlta = () => authenticatedRequest('/mobile/me/alta');
 export const altaPaciente = (id) => authenticatedRequest(`/mobile/pacientes/${id}/alta`);
 export const registrarAltaPaciente = (id, resumo_clinico, orientacoes) => authenticatedRequest(

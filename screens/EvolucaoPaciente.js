@@ -5,7 +5,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
-    Linking,
     Pressable,
     ScrollView,
     StyleSheet,
@@ -14,10 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from '../components/AccessibleText';
 import ScreenHeader from '../components/ScreenHeader/ScreenHeader';
-import { resolveApiAssetUrl } from '../services/api';
 import {
     altaPaciente,
     anexarDocumentoProntuario,
+    abrirDocumentoProntuario,
     diarioPaciente,
     planoPaciente,
     registrarAltaPaciente,
@@ -66,22 +65,16 @@ function normalizarAnexo(anexo, index) {
     };
 }
 
-function RegistroCard({ registro }) {
+function RegistroCard({ registro, pacienteId }) {
     const { evolucao, observacoes } = separarTextoRegistro(registro.texto);
     const anexos = (registro.anexos || registro.documentos || []).map(normalizarAnexo);
 
     async function abrirAnexo(anexo) {
-        const url = resolveApiAssetUrl(anexo.url);
-        if (!url) {
-            Alert.alert('Documento indisponível', 'O servidor não informou um endereço para abrir este documento.');
-            return;
-        }
         try {
-            const suportado = await Linking.canOpenURL(url);
-            if (!suportado) throw new Error('URL não suportada');
-            await Linking.openURL(url);
-        } catch {
-            Alert.alert('Não foi possível abrir', 'Tente novamente ou acesse o documento pelo sistema web.');
+            // A abertura usa a sessão atual; o arquivo do Drive permanece privado.
+            await abrirDocumentoProntuario(pacienteId, registro.id, anexo);
+        } catch (falha) {
+            Alert.alert('Não foi possível abrir', falha.message || 'Tente novamente.');
         }
     }
 
@@ -481,7 +474,7 @@ export default function EvolucaoPaciente({ navigation, route }) {
                                 <Text style={styles.vazioTexto}>A primeira evolução salva aparecerá aqui.</Text>
                             </View>
                         ) : null}
-                        {registros.map((registro) => <RegistroCard key={registro.id} registro={registro} />)}
+                        {registros.map((registro) => <RegistroCard key={registro.id} registro={registro} pacienteId={pacienteId} />)}
                     </>
                 ) : (
                     <>

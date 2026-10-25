@@ -134,13 +134,24 @@ export async function agendarLembreteDiarioDeExercicios(hora = 9, minuto = 0) {
 }
 
 function criarAssinaturaDoPlano(exercicios = []) {
+    // Comparamos todos os parâmetros que mudam a execução, inclusive a
+    // dificuldade e os limites individuais. Assim, essas alterações também
+    // geram o aviso local de atualização do plano.
     return JSON.stringify(
         exercicios.map((exercicio) => ({
             id: exercicio.id_exercicio,
             series: exercicio.series,
             repeticoes: exercicio.repeticoes,
             tempo: exercicio.tempo,
-        })),
+            dificuldade: exercicio.dificuldade,
+            intervalo: exercicio.intervalo,
+            angulo_minimo: exercicio.angulo_minimo,
+            angulo_maximo: exercicio.angulo_maximo,
+            tempo_minimo: exercicio.tempo_minimo,
+            tempo_maximo: exercicio.tempo_maximo,
+            criterios: exercicio.criterios,
+            parametros_visao: exercicio.parametros_visao,
+        })).sort((a, b) => String(a.id).localeCompare(String(b.id))),
     );
 }
 

@@ -92,7 +92,10 @@ export default function EditarPlanoPaciente({ navigation, route }) {
             && item.tempo >= 1 && item.tempo <= 3600 && item.dificuldade >= 1 && item.dificuldade <= 5
             && item.intervalo >= 0 && item.intervalo <= 3600
             && ((item.angulo_minimo === null && item.angulo_maximo === null)
-                || (item.angulo_minimo >= 0 && item.angulo_maximo <= 360 && item.angulo_minimo <= item.angulo_maximo))
+                // Mesmo intervalo aceito pela API e pelo cálculo da câmera.
+                || (item.angulo_minimo !== null && item.angulo_maximo !== null
+                    && item.angulo_minimo >= 0 && item.angulo_maximo <= 180
+                    && item.angulo_minimo <= item.angulo_maximo))
         ))) {
             Alert.alert('Confira o plano', 'Preencha séries, repetições, tempo e dificuldade de cada exercício selecionado.');
             return;

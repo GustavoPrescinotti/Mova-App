@@ -12,6 +12,36 @@ const EX = { id_exercicio: 7, nome: 'Teste sintético de cotovelo', numero_artic
     angulo_inicial: 160, angulo_final: 60, tolerancia: 10, series: 1, repeticoes: 1, compensacoes: [] };
 const cfg = extra => prepararConfiguracao({ ...EX, ...extra });
 
+// Regressão: o catálogo serve de padrão, mas a prescrição do paciente deve
+// controlar os alvos usados durante a execução com a câmera.
+test('limites individuais substituem o catálogo no movimento decrescente', () => {
+    const config = cfg({ angulo_minimo: 70, angulo_maximo: 140 });
+    assert.equal(config.anguloInicial, 140);
+    assert.equal(config.anguloFinal, 70);
+});
+
+test('limites individuais preservam o sentido crescente do exercício', () => {
+    const config = cfg({ angulo_inicial: 40, angulo_final: 160, angulo_minimo: 60, angulo_maximo: 140 });
+    assert.equal(config.anguloInicial, 60);
+    assert.equal(config.anguloFinal, 140);
+});
+
+test('catálogo continua valendo quando não há limites pessoais', () => {
+    const config = cfg({ angulo_minimo: null, angulo_maximo: null });
+    assert.equal(config.anguloInicial, 160);
+    assert.equal(config.anguloFinal, 60);
+});
+
+test('limites pessoais incompletos ou invertidos são recusados', () => {
+    assert.throws(() => cfg({ angulo_minimo: 50 }), /dois limites/);
+    assert.throws(() => cfg({ angulo_minimo: 140, angulo_maximo: 60 }), /mínimo/);
+});
+
+test('limite zero é válido e ângulo maior que 180 é recusado', () => {
+    assert.equal(cfg({ angulo_minimo: 0, angulo_maximo: 140 }).anguloFinal, 0);
+    assert.throws(() => cfg({ angulo_minimo: 0, angulo_maximo: 181 }), /180/);
+});
+
 function pose(angulo, visibilidade = 1) {
     const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 1, presence: 1 }));
     p[11] = { ...p[11], x: 0.3, y: 0.3 };

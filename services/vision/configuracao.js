@@ -17,8 +17,27 @@ export function prepararConfiguracao(exercicio) {
     const numeroArticulacao = obterNumeroArticulacao(e);
     const pontos = obterPontosAngulo(numeroArticulacao);
     if (!pontos) throw new Error('O fisioterapeuta precisa configurar um ponto corporal compatível.');
-    const anguloInicial = numero(e.angulo_inicial ?? e.angulo_maximo, NaN, 'Ângulo inicial', 0, 180);
-    const anguloFinal = numero(e.angulo_final ?? e.angulo_minimo, NaN, 'Ângulo final', 0, 180);
+    const temMinimo = e.angulo_minimo != null && e.angulo_minimo !== '';
+    const temMaximo = e.angulo_maximo != null && e.angulo_maximo !== '';
+    if (temMinimo !== temMaximo) throw new Error('Informe os dois limites de movimento do paciente.');
+
+    let anguloInicial;
+    let anguloFinal;
+    if (temMinimo && temMaximo) {
+        // A prescrição individual tem prioridade sobre o catálogo. Mantemos
+        // o sentido do exercício: alguns vão do maior ao menor ângulo;
+        // outros começam no menor e terminam no maior.
+        const minimo = numero(e.angulo_minimo, NaN, 'Ângulo mínimo', 0, 180);
+        const maximo = numero(e.angulo_maximo, NaN, 'Ângulo máximo', 0, 180);
+        if (minimo > maximo) throw new Error('O ângulo mínimo não pode superar o máximo.');
+        const movimentoCrescente = Number(e.angulo_inicial) < Number(e.angulo_final);
+        anguloInicial = movimentoCrescente ? minimo : maximo;
+        anguloFinal = movimentoCrescente ? maximo : minimo;
+    } else {
+        // Sem ajuste individual, permanece a configuração original do catálogo.
+        anguloInicial = numero(e.angulo_inicial, NaN, 'Ângulo inicial', 0, 180);
+        anguloFinal = numero(e.angulo_final, NaN, 'Ângulo final', 0, 180);
+    }
     const tolerancia = numero(e.tolerancia, TOLERANCIA_PADRAO, 'Tolerância', 1, 45);
     if (Math.abs(anguloInicial - anguloFinal) <= tolerancia * 2) throw new Error('Os ângulos inicial e final estão próximos demais para a detecção.');
     const totalSeries = numero(e.series, NaN, 'Séries', 1, 100);
