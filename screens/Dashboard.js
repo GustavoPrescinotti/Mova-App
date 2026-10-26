@@ -42,6 +42,7 @@ import { sincronizarLembretesDoPaciente } from '../services/localNotifications';
 // Utilitário para leitura da sessão autenticada persistida no armazenamento local
 // Importa os módulos ou valores indicados: import { getSession } from '../services/usuario/usuarioStorage';
 import { getSession } from '../services/usuario/usuarioStorage';
+import ProfileAvatar from '../components/ProfileAvatar/ProfileAvatar';
 
 // Função utilitária para converter e formatar datas de agendamento de forma amigável
 // Define uma função para agrupar este comportamento: function formatAppointmentDay(date) {
@@ -282,14 +283,18 @@ export default function Dashboard({ navigation, route, userPerformance }) {
                         onPress={() => navigation?.navigate('Perfil', { nome: nomeUsuario })}
                         style={styles.avatarButton}
                     >
-                        <Feather name="user" size={19} color="#0867CF" />
+                        <ProfileAvatar color="#0867CF" size={36} />
                     </TouchableOpacity>
 
                     {/* Logo centralizada */}
                     <AppLogo style={styles.logo} />
 
                     {/* Botão de notificações */}
-                    <TouchableOpacity accessibilityLabel="Notificações" style={styles.bellButton}>
+                    <TouchableOpacity
+                        accessibilityLabel="Abrir notificações"
+                        onPress={() => navigation.navigate('Notificacoes')}
+                        style={styles.bellButton}
+                    >
                         <Feather name="bell" size={19} color="#075FC5" />
                     </TouchableOpacity>
                 </View>

@@ -1,5 +1,9 @@
 // Importa os módulos ou valores indicados: import { authenticatedRequest } from '../authenticatedApi';
 import { authenticatedRequest } from '../authenticatedApi';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { API_URL } from '../api';
+import { getSession } from '../usuario/usuarioStorage';
 
 // Define uma função para agrupar este comportamento: function queryString(filters = {}) {
 function queryString(filters = {}) {
@@ -31,4 +35,31 @@ export function listAuditEvents(filters = {}) {
     // Fecha a estrutura aberta nas linhas anteriores.
     });
 // Fecha a estrutura aberta nas linhas anteriores.
+}
+
+export async function exportAuditEvents(filters = {}) {
+    const session = await getSession();
+    if (!session?.accessToken) throw new Error('Sessão expirada. Entre novamente.');
+    if (!(await Sharing.isAvailableAsync())) {
+        throw new Error('Não foi possível abrir as opções para salvar o arquivo neste aparelho.');
+    }
+
+    const directory = new Directory(Paths.cache, 'mova-auditoria');
+    if (!directory.exists) directory.create({ idempotent: true, intermediates: true });
+    const date = filters.data_inicio || new Date().toISOString().slice(0, 10);
+    const destination = new File(directory, `auditoria_${date}.csv`);
+    const file = await File.downloadFileAsync(
+        `${API_URL}/auditoria/exportar${queryString(filters)}`,
+        destination,
+        {
+            idempotent: true,
+            headers: { Authorization: `Bearer ${session.accessToken}` },
+        },
+    );
+
+    await Sharing.shareAsync(file.uri, {
+        mimeType: 'text/csv',
+        dialogTitle: 'Salvar log de auditoria',
+        UTI: 'public.comma-separated-values-text',
+    });
 }

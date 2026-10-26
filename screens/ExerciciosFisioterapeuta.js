@@ -43,6 +43,7 @@ import VideoTutorial from '../components/VideoTutorial/VideoTutorial';
 // Menu de navegação inferior voltado para o perfil de Fisioterapeuta
 // Importa os módulos ou valores indicados: import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import ProfileAvatar from '../components/ProfileAvatar/ProfileAvatar';
 // Serviço assíncrono para listagem dos exercícios cadastrados
 // Importa os módulos ou valores indicados: import { listExercises } from '../services/fisioterapeuta/exercicios';
 import { listExercises } from '../services/fisioterapeuta/exercicios';
@@ -645,7 +646,7 @@ function ProfessionalHeader({ navigation }) {
                 onPress={() => navigation.navigate('Perfil', { isFisioterapeuta: true })}
                 style={styles.profileButton}
             >
-                <Feather color="#075FC5" name="user" size={20} />
+                <ProfileAvatar color="#075FC5" size={40} />
             </TouchableOpacity>
             {/* Logo centralizada */}
             <AppLogo style={styles.logo} />

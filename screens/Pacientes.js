@@ -37,6 +37,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 // Barra de navegação inferior do perfil de Fisioterapeuta
 // Importa os módulos ou valores indicados: import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import ProfileAvatar from '../components/ProfileAvatar/ProfileAvatar';
 // Serviço de requisição para listagem de pacientes cadastrados
 // Importa os módulos ou valores indicados: import { listPatients, updatePatientStatus } from '../services/fisioterapeuta/pacientes';
 import { listPatients, updatePatientStatus } from '../services/fisioterapeuta/pacientes';
@@ -376,7 +377,7 @@ function ProfessionalHeader({ navigation }) {
                 onPress={() => navigation.navigate('DashboardFisioterapeuta')}
                 style={styles.profileButton}
             >
-                <Feather name="user" size={20} color="#075FC5" />
+                <ProfileAvatar color="#075FC5" size={40} />
             </TouchableOpacity>
             {/* Logomarca central */}
             <AppLogo style={styles.logo} />

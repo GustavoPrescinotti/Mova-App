@@ -35,6 +35,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 // Menu inferior de navegação do perfil fisioterapeuta
 // Importa os módulos ou valores indicados: import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import ProfileAvatar from '../components/ProfileAvatar/ProfileAvatar';
 // Serviço para consulta da listagem de sessões do fisioterapeuta
 // Importa os módulos ou valores indicados: import { listSessions } from '../services/fisioterapeuta/sessoes';
 import { listSessions } from '../services/fisioterapeuta/sessoes';
@@ -129,6 +130,13 @@ function mapSessionGroup(item) {
         time: nextSession ? String(nextSession.hora || '--:--').slice(0, 5) : null,
         // Continua a instrução iniciada nas linhas anteriores: patient: item.nome_paciente,
         patient: item.nome_paciente,
+        initials: String(item.nome_paciente || 'P')
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((name) => name[0])
+            .join('')
+            .toUpperCase(),
         // Continua a instrução iniciada nas linhas anteriores: status: nextSession ? 'Próxima' : concluded ? 'Concluída' : 'Sem agenda',
         status: nextSession ? 'Próxima' : concluded ? 'Concluída' : 'Sem agenda',
         // Continua a instrução iniciada nas linhas anteriores: detail: `${item.sessoes_ativas} ativas • ${item.sessoes_realizadas} realizadas`,
@@ -364,6 +372,7 @@ export default function Sessoes({ navigation }) {
                         date={group.date}
                         sessions={group.sessions}
                         featuredId={filteredSessions.find((session) => session.dateIso)?.id}
+                        navigation={navigation}
                     />
                 ))}
             </ScrollView>
@@ -383,9 +392,14 @@ function SessionsHeader({ navigation }) {
     return (
         <View style={styles.header}>
             {/* Ícone de perfil do usuário */}
-            <View style={styles.avatar}>
-                <Feather name="user" size={20} color="#0867CF" />
-            </View>
+            <TouchableOpacity
+                accessibilityLabel="Abrir perfil do usuário"
+                accessibilityRole="button"
+                onPress={() => navigation.navigate('Perfil')}
+                style={styles.profileButton}
+            >
+                <ProfileAvatar color="#0867CF" size={44} />
+            </TouchableOpacity>
             {/* Logomarca centralizada */}
             <AppLogo style={styles.logo} />
             {/* Botão de notificações */}
@@ -425,7 +439,7 @@ function SearchField({ value, onChangeText }) {
 
 // Componente para agrupar e exibir sessões de um determinado período (Hoje/Amanhã)
 // Define uma função para agrupar este comportamento: function SessionPeriod({ title, date, sessions, featuredId }) {
-function SessionPeriod({ title, date, sessions, featuredId }) {
+function SessionPeriod({ title, date, sessions, featuredId, navigation }) {
     // Se não houver nenhuma sessão no período, não renderiza nada
     // Controla este caminho condicional: if (!sessions.length) return null;
     if (!sessions.length) return null;
@@ -442,7 +456,19 @@ function SessionPeriod({ title, date, sessions, featuredId }) {
             {/* Lista de cartões de sessão do período */}
             {sessions.map((session) => (
                 // Insere este elemento na interface: <SessionCard key={session.id} session={session} featured={session.id === featuredId} />
-                <SessionCard key={session.id} session={session} featured={session.id === featuredId} />
+                <SessionCard
+                    key={`${session.id}-${session.dateIso || 'sem-data'}-${session.time || 'sem-hora'}`}
+                    session={session}
+                    featured={session.id === featuredId}
+                    onPress={() => navigation.navigate('EvolucaoPaciente', {
+                        patient: {
+                            id: session.id,
+                            name: session.patient,
+                            initials: session.initials,
+                            inTreatment: true,
+                        },
+                    })}
+                />
             ))}
         </View>
     // Fecha a estrutura aberta nas linhas anteriores.
@@ -452,10 +478,17 @@ function SessionPeriod({ title, date, sessions, featuredId }) {
 
 // Componente individual de cartão de sessão com horário, paciente e status
 // Define uma função para agrupar este comportamento: function SessionCard({ session, featured }) {
-function SessionCard({ session, featured }) {
+function SessionCard({ session, featured, onPress }) {
     // Devolve o resultado desta função: return (
     return (
-        <View style={[styles.sessionCard, featured && styles.featuredCard]}>
+        <TouchableOpacity
+            accessibilityHint="Abre o prontuário e a evolução do paciente"
+            accessibilityLabel={`Abrir sessão de ${session.patient}`}
+            accessibilityRole="button"
+            activeOpacity={0.78}
+            onPress={onPress}
+            style={[styles.sessionCard, featured && styles.featuredCard]}
+        >
             {/* Caixa com o horário da sessão ou confirmação de conclusão. */}
             <View style={[styles.timeBox, featured && styles.featuredTimeBox]}>
                 {session.concluded ? (
@@ -486,9 +519,15 @@ function SessionCard({ session, featured }) {
 
             {/* Linha divisória interna do cartão */}
             <View style={styles.cardDivider} />
-            {/* Detalhe de sessões ativas e realizadas */}
-            <Text style={styles.sessionDetail}>{session.detail}</Text>
-        </View>
+            {/* Detalhe de sessões e botão de acesso */}
+            <View style={styles.cardFooter}>
+                <Text style={styles.sessionDetail}>{session.detail}</Text>
+                <View style={styles.cardAction}>
+                    <Text style={styles.cardActionText}>Ver prontuário</Text>
+                    <Feather name="chevron-right" size={16} color="#1471E6" />
+                </View>
+            </View>
+        </TouchableOpacity>
     // Fecha a estrutura aberta nas linhas anteriores.
     );
 // Fecha a estrutura aberta nas linhas anteriores.
@@ -555,8 +594,13 @@ const styles = StyleSheet.create({
         width: 84,
     // Fecha a estrutura aberta nas linhas anteriores.
     },
+    profileButton: {
+        alignItems: 'center',
+        height: 44,
+        justifyContent: 'center',
+        width: 44,
+    },
     // Botão do sino de notificações
-    // Continua a instrução iniciada nas linhas anteriores: bellButton: {
     bellButton: {
         // Continua a instrução iniciada nas linhas anteriores: alignItems: 'center',
         alignItems: 'center',
@@ -913,18 +957,35 @@ const styles = StyleSheet.create({
         width: '100%',
     // Fecha a estrutura aberta nas linhas anteriores.
     },
+    // Rodapé do cartão com detalhes e ação
+    cardFooter: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginTop: 10,
+        width: '100%',
+    },
     // Detalhe de sessões na parte inferior do card
     // Continua a instrução iniciada nas linhas anteriores: sessionDetail: {
     sessionDetail: {
         // Continua a instrução iniciada nas linhas anteriores: color: '#68778E',
         color: '#68778E',
+        flex: 1,
         // Continua a instrução iniciada nas linhas anteriores: fontSize: 12,
         fontSize: 12,
-        // Continua a instrução iniciada nas linhas anteriores: marginTop: 10,
-        marginTop: 10,
-        // Continua a instrução iniciada nas linhas anteriores: width: '100%',
-        width: '100%',
     // Fecha a estrutura aberta nas linhas anteriores.
+    },
+    // Ação rápida para acessar o prontuário
+    cardAction: {
+        alignItems: 'center',
+        flexDirection: 'row',
+        gap: 4,
+    },
+    // Texto do link de acesso
+    cardActionText: {
+        color: '#1471E6',
+        fontSize: 12,
+        fontWeight: '700',
     },
     // Espaçamento do indicador de carregamento
     // Continua a instrução iniciada nas linhas anteriores: loader: {

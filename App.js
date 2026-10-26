@@ -9,7 +9,7 @@ import React, { useEffect } from "react";
 // Importa os módulos ou valores indicados: import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 // Importa os módulos ou valores indicados: import { SafeAreaProvider } from "react-native-safe-area-context";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 // Importa os módulos ou valores indicados: import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
 // Importa os módulos ou valores indicados: import { prepararNotificacoesLocais } from "./services/localNotifications";
@@ -303,6 +303,7 @@ export default function App() {
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
         <SafeAreaProvider>
+            <SafeAreaView edges={['bottom']} style={styles.systemSafeArea}>
             <KeyboardAvoidingView
                 behavior={Platform.select({ android: 'height', ios: 'padding' })}
                 style={styles.keyboardArea}
@@ -323,6 +324,7 @@ export default function App() {
                     </NavigationContainer>
                 </AccessibilityProvider>
             </KeyboardAvoidingView>
+            </SafeAreaView>
         </SafeAreaProvider>
     // Fecha a estrutura aberta nas linhas anteriores.
     );
@@ -331,6 +333,7 @@ export default function App() {
 
 // Declara ou atualiza os dados usados por este trecho: const styles = StyleSheet.create({
 const styles = StyleSheet.create({
+    systemSafeArea: { flex: 1, backgroundColor: '#F8FAFC' },
     // Continua a instrução iniciada nas linhas anteriores: keyboardArea: { flex: 1 },
     keyboardArea: { flex: 1 },
 // Fecha a estrutura aberta nas linhas anteriores.

@@ -2,6 +2,7 @@
 import { authenticatedRequest, jsonBody } from './authenticatedApi';
 // Importa os módulos ou valores indicados: import { Directory, File, Paths } from 'expo-file-system';
 import { Directory, File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 // Importa os módulos ou valores indicados: import * as Sharing from 'expo-sharing';
 import * as Sharing from 'expo-sharing';
 // Importa os módulos ou valores indicados: import { API_URL } from './api';
@@ -37,25 +38,16 @@ export const anexarDocumentoProntuario = (id, registroId, documento) => {
     const formData = new FormData();
     // Declara ou atualiza os dados usados por este trecho: const nome = documento.name || 'documento';
     const nome = documento.name || 'documento';
-    // Declara ou atualiza os dados usados por este trecho: const tipo = documento.mimeType || 'application/octet-stream';
-    const tipo = documento.mimeType || 'application/octet-stream';
 
     // Controla este caminho condicional: if (typeof File !== 'undefined' && documento.file instanceof File) {
-    if (typeof File !== 'undefined' && documento.file instanceof File) {
+    if (Platform.OS === 'web' && documento.file) {
         // Continua a instrução iniciada nas linhas anteriores: formData.append('arquivo', documento.file, nome);
         formData.append('arquivo', documento.file, nome);
     // Continua a instrução iniciada nas linhas anteriores: } else {
     } else {
-        // Continua a instrução iniciada nas linhas anteriores: formData.append('arquivo', {
-        formData.append('arquivo', {
-            // Continua a instrução iniciada nas linhas anteriores: uri: documento.uri,
-            uri: documento.uri,
-            // Continua a instrução iniciada nas linhas anteriores: name: nome,
-            name: nome,
-            // Continua a instrução iniciada nas linhas anteriores: type: tipo,
-            type: tipo,
-        // Fecha a estrutura aberta nas linhas anteriores.
-        });
+        // O objeto de URI legado não é aceito pelo FormData do React Native atual.
+        if (!documento.uri) throw new Error('O arquivo selecionado não possui um endereço válido.');
+        formData.append('arquivo', new File(documento.uri), nome);
     // Fecha a estrutura aberta nas linhas anteriores.
     }
 

@@ -42,6 +42,7 @@ import AppLogo from '../components/AppLogo/AppLogo';
 // Menu de navegação inferior voltado para o perfil de Fisioterapeuta
 // Importa os módulos ou valores indicados: import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
 import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
+import ProfileAvatar from '../components/ProfileAvatar/ProfileAvatar';
 // Funções de integração com a API do Banco Arkhé (saldo, conta, extrato e Pix)
 // Importa os módulos ou valores indicados: import {
 import {
@@ -465,7 +466,7 @@ export default function Financeiro({ navigation }) {
                     onPress={() => navigation.navigate('DashboardFisioterapeuta')}
                     style={styles.profileButton}
                 >
-                    <Feather color="#075FC5" name="user" size={20} />
+                    <ProfileAvatar color="#075FC5" size={40} />
                 </TouchableOpacity>
 
                 <AppLogo style={styles.logo} />

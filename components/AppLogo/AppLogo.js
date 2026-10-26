@@ -2,9 +2,9 @@
 // Importa os módulos ou valores indicados: import { Image, StyleSheet } from 'react-native';
 import { Image, StyleSheet } from 'react-native';
 
-// Carrega o arquivo da imagem do logotipo oficial do Mova a partir dos ativos locais.
-// Declara ou atualiza os dados usados por este trecho: const logoSource = require('../../assets/Logo.png');
-const logoSource = require('../../assets/Logo.png');
+// Usa o arquivo mestre em alta resolução para manter os contornos nítidos em
+// telas de alta densidade, inclusive na primeira tela exibida após a abertura.
+const logoSource = require('../../assets/LogoHighRes.png');
 
 // Componente visual reutilizável para exibição padronizada do logotipo Mova em cabeçalhos e telas de login.
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function AppLogo({ style }) {

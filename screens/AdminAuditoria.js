@@ -8,6 +8,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
     // Continua a instrução iniciada nas linhas anteriores: ActivityIndicator,
     ActivityIndicator,
+    Alert,
     // Continua a instrução iniciada nas linhas anteriores: FlatList,
     FlatList,
     // Continua a instrução iniciada nas linhas anteriores: Pressable,
@@ -25,11 +26,11 @@ import {
 // Importa os módulos ou valores indicados: import { SafeAreaView } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-safe-area-context';
 // Importa os módulos ou valores indicados: import { Text } from '../components/AccessibleText';
-import { Text } from '../components/AccessibleText';
+import { Text, TextInput } from '../components/AccessibleText';
 // Importa os módulos ou valores indicados: import MenuAdministrador from '../components/MenuAdministrador/MenuAdministrador';
 import MenuAdministrador from '../components/MenuAdministrador/MenuAdministrador';
 // Importa os módulos ou valores indicados: import { listAuditEvents } from '../services/administrador/auditoria';
-import { listAuditEvents } from '../services/administrador/auditoria';
+import { exportAuditEvents, listAuditEvents } from '../services/administrador/auditoria';
 
 // Declara ou atualiza os dados usados por este trecho: const PAGE_SIZE = 30;
 const PAGE_SIZE = 30;
@@ -108,6 +109,25 @@ function formatDate(value) {
     // Continua a instrução iniciada nas linhas anteriores: }).format(date);
     }).format(date);
 // Fecha a estrutura aberta nas linhas anteriores.
+}
+
+function maskBrazilianDate(value) {
+    const digits = String(value || '').replace(/\D/g, '').slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function brazilianDateToIso(value) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(value || '').trim());
+    if (!match) return null;
+    const [, dayText, monthText, yearText] = match;
+    const day = Number(dayText);
+    const month = Number(monthText);
+    const year = Number(yearText);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return `${yearText}-${monthText}-${dayText}`;
 }
 
 // Define uma função para agrupar este comportamento: function safeText(value) {
@@ -193,6 +213,9 @@ export default function AdminAuditoria({ navigation }) {
     const latestRequest = useRef(0);
     // Declara ou atualiza os dados usados por este trecho: const [selectedType, setSelectedType] = useState('');
     const [selectedType, setSelectedType] = useState('');
+    const [dateInput, setDateInput] = useState('');
+    const [appliedDate, setAppliedDate] = useState('');
+    const [exporting, setExporting] = useState(false);
     // Declara ou atualiza os dados usados por este trecho: const [events, setEvents] = useState([]);
     const [events, setEvents] = useState([]);
     // Declara ou atualiza os dados usados por este trecho: const [page, setPage] = useState(1);
@@ -236,6 +259,8 @@ export default function AdminAuditoria({ navigation }) {
                 limite: PAGE_SIZE,
                 // Continua a instrução iniciada nas linhas anteriores: tipo: selectedType,
                 tipo: selectedType,
+                data_inicio: brazilianDateToIso(appliedDate),
+                data_fim: brazilianDateToIso(appliedDate),
             // Fecha a estrutura aberta nas linhas anteriores.
             });
 
@@ -277,7 +302,7 @@ export default function AdminAuditoria({ navigation }) {
         // Fecha a estrutura aberta nas linhas anteriores.
         }
     // Continua a instrução iniciada nas linhas anteriores: }, [selectedType]);
-    }, [selectedType]);
+    }, [appliedDate, selectedType]);
 
     // Continua a instrução iniciada nas linhas anteriores: useFocusEffect(
     useFocusEffect(
@@ -337,6 +362,56 @@ export default function AdminAuditoria({ navigation }) {
         // Fecha a estrutura aberta nas linhas anteriores.
         }
     // Fecha a estrutura aberta nas linhas anteriores.
+    };
+
+    const resetList = () => {
+        latestRequest.current += 1;
+        setEvents([]);
+        setPage(1);
+        setTotalPages(1);
+        setTotal(0);
+        setError('');
+        setLoading(true);
+        setRefreshing(false);
+        setLoadingMore(false);
+    };
+
+    const applyDate = () => {
+        const normalized = dateInput.trim();
+        if (normalized && !brazilianDateToIso(normalized)) {
+            Alert.alert('Data inválida', 'Digite uma data válida no formato DD/MM/AAAA.');
+            return;
+        }
+        if (normalized === appliedDate) {
+            loadEvents();
+            return;
+        }
+        resetList();
+        setAppliedDate(normalized);
+    };
+
+    const clearDate = () => {
+        setDateInput('');
+        if (appliedDate) {
+            resetList();
+            setAppliedDate('');
+        }
+    };
+
+    const downloadLog = async () => {
+        setExporting(true);
+        try {
+            const isoDate = brazilianDateToIso(appliedDate);
+            await exportAuditEvents({
+                tipo: selectedType,
+                data_inicio: isoDate,
+                data_fim: isoDate,
+            });
+        } catch (downloadError) {
+            Alert.alert('Não foi possível baixar o log', downloadError?.message || 'Tente novamente.');
+        } finally {
+            setExporting(false);
+        }
     };
 
     // Declara ou atualiza os dados usados por este trecho: const renderFooter = () => {
@@ -406,6 +481,55 @@ export default function AdminAuditoria({ navigation }) {
 
             {/* Os filtros quebram em novas linhas para não ficarem cortados em
                 celulares estreitos ou quando o tamanho do texto é aumentado. */}
+            <View style={styles.datePanel}>
+                <Text style={styles.dateLabel}>Filtrar por data</Text>
+                <View style={styles.dateActions}>
+                    <View style={styles.dateInputWrap}>
+                        <Feather color="#64748B" name="calendar" size={18} />
+                        <TextInput
+                            accessibilityLabel="Data do log"
+                            keyboardType="number-pad"
+                            maxLength={10}
+                            onChangeText={(value) => setDateInput(maskBrazilianDate(value))}
+                            onSubmitEditing={applyDate}
+                            placeholder="DD/MM/AAAA"
+                            placeholderTextColor="#94A3B8"
+                            returnKeyType="done"
+                            style={styles.dateInput}
+                            value={dateInput}
+                        />
+                    </View>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={applyDate}
+                        style={({ pressed }) => [styles.applyButton, pressed && styles.pressed]}
+                    >
+                        <Text style={styles.applyButtonText}>Filtrar</Text>
+                    </Pressable>
+                    {(dateInput || appliedDate) ? (
+                        <Pressable
+                            accessibilityLabel="Limpar data"
+                            accessibilityRole="button"
+                            onPress={clearDate}
+                            style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}
+                        >
+                            <Feather color="#475569" name="x" size={19} />
+                        </Pressable>
+                    ) : null}
+                </View>
+                <Pressable
+                    accessibilityRole="button"
+                    disabled={exporting}
+                    onPress={downloadLog}
+                    style={({ pressed }) => [styles.downloadButton, pressed && styles.pressed, exporting && styles.disabled]}
+                >
+                    {exporting
+                        ? <ActivityIndicator color="#FFFFFF" size="small" />
+                        : <Feather color="#FFFFFF" name="download" size={18} />}
+                    <Text style={styles.downloadButtonText}>{exporting ? 'Preparando arquivo…' : 'Baixar log em CSV'}</Text>
+                </Pressable>
+            </View>
+
             <View style={styles.filters}>
                 {filters.map((filter) => {
                     // Declara ou atualiza os dados usados por este trecho: const active = selectedType === filter.id;
@@ -511,6 +635,17 @@ const styles = StyleSheet.create({
     securityNotice: { alignItems: 'flex-start', backgroundColor: '#EAF3FF', borderColor: '#C8DFFF', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 16, padding: 12 },
     // Continua a instrução iniciada nas linhas anteriores: securityText: { color: '#184F90', flex: 1, fontSize: 12, lineHeight: 18 },
     securityText: { color: '#184F90', flex: 1, fontSize: 12, lineHeight: 18 },
+    datePanel: { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0', borderRadius: 14, borderWidth: 1, marginHorizontal: 16, marginTop: 12, padding: 12 },
+    dateLabel: { color: '#334155', fontSize: 12, fontWeight: '800', marginBottom: 8 },
+    dateActions: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+    dateInputWrap: { alignItems: 'center', backgroundColor: '#F8FAFC', borderColor: '#CBD5E1', borderRadius: 10, borderWidth: 1, flex: 1, flexDirection: 'row', minHeight: 44, paddingHorizontal: 11 },
+    dateInput: { color: '#0F172A', flex: 1, fontSize: 14, marginLeft: 8, paddingVertical: 9 },
+    applyButton: { alignItems: 'center', backgroundColor: '#E4F0FF', borderRadius: 10, justifyContent: 'center', minHeight: 44, paddingHorizontal: 14 },
+    applyButtonText: { color: '#075FC5', fontSize: 13, fontWeight: '800' },
+    clearButton: { alignItems: 'center', backgroundColor: '#F1F5F9', borderRadius: 10, height: 44, justifyContent: 'center', width: 44 },
+    downloadButton: { alignItems: 'center', backgroundColor: '#075FC5', borderRadius: 11, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 10, minHeight: 44, paddingHorizontal: 16 },
+    downloadButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+    disabled: { opacity: 0.6 },
     // Continua a instrução iniciada nas linhas anteriores: filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginTop: 14 },
     filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginTop: 14 },
     // Continua a instrução iniciada nas linhas anteriores: filter: { alignItems: 'center', backgroundColor: '#FFFFFF', borderColor: '#DCE4EE', borderRadius: 20, borderWi

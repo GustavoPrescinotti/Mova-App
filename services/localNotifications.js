@@ -1,5 +1,3 @@
-// Importa os módulos ou valores indicados: import { isRunningInExpoGo } from 'expo';
-import { isRunningInExpoGo } from 'expo';
 // Importa os módulos ou valores indicados: import { Platform } from 'react-native';
 import { Platform } from 'react-native';
 // Importa os módulos ou valores indicados: import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -7,9 +5,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // As notificações deste arquivo existem somente no próprio aparelho.
 // Nenhum token é enviado para a API e nada é salvo no banco de dados.
-// Carrega o módulo apenas fora do Expo Go. No Android, o Expo Go lança um
-// erro ao avaliar o registro interno de tokens remotos durante o import,
-// mesmo quando o app usa somente notificações locais.
+// Notificações locais funcionam tanto no Expo Go quanto no build do app.
+// Só notificações *push* remotas exigem development build no Expo Go.
 // Declara ou atualiza os dados usados por este trecho: let Notifications = null;
 let Notifications = null;
 // Declara ou atualiza os dados usados por este trecho: let handlerConfigurado = false;
@@ -17,8 +14,8 @@ let handlerConfigurado = false;
 
 // Define uma função para agrupar este comportamento: function carregarNotifications() {
 function carregarNotifications() {
-    // Controla este caminho condicional: if (!Notifications && !isRunningInExpoGo()) {
-    if (!Notifications && !isRunningInExpoGo()) {
+    // Controla este caminho condicional: if (!Notifications) {
+    if (!Notifications) {
         // Atribui o valor calculado a partir desta expressão: Notifications = require('expo-notifications');
         Notifications = require('expo-notifications');
     // Fecha a estrutura aberta nas linhas anteriores.
@@ -54,6 +51,10 @@ function carregarNotifications() {
 
 // Declara ou atualiza os dados usados por este trecho: const AVISOS = {
 const AVISOS = {
+    avaliacao: {
+        title: 'Resultado salvo',
+        body: 'Sua execução foi registrada no Mova.',
+    },
     // Continua a instrução iniciada nas linhas anteriores: atividade: {
     atividade: {
         // Continua a instrução iniciada nas linhas anteriores: title: 'Mova',
@@ -129,6 +130,16 @@ export async function prepararNotificacoesLocais() {
             importance: notifications.AndroidImportance.DEFAULT,
         // Fecha a estrutura aberta nas linhas anteriores.
         });
+        // Resultados concluídos merecem aviso visível no momento em que são
+        // salvos. Um canal próprio evita depender da preferência mais baixa
+        // que o Android possa ter guardado para os lembretes gerais.
+        await notifications.setNotificationChannelAsync('resultados', {
+            name: 'Resultados de exercícios',
+            importance: notifications.AndroidImportance.HIGH,
+            vibrationPattern: [0, 250, 180, 250],
+            // Sem `sound`, o Android usa o som padrão do sistema. A string
+            // "default" é tratada pelo Expo como o nome de um arquivo customizado.
+        });
     // Fecha a estrutura aberta nas linhas anteriores.
     }
 
@@ -169,6 +180,9 @@ export async function mostrarAvisoLocal(tipo = 'atividade') {
             ...aviso,
             // Continua a instrução iniciada nas linhas anteriores: sound: true,
             sound: true,
+            // O Android usa o canal de alta prioridade para a confirmação de
+            // resultado; os demais avisos permanecem no canal de lembretes.
+            ...(Platform.OS === 'android' && tipo === 'avaliacao' ? { channelId: 'resultados' } : {}),
             // Continua a instrução iniciada nas linhas anteriores: data: { tipo },
             data: { tipo },
         // Fecha a estrutura aberta nas linhas anteriores.
@@ -418,8 +432,12 @@ export async function sincronizarLembretesDoPaciente(dashboard) {
                 data: { tipo: 'lembrete_consulta' },
             // Fecha a estrutura aberta nas linhas anteriores.
             },
-            // Continua a instrução iniciada nas linhas anteriores: trigger: lembrete,
-            trigger: lembrete,
+            // Expo Notifications exige que os agendamentos por data declarem o tipo do gatilho.
+            trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: lembrete,
+                channelId: 'default',
+            },
         // Fecha a estrutura aberta nas linhas anteriores.
         });
     // Fecha a estrutura aberta nas linhas anteriores.

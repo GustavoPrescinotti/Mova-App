@@ -3,38 +3,35 @@ import { apiRequest } from '../api';
 // Importa os módulos ou valores indicados: import { clearSession, getSession } from './usuarioStorage';
 import { clearSession, getSession } from './usuarioStorage';
 
-// Clears the server cookie and always removes the local credential.
-// Exporta a declaração ou valor indicado para uso em outros módulos: export async function logout() {
+// Encerra a sessão no servidor quando ele estiver disponível e sempre remove
+// do aparelho a credencial local. Assim, falha de rede ou token expirado não
+// prende o usuário dentro do aplicativo.
 export async function logout() {
-    // Declara ou atualiza os dados usados por este trecho: const session = await getSession();
     const session = await getSession();
+    let remoteSessionClosed = false;
 
-    // Organiza o tratamento de erros neste trecho: try {
-    try {
-        // Aguarda a conclusão da operação assíncrona: await apiRequest('/logout', {
-        await apiRequest('/logout', {
-            // Continua a instrução iniciada nas linhas anteriores: method: 'POST',
-            method: 'POST',
-            // Continua a instrução iniciada nas linhas anteriores: credentials: 'include',
-            credentials: 'include',
-            // Continua a instrução iniciada nas linhas anteriores: headers: session?.accessToken
-            headers: session?.accessToken
-                // Continua a instrução iniciada nas linhas anteriores: ? {
-                ? {
-                    // Continua a instrução iniciada nas linhas anteriores: Authorization: `Bearer ${session.accessToken}`,
+    // A chamada remota serve para encerrar cookie e registrar a saída. Ela não
+    // pode impedir o logout local caso o backend esteja fora do ar.
+    if (session?.accessToken) {
+        try {
+            await apiRequest('/logout', {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
                     Authorization: `Bearer ${session.accessToken}`,
-                // Fecha a estrutura aberta nas linhas anteriores.
-                }
-                // Continua a instrução iniciada nas linhas anteriores: : undefined,
-                : undefined,
-        // Fecha a estrutura aberta nas linhas anteriores.
-        });
-    // Continua a instrução iniciada nas linhas anteriores: } finally {
-    } finally {
-        // A local logout must complete even when the API is unavailable.
-        // Aguarda a conclusão da operação assíncrona: await clearSession();
-        await clearSession();
-    // Fecha a estrutura aberta nas linhas anteriores.
+                },
+            });
+            remoteSessionClosed = true;
+        } catch (error) {
+            // A falha remota é apenas diagnóstica. O token do aparelho será
+            // apagado abaixo e a tela poderá voltar normalmente para o login.
+            console.warn('[Logout] Não foi possível avisar o servidor:', error?.message);
+        }
     }
-// Fecha a estrutura aberta nas linhas anteriores.
+
+    // Se esta etapa falhar, o erro deve chegar à tela, porque a credencial ainda
+    // pode estar armazenada no aparelho. Nos demais casos, o logout está concluído.
+    await clearSession();
+
+    return { remoteSessionClosed };
 }

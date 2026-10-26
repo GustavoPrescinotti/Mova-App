@@ -672,7 +672,13 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                     {dashboard.proximas_sessoes.map((appointment, index) => (
                         <View key={appointment.id_sessao || `${appointment.nome_paciente}-${index}`}>
                             {/* Linha individual do atendimento */}
-                            <View style={styles.appointmentRow}>
+                            <TouchableOpacity
+                                accessibilityLabel={`Ver atendimento de ${appointment.nome_paciente}`}
+                                accessibilityRole="button"
+                                activeOpacity={0.75}
+                                onPress={() => navigation.navigate('Sessoes')}
+                                style={styles.appointmentRow}
+                            >
                                 {/* Avatar com a inicial do paciente */}
                                 <View style={[styles.avatar, index % 2 === 1 && styles.avatarAlternate]}>
                                     <Text style={styles.avatarText}>
@@ -693,7 +699,7 @@ export default function DashboardFisioterapeuta({ navigation, route }) {
                                     <Text style={styles.appointmentTime}>{appointment.hora || '--:--'}</Text>
                                     <Text style={styles.appointmentDay}>{formatAppointmentDay(appointment.data)}</Text>
                                 </View>
-                            </View>
+                            </TouchableOpacity>
                             {/* Linha divisória entre os atendimentos */}
                             {index < dashboard.proximas_sessoes.length - 1 && <View style={styles.appointmentDivider} />}
                         </View>

@@ -18,7 +18,7 @@ import {
     StyleSheet,
     // Continua a instrução iniciada nas linhas anteriores: View,
     View,
-// Continua a instrução iniciada nas linhas anteriores: } from 'react-native';
+    // Continua a instrução iniciada nas linhas anteriores: } from 'react-native';
 } from 'react-native';
 // Importa os módulos ou valores indicados: import { useFocusEffect } from '@react-navigation/native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -34,6 +34,7 @@ import { enviarVideoAvaliacao, finalizarAvaliacao, iniciarAvaliacao, meuHistoric
 import { deleteRecording } from '../modules/mova-pose-camera';
 // Importa os módulos ou valores indicados: import { validarConfiguracaoVisao } from '../services/vision';
 import { validarConfiguracaoVisao } from '../services/vision';
+import { mostrarAvisoLocal } from '../services/localNotifications';
 // Importa os módulos ou valores indicados: import VideoTutorial from '../components/VideoTutorial/VideoTutorial';
 import VideoTutorial from '../components/VideoTutorial/VideoTutorial';
 
@@ -45,7 +46,7 @@ const CAMPOS = [
     ['desconforto', 'Desconforto'],
     // Abre ou continua uma estrutura de dados ou chamada: ['dificuldade', 'Dificuldade'],
     ['dificuldade', 'Dificuldade'],
-// Fecha a estrutura aberta nas linhas anteriores.
+    // Fecha a estrutura aberta nas linhas anteriores.
 ];
 
 // Define uma função para agrupar este comportamento: function Notas({ titulo, notas, mudar }) {
@@ -69,9 +70,9 @@ function Notas({ titulo, notas, mudar }) {
                 </View>
             ))}
         </View>
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     );
-// Fecha a estrutura aberta nas linhas anteriores.
+    // Fecha a estrutura aberta nas linhas anteriores.
 }
 
 // Define uma função para agrupar este comportamento: function ComparacaoNotas({ antes, depois }) {
@@ -96,7 +97,7 @@ function ComparacaoNotas({ antes, depois }) {
 
         // Devolve o resultado desta função: return { campo, rotulo, situacao, melhorou: diferenca > 0, piorou: diferenca < 0 };
         return { campo, rotulo, situacao, melhorou: diferenca > 0, piorou: diferenca < 0 };
-    // Continua a instrução iniciada nas linhas anteriores: }).filter(Boolean);
+        // Continua a instrução iniciada nas linhas anteriores: }).filter(Boolean);
     }).filter(Boolean);
 
     // Controla este caminho condicional: if (!comparacoes.length) return null;
@@ -120,9 +121,9 @@ function ComparacaoNotas({ antes, depois }) {
                 </Text>
             ))}
         </View>
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     );
-// Fecha a estrutura aberta nas linhas anteriores.
+    // Fecha a estrutura aberta nas linhas anteriores.
 }
 
 // Define uma função para agrupar este comportamento: function notasValidas(notas) {
@@ -133,9 +134,9 @@ function notasValidas(notas) {
         const texto = notas[campo];
         // Devolve o resultado desta função: return /^\d{1,2}$/.test(texto) && Number(texto) <= 10;
         return /^\d{1,2}$/.test(texto) && Number(texto) <= 10;
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     });
-// Fecha a estrutura aberta nas linhas anteriores.
+    // Fecha a estrutura aberta nas linhas anteriores.
 }
 
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function Exercicios({ navigation, route }) {
@@ -190,7 +191,7 @@ export default function Exercicios({ navigation, route }) {
             incorretas: retorno.incorretas == null ? '' : String(retorno.incorretas),
             // Continua a instrução iniciada nas linhas anteriores: erros: retorno.erros || '',
             erros: retorno.erros || '',
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         });
         // Continua a instrução iniciada nas linhas anteriores: setResultadoDaCamera(Boolean(route.params?.resultadoVisao));
         setResultadoDaCamera(Boolean(route.params?.resultadoVisao));
@@ -200,7 +201,7 @@ export default function Exercicios({ navigation, route }) {
         setVideoUri(retorno.videoUri || null);
         // Continua a instrução iniciada nas linhas anteriores: navigation.setParams({ resultadoGuiado: undefined, resultadoVisao: undefined });
         navigation.setParams({ resultadoGuiado: undefined, resultadoVisao: undefined });
-    // Continua a instrução iniciada nas linhas anteriores: }, [navigation, route.params?.resultadoGuiado, route.params?.resultadoVisao]));
+        // Continua a instrução iniciada nas linhas anteriores: }, [navigation, route.params?.resultadoGuiado, route.params?.resultadoVisao]));
     }, [navigation, route.params?.resultadoGuiado, route.params?.resultadoVisao]));
 
     // Declara ou atualiza os dados usados por este trecho: const carregar = useCallback(async () => {
@@ -219,17 +220,17 @@ export default function Exercicios({ navigation, route }) {
             setHistorico((registros.historico || []).slice(0, 5));
             // Continua a instrução iniciada nas linhas anteriores: setErro('');
             setErro('');
-        // Continua a instrução iniciada nas linhas anteriores: } catch (falha) {
+            // Continua a instrução iniciada nas linhas anteriores: } catch (falha) {
         } catch (falha) {
             // Continua a instrução iniciada nas linhas anteriores: setErro(falha.message);
             setErro(falha.message);
-        // Continua a instrução iniciada nas linhas anteriores: } finally {
+            // Continua a instrução iniciada nas linhas anteriores: } finally {
         } finally {
             // Continua a instrução iniciada nas linhas anteriores: setCarregando(false);
             setCarregando(false);
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
-    // Continua a instrução iniciada nas linhas anteriores: }, []);
+        // Continua a instrução iniciada nas linhas anteriores: }, []);
     }, []);
 
     // Continua a instrução iniciada nas linhas anteriores: useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
@@ -243,7 +244,7 @@ export default function Exercicios({ navigation, route }) {
             Alert.alert('Confira as notas', 'Preencha dor, desconforto e dificuldade com números de 0 a 10.');
             // Devolve o resultado desta função: return;
             return;
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
         // Continua a instrução iniciada nas linhas anteriores: setOcupado(true);
         setOcupado(true);
@@ -263,9 +264,9 @@ export default function Exercicios({ navigation, route }) {
                     exercicio: selecionado,
                     // Continua a instrução iniciada nas linhas anteriores: idAvaliacao: resposta.id_avaliacao,
                     idAvaliacao: resposta.id_avaliacao,
-                // Fecha a estrutura aberta nas linhas anteriores.
+                    // Fecha a estrutura aberta nas linhas anteriores.
                 });
-            // Continua a instrução iniciada nas linhas anteriores: } else {
+                // Continua a instrução iniciada nas linhas anteriores: } else {
             } else {
                 // Continua a instrução iniciada nas linhas anteriores: navigation.navigate('ExecutarExercicioManual', {
                 navigation.navigate('ExecutarExercicioManual', {
@@ -273,21 +274,21 @@ export default function Exercicios({ navigation, route }) {
                     exercicio: selecionado,
                     // Continua a instrução iniciada nas linhas anteriores: idAvaliacao: resposta.id_avaliacao,
                     idAvaliacao: resposta.id_avaliacao,
-                // Fecha a estrutura aberta nas linhas anteriores.
+                    // Fecha a estrutura aberta nas linhas anteriores.
                 });
-            // Fecha a estrutura aberta nas linhas anteriores.
+                // Fecha a estrutura aberta nas linhas anteriores.
             }
-        // Continua a instrução iniciada nas linhas anteriores: } catch (falha) {
+            // Continua a instrução iniciada nas linhas anteriores: } catch (falha) {
         } catch (falha) {
             // Continua a instrução iniciada nas linhas anteriores: Alert.alert('Não foi possível iniciar', falha.message);
             Alert.alert('Não foi possível iniciar', falha.message);
-        // Continua a instrução iniciada nas linhas anteriores: } finally {
+            // Continua a instrução iniciada nas linhas anteriores: } finally {
         } finally {
             // Continua a instrução iniciada nas linhas anteriores: setOcupado(false);
             setOcupado(false);
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     }
 
     // Define uma função para agrupar este comportamento: async function registrarDepois() {
@@ -298,7 +299,7 @@ export default function Exercicios({ navigation, route }) {
             Alert.alert('Confira as notas', 'Preencha dor, desconforto e dificuldade com números de 0 a 10.');
             // Devolve o resultado desta função: return;
             return;
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
         // Controla este caminho condicional: if (!/^\d+$/.test(resultado.corretas) || !/^\d+$/.test(resultado.incorretas)) {
         if (!/^\d+$/.test(resultado.corretas) || !/^\d+$/.test(resultado.incorretas)) {
@@ -306,10 +307,13 @@ export default function Exercicios({ navigation, route }) {
             Alert.alert('Confira as repetições', 'Informe quantas repetições foram corretas e incorretas. Use zero se não houver.');
             // Devolve o resultado desta função: return;
             return;
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
         // Continua a instrução iniciada nas linhas anteriores: setOcupado(true);
         setOcupado(true);
+        // Mantém a etapa atual para que a mensagem de falha indique se o
+        // problema ocorreu no upload do vídeo ou na gravação do resultado.
+        let etapa = 'salvar o resultado';
         // Organiza o tratamento de erros neste trecho: try {
         try {
             // Declara ou atualiza os dados usados por este trecho: const avaliacaoConcluida = {
@@ -326,17 +330,19 @@ export default function Exercicios({ navigation, route }) {
                 medidoPelaCamera: resultadoDaCamera,
                 // Continua a instrução iniciada nas linhas anteriores: metricasVisao,
                 metricasVisao,
-            // Fecha a estrutura aberta nas linhas anteriores.
+                // Fecha a estrutura aberta nas linhas anteriores.
             };
             // Controla este caminho condicional: if (resultadoDaCamera) {
             if (resultadoDaCamera) {
                 // Controla este caminho condicional: if (!videoUri) throw new Error('O vídeo do exercício não foi finalizado. Refaça a execução pela câmera.')
                 if (!videoUri) throw new Error('O vídeo do exercício não foi finalizado. Refaça a execução pela câmera.');
                 // Aguarda a conclusão da operação assíncrona: await enviarVideoAvaliacao(idAvaliacao, videoUri);
+                etapa = 'enviar o vídeo da execução';
                 await enviarVideoAvaliacao(idAvaliacao, videoUri);
-            // Fecha a estrutura aberta nas linhas anteriores.
+                // Fecha a estrutura aberta nas linhas anteriores.
             }
             // Aguarda a conclusão da operação assíncrona: await finalizarAvaliacao(idAvaliacao, {
+            etapa = 'salvar o resultado';
             await finalizarAvaliacao(idAvaliacao, {
                 // Continua a instrução iniciada nas linhas anteriores: ...depois,
                 ...depois,
@@ -348,7 +354,7 @@ export default function Exercicios({ navigation, route }) {
                 erros: resultado.erros.trim(),
                 // Continua a instrução iniciada nas linhas anteriores: ...(resultadoDaCamera && metricasVisao ? { metricas_visao: metricasVisao } : {}),
                 ...(resultadoDaCamera && metricasVisao ? { metricas_visao: metricasVisao } : {}),
-            // Fecha a estrutura aberta nas linhas anteriores.
+                // Fecha a estrutura aberta nas linhas anteriores.
             });
             // Continua a instrução iniciada nas linhas anteriores: setSelecionado(null);
             setSelecionado(null);
@@ -365,24 +371,27 @@ export default function Exercicios({ navigation, route }) {
             // Continua a instrução iniciada nas linhas anteriores: setMetricasVisao(null);
             setMetricasVisao(null);
             // Controla este caminho condicional: if (videoUri) deleteRecording(videoUri).catch(() => {});
-            if (videoUri) deleteRecording(videoUri).catch(() => {});
+            if (videoUri) deleteRecording(videoUri).catch(() => { });
             // Continua a instrução iniciada nas linhas anteriores: setVideoUri(null);
             setVideoUri(null);
             // Continua a instrução iniciada nas linhas anteriores: carregar().catch(() => {});
-            carregar().catch(() => {});
+            carregar().catch(() => { });
+            // A confirmação só é exibida após a API persistir a avaliação.
+            // A falha de uma notificação local não deve impedir a tela de resultado.
+            mostrarAvisoLocal('avaliacao').catch(() => { });
             // Continua a instrução iniciada nas linhas anteriores: navigation.navigate('ResultadoExercicio', avaliacaoConcluida);
             navigation.navigate('ResultadoExercicio', avaliacaoConcluida);
-        // Continua a instrução iniciada nas linhas anteriores: } catch (falha) {
+            // Continua a instrução iniciada nas linhas anteriores: } catch (falha) {
         } catch (falha) {
-            // Continua a instrução iniciada nas linhas anteriores: Alert.alert('Não foi possível finalizar', falha.message);
-            Alert.alert('Não foi possível finalizar', falha.message);
-        // Continua a instrução iniciada nas linhas anteriores: } finally {
+            // Continua a instrução iniciada nas linhas anteriores: Alert.alert(`Não foi possível ${etapa}`, falha.message || 'Tente novamente.');
+            Alert.alert(`Não foi possível ${etapa}`, falha.message || 'Tente novamente.');
+            // Continua a instrução iniciada nas linhas anteriores: } finally {
         } finally {
             // Continua a instrução iniciada nas linhas anteriores: setOcupado(false);
             setOcupado(false);
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     }
 
     // Define uma função para agrupar este comportamento: function escolherExercicio(exercicio) {
@@ -390,7 +399,7 @@ export default function Exercicios({ navigation, route }) {
         // Declara ou atualiza os dados usados por este trecho: const selecionar = () => {
         const selecionar = () => {
             // Controla este caminho condicional: if (videoUri) deleteRecording(videoUri).catch(() => {});
-            if (videoUri) deleteRecording(videoUri).catch(() => {});
+            if (videoUri) deleteRecording(videoUri).catch(() => { });
             // Continua a instrução iniciada nas linhas anteriores: setSelecionado(exercicio);
             setSelecionado(exercicio);
             // Continua a instrução iniciada nas linhas anteriores: setIdAvaliacao(null);
@@ -407,7 +416,7 @@ export default function Exercicios({ navigation, route }) {
             setMetricasVisao(null);
             // Continua a instrução iniciada nas linhas anteriores: setVideoUri(null);
             setVideoUri(null);
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         };
         // Controla este caminho condicional: if (videoUri) {
         if (videoUri) {
@@ -423,17 +432,17 @@ export default function Exercicios({ navigation, route }) {
                     { text: 'Continuar avaliação', style: 'cancel' },
                     // Abre ou continua uma estrutura de dados ou chamada: { text: 'Descartar e mudar', style: 'destructive', onPress: selecionar },
                     { text: 'Descartar e mudar', style: 'destructive', onPress: selecionar },
-                // Fecha a estrutura aberta nas linhas anteriores.
+                    // Fecha a estrutura aberta nas linhas anteriores.
                 ],
-            // Fecha a estrutura aberta nas linhas anteriores.
+                // Fecha a estrutura aberta nas linhas anteriores.
             );
-        // Continua a instrução iniciada nas linhas anteriores: } else {
+            // Continua a instrução iniciada nas linhas anteriores: } else {
         } else {
             // Continua a instrução iniciada nas linhas anteriores: selecionar();
             selecionar();
-        // Fecha a estrutura aberta nas linhas anteriores.
+            // Fecha a estrutura aberta nas linhas anteriores.
         }
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     }
 
     // Devolve o resultado desta função: return (
@@ -491,7 +500,7 @@ export default function Exercicios({ navigation, route }) {
                                         <TextInput accessibilityLabel="Repetições incorretas" editable={!resultadoDaCamera} keyboardType="number-pad" placeholder="Repetições incorretas" value={resultado.incorretas} onChangeText={(valor) => setResultado((atual) => ({ ...atual, incorretas: valor }))} style={[styles.resultadoEntrada, resultadoDaCamera && styles.resultadoMedido]} />
                                         <TextInput accessibilityLabel="Erros ou observações" placeholder="Erros ou observações (opcional)" value={resultado.erros} onChangeText={(valor) => setResultado((atual) => ({ ...atual, erros: valor }))} maxLength={500} multiline style={styles.resultadoEntrada} />
                                     </>
-                                // Continua a instrução iniciada nas linhas anteriores: ) : (
+                                    // Continua a instrução iniciada nas linhas anteriores: ) : (
                                 ) : (
                                     <>
                                         <Notas titulo="Antes do exercício" notas={antes} mudar={setAntes} />
@@ -515,7 +524,7 @@ export default function Exercicios({ navigation, route }) {
                                     </Text>
                                 </Pressable>
                             </>
-                        // Continua a instrução iniciada nas linhas anteriores: ) : (
+                            // Continua a instrução iniciada nas linhas anteriores: ) : (
                         ) : (
                             <Pressable onPress={() => escolherExercicio(exercicio)} style={styles.botao}>
                                 <Text style={styles.textoBotao}>Iniciar exercício</Text>
@@ -534,9 +543,9 @@ export default function Exercicios({ navigation, route }) {
             </ScrollView>
             <MenuUsuario activeTab="Exercises" navigation={navigation} />
         </SafeAreaView>
-    // Fecha a estrutura aberta nas linhas anteriores.
+        // Fecha a estrutura aberta nas linhas anteriores.
     );
-// Fecha a estrutura aberta nas linhas anteriores.
+    // Fecha a estrutura aberta nas linhas anteriores.
 }
 
 // Declara ou atualiza os dados usados por este trecho: const styles = StyleSheet.create({
@@ -595,5 +604,5 @@ const styles = StyleSheet.create({
     erro: { color: '#B42318' },
     // Continua a instrução iniciada nas linhas anteriores: vazio: { color: '#52637C', textAlign: 'center', marginTop: 60 },
     vazio: { color: '#52637C', textAlign: 'center', marginTop: 60 },
-// Fecha a estrutura aberta nas linhas anteriores.
+    // Fecha a estrutura aberta nas linhas anteriores.
 });

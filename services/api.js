@@ -55,6 +55,25 @@ export class ApiError extends Error {
 // Extrai de forma inteligente a mensagem de erro retornada pelo backend em diferentes formatos possíveis.
 // Define uma função para agrupar este comportamento: function getErrorMessage(data, fallbackMessage) {
 function getErrorMessage(data, fallbackMessage) {
+    // As rotas novas do backend adotam `message`/`error`, enquanto as mais
+    // antigas usam `mensagem`/`erro`. Aceitar os dois formatos faz a API
+    // informar a causa real em vez de ocultá-la atrás do status HTTP.
+    if (typeof data?.message === 'string') {
+        return data.message;
+    }
+
+    if (typeof data?.message?.description === 'string') {
+        return data.message.description;
+    }
+
+    if (typeof data?.error === 'string') {
+        return data.error;
+    }
+
+    if (typeof data?.error?.message === 'string') {
+        return data.error.message;
+    }
+
     // Verifica se a resposta contém o campo direto 'mensagem' como string.
     // Controla este caminho condicional: if (typeof data?.mensagem === 'string') {
     if (typeof data?.mensagem === 'string') {
