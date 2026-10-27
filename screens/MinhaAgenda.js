@@ -381,12 +381,20 @@ export default function MinhaAgenda({ navigation }) {
                         <Text style={styles.ajuda}>{vinculo.aguardando ? 'Você está na lista de espera.' : 'Você ainda não está na lista.'}</Text>
                         {vinculo.oferta && <View>
                             <Text style={styles.estado}>Vaga disponível: {dataBrasileira(vinculo.oferta.data)} às {vinculo.oferta.hora}</Text>
-                            <Acao texto="Aceitar vaga" onPress={() => executar(
-                                () => aceitarVaga(vinculo.id_vinculo), 'Horário reservado.',
-                                () => setVinculos(atuais => atuais.map(item => (
-                                    item.id_vinculo === vinculo.id_vinculo
-                                        ? { ...item, aguardando: false, oferta: null } : item
-                                ))),
+                            <Text style={styles.ajuda}>Valor da sessão: R$ {Number(vinculo.oferta.valor).toFixed(2).replace('.', ',')}</Text>
+                            <Acao texto="Aceitar vaga" onPress={() => Alert.alert(
+                                'Confirmar vaga',
+                                `${dataBrasileira(vinculo.oferta.data)} às ${vinculo.oferta.hora}\nValor: R$ ${Number(vinculo.oferta.valor).toFixed(2).replace('.', ',')}`,
+                                [
+                                    { text: 'Voltar', style: 'cancel' },
+                                    { text: 'Aceitar vaga', onPress: () => executar(
+                                        () => aceitarVaga(vinculo.id_vinculo), 'Horário reservado.',
+                                        () => setVinculos(atuais => atuais.map(item => (
+                                            item.id_vinculo === vinculo.id_vinculo
+                                                ? { ...item, aguardando: false, oferta: null } : item
+                                        ))),
+                                    ) },
+                                ],
                             )} />
                         </View>}
                         <Acao secondary texto={vinculo.aguardando ? 'Sair da lista' : 'Entrar na lista'}

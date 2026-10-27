@@ -206,7 +206,7 @@ export async function mostrarAvisoVaga(oferta, fisioterapeuta, idVinculo) {
     return Notifications.scheduleNotificationAsync({
         content: {
             title: 'Surgiu uma vaga no Mova',
-            body: `${fisioterapeuta}: ${data} às ${oferta.hora}. Abra a lista de espera para aceitar.`,
+            body: `${fisioterapeuta}: ${data} às ${oferta.hora}. R$ ${Number(oferta.valor).toFixed(2).replace('.', ',')}. Abra a lista de espera para aceitar.`,
             sound: true,
             ...(Platform.OS === 'android' ? { channelId: 'vagas' } : {}),
             data: { tipo: 'vaga_espera', id_vinculo: idVinculo },

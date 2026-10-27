@@ -177,7 +177,7 @@ export default function AgendaFisioterapeuta({ navigation }) {
                             Entrou em {dataBrasileira(item.entrou_em.slice(0, 10))}
                         </Text>}
                         {item.oferta && <Text style={styles.estado}>
-                            Oferta enviada: {dataBrasileira(item.oferta.data)} às {item.oferta.hora}
+                            Oferta enviada: {dataBrasileira(item.oferta.data)} às {item.oferta.hora} · R$ {Number(item.oferta.valor).toFixed(2).replace('.', ',')}
                         </Text>}
                     </View>
                 ))}

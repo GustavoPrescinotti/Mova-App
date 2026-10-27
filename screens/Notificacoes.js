@@ -121,7 +121,7 @@ export default function Notificacoes({ navigation }) {
                     >
                         <Text style={styles.ofertaTitulo}>Vaga disponível · {vinculo.fisioterapeuta}</Text>
                         <Text style={styles.ofertaTexto}>
-                            {vinculo.oferta.data.split('-').reverse().join('/')} às {vinculo.oferta.hora}. Toque para aceitar.
+                            {vinculo.oferta.data.split('-').reverse().join('/')} às {vinculo.oferta.hora}. R$ {Number(vinculo.oferta.valor).toFixed(2).replace('.', ',')}. Toque para aceitar.
                         </Text>
                     </Pressable>
                 ))}
