@@ -11,6 +11,15 @@ export function listSessions() {
 // Fecha a estrutura aberta nas linhas anteriores.
 }
 
+export const agendaFisioterapeuta = () =>
+    authenticatedRequest('/mobile/fisio/agenda');
+
+export const alterarConsultaFisioterapeuta = (id, acao, dados = {}) =>
+    authenticatedRequest(`/mobile/fisio/consultas/${id}/${acao}`, {
+        method: 'PUT',
+        body: jsonBody(dados),
+    });
+
 // Cria um pacote ou agendamento de novas sessões de fisioterapia para um paciente específico.
 // Exporta a declaração ou valor indicado para uso em outros módulos: export function createSessions(session) {
 export function createSessions(session) {

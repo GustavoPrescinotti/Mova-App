@@ -140,6 +140,11 @@ export async function prepararNotificacoesLocais() {
             // Sem `sound`, o Android usa o som padrão do sistema. A string
             // "default" é tratada pelo Expo como o nome de um arquivo customizado.
         });
+        await notifications.setNotificationChannelAsync('vagas', {
+            name: 'Vagas da lista de espera',
+            importance: notifications.AndroidImportance.HIGH,
+            vibrationPattern: [0, 250, 180, 250],
+        });
     // Fecha a estrutura aberta nas linhas anteriores.
     }
 
@@ -192,6 +197,22 @@ export async function mostrarAvisoLocal(tipo = 'atividade') {
     // Fecha a estrutura aberta nas linhas anteriores.
     });
 // Fecha a estrutura aberta nas linhas anteriores.
+}
+
+export async function mostrarAvisoVaga(oferta, fisioterapeuta, idVinculo) {
+    if (!await prepararNotificacoesLocais()) return null;
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(oferta.data || '');
+    const data = partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : oferta.data;
+    return Notifications.scheduleNotificationAsync({
+        content: {
+            title: 'Surgiu uma vaga no Mova',
+            body: `${fisioterapeuta}: ${data} às ${oferta.hora}. Abra a lista de espera para aceitar.`,
+            sound: true,
+            ...(Platform.OS === 'android' ? { channelId: 'vagas' } : {}),
+            data: { tipo: 'vaga_espera', id_vinculo: idVinculo },
+        },
+        trigger: null,
+    });
 }
 
 // Agenda um lembrete diário no próprio aparelho do paciente. Antes de criar

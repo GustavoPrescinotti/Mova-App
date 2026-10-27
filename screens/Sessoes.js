@@ -318,6 +318,15 @@ export default function Sessoes({ navigation }) {
                         <Text style={styles.newSessionText}>Nova sessão</Text>
                     </TouchableOpacity>
                 </View>
+                <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="Abrir agenda e lista de espera"
+                    onPress={() => navigation.navigate('AgendaFisioterapeuta')}
+                    style={styles.newSessionButton}
+                >
+                    <Feather name="list" size={19} color="#FFFFFF" />
+                    <Text style={styles.newSessionText}>Agenda e lista de espera</Text>
+                </TouchableOpacity>
 
                 {/* Campo de pesquisa de pacientes/sessões */}
                 <SearchField value={searchText} onChangeText={setSearchText} />

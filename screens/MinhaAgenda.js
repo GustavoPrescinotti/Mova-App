@@ -372,7 +372,9 @@ export default function MinhaAgenda({ navigation }) {
                 ))}
 
                 <Text style={styles.titulo}>Lista de espera</Text>
-                <Text style={styles.ajuda}>Quando surgir uma vaga, você receberá um e-mail e poderá aceitá-la aqui em até 24 horas.</Text>
+                <Text style={styles.ajuda}>Quando surgir uma vaga, você receberá um e-mail e um aviso no aparelho enquanto o Mova estiver aberto. A oferta aparece aqui até expirar.</Text>
+                {!vinculos.length && !carregando && !erro &&
+                    <Text style={styles.ajuda}>Você ainda não tem vínculo com um fisioterapeuta para entrar na lista.</Text>}
                 {vinculos.map((vinculo) => (
                     <View key={vinculo.id_vinculo} style={styles.cartao}>
                         <Text style={styles.nome}>{vinculo.fisioterapeuta}</Text>

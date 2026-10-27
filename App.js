@@ -7,15 +7,17 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 // Importa os módulos ou valores indicados: import React, { useEffect } from "react";
 import React, { useEffect } from "react";
 // Importa os módulos ou valores indicados: import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
-import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
+import { AppState, KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
 // Importa os módulos ou valores indicados: import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 // Importa os módulos ou valores indicados: import { AccessibilityProvider } from "./context/AccessibilityContext";
 import { AccessibilityProvider } from "./context/AccessibilityContext";
 // Importa os módulos ou valores indicados: import { prepararNotificacoesLocais } from "./services/localNotifications";
 import { prepararNotificacoesLocais } from "./services/localNotifications";
+import { sincronizarOfertasDeVaga } from "./services/ofertasDeVaga";
 // Importa os módulos ou valores indicados: import {
 import {
+    getSession,
     // Continua a instrução iniciada nas linhas anteriores: subscribeToSessionInvalidation,
     subscribeToSessionInvalidation,
 // Continua a instrução iniciada nas linhas anteriores: } from "./services/usuario/usuarioStorage";
@@ -54,6 +56,7 @@ import CadastrarExercicio from "./screens/CadastrarExercicio";
 import EditarExercicio from "./screens/EditarExercicio";
 // Importa os módulos ou valores indicados: import Sessoes from "./screens/Sessoes";
 import Sessoes from "./screens/Sessoes";
+import AgendaFisioterapeuta from "./screens/AgendaFisioterapeuta";
 // Importa os módulos ou valores indicados: import NovaSessao from "./screens/NovaSessao";
 import NovaSessao from "./screens/NovaSessao";
 // Importa os módulos ou valores indicados: import AdicionarExercicios from "./screens/AdicionarExercicios";
@@ -115,6 +118,15 @@ import AdminAuditoria from "./screens/AdminAuditoria";
 const Stack = createNativeStackNavigator();
 // Declara ou atualiza os dados usados por este trecho: const navigationRef = createNavigationContainerRef();
 const navigationRef = createNavigationContainerRef();
+
+async function abrirAvisoDaFila(resposta) {
+    if (resposta?.notification?.request?.content?.data?.tipo !== 'vaga_espera'
+            || !navigationRef.isReady()) return;
+    const sessao = await getSession();
+    if (Number(sessao?.user?.profileType) !== 0) return;
+    navigationRef.navigate('MinhaAgenda');
+    await require('expo-notifications').clearLastNotificationResponseAsync();
+}
 
 // Configura o mapeamento de todas as rotas e componentes correspondentes do app.
 // Declara ou atualiza os dados usados por este trecho: const screens = [
@@ -202,6 +214,7 @@ const screens = [
     // Listagem e agenda de sessões de fisioterapia.
     // Abre ou continua uma estrutura de dados ou chamada: { name: "Sessoes", component: Sessoes },
     { name: "Sessoes", component: Sessoes },
+    { name: "AgendaFisioterapeuta", component: AgendaFisioterapeuta },
     // Formulário de agendamento de novas sessões de fisioterapia.
     // Abre ou continua uma estrutura de dados ou chamada: { name: "NovaSessao", component: NovaSessao },
     { name: "NovaSessao", component: NovaSessao },
@@ -270,6 +283,31 @@ const screens = [
 // Componente principal App que engloba toda a navegação do sistema.
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function App() {
 export default function App() {
+    useEffect(() => {
+        if (Platform.OS === 'web') return undefined;
+        const Notifications = require('expo-notifications');
+        const assinatura = Notifications.addNotificationResponseReceivedListener((resposta) => {
+            abrirAvisoDaFila(resposta).catch((erro) =>
+                console.warn('[Lista de espera] Falha ao abrir aviso:', erro.message));
+        });
+        return () => assinatura.remove();
+    }, []);
+    useEffect(() => {
+        const conferir = () => sincronizarOfertasDeVaga().catch((erro) => {
+            console.warn('[Lista de espera] Falha ao consultar ofertas:', erro.message);
+        });
+        conferir();
+        const intervalo = setInterval(() => {
+            if (AppState.currentState === 'active') conferir();
+        }, 45000);
+        const assinatura = AppState.addEventListener('change', (estado) => {
+            if (estado === 'active') conferir();
+        });
+        return () => {
+            clearInterval(intervalo);
+            assinatura.remove();
+        };
+    }, []);
     // Continua a instrução iniciada nas linhas anteriores: useEffect(() => {
     useEffect(() => {
         // Continua a instrução iniciada nas linhas anteriores: prepararNotificacoesLocais().catch((error) => {
@@ -309,7 +347,15 @@ export default function App() {
                 style={styles.keyboardArea}
             >
                 <AccessibilityProvider>
-                    <NavigationContainer ref={navigationRef}>
+                    <NavigationContainer
+                        ref={navigationRef}
+                        onReady={() => {
+                            if (Platform.OS === 'web') return;
+                            require('expo-notifications').getLastNotificationResponseAsync()
+                                .then(abrirAvisoDaFila)
+                                .catch((erro) => console.warn('[Lista de espera] Falha ao abrir aviso:', erro.message));
+                        }}
+                    >
                         {/* Pilha de telas sem barra de cabeçalho padrão para usar cabeçalhos customizados. */}
                         <Stack.Navigator
                             initialRouteName="Home"

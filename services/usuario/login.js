@@ -4,6 +4,7 @@ import { apiRequest, ApiError } from '../api';
 // Importa o utilitário que armazena a sessão e tokens no AsyncStorage do dispositivo.
 // Importa os módulos ou valores indicados: import { getDeviceMetadata, saveSession } from './usuarioStorage';
 import { getDeviceMetadata, saveSession } from './usuarioStorage';
+import { sincronizarOfertasDeVaga } from '../ofertasDeVaga';
 
 // Realiza a autenticação de usuário através de CPF e senha no backend do Mova.
 // Exporta a declaração ou valor indicado para uso em outros módulos: export async function login(cpf, password) {
@@ -49,6 +50,10 @@ export async function login(cpf, password) {
     // Persiste os dados de sessão no armazenamento local para manter o usuário conectado.
     // Aguarda a conclusão da operação assíncrona: await saveSession(response, device);
     await saveSession(response, device);
+    if (Number(response.tipo_perfil) === 0) {
+        sincronizarOfertasDeVaga().catch((erro) =>
+            console.warn('[Lista de espera] Falha ao consultar ofertas:', erro.message));
+    }
     // Retorna a resposta completa contendo token, perfil e dados básicos.
     // Devolve o resultado desta função: return response;
     return response;
