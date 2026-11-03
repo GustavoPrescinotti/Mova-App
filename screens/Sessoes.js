@@ -317,6 +317,7 @@ export default function Sessoes({ navigation }) {
                         <Feather name="plus" size={22} color="#FFFFFF" />
                         <Text style={styles.newSessionText}>Nova sessão</Text>
                     </TouchableOpacity>
+                   
                 </View>
                 <TouchableOpacity
                     accessibilityRole="button"

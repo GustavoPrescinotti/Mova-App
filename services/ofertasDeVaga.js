@@ -24,9 +24,9 @@ export async function sincronizarOfertasDeVaga() {
         for (const item of ofertas) {
             const identificador = `${item.id_vinculo}:${item.oferta.data}:${item.oferta.hora}:${item.oferta.expira_em}`;
             if (vistas.has(identificador)) continue;
-            vistas.add(identificador);
             try {
-                await mostrarAvisoVaga(item.oferta, item.fisioterapeuta, item.id_vinculo);
+                const aviso = await mostrarAvisoVaga(item.oferta, item.fisioterapeuta, item.id_vinculo);
+                if (aviso) vistas.add(identificador);
             } catch (erro) {
                 console.warn('[Lista de espera] Falha no aviso local:', erro.message);
             }
