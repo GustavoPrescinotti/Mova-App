@@ -14,8 +14,6 @@ import {
     View,
 // Continua a instrução iniciada nas linhas anteriores: } from 'react-native';
 } from 'react-native';
-// Importa os módulos ou valores indicados: import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Definição das abas de navegação da área administrativa.
 // Declara ou atualiza os dados usados por este trecho: const tabs = [
@@ -85,8 +83,6 @@ const tabs = [
 
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function MenuAdministrador({ navigation, activeTab = 'Home' }) {
 export default function MenuAdministrador({ navigation, activeTab = 'Home' }) {
-    // Declara ou atualiza os dados usados por este trecho: const insets = useSafeAreaInsets();
-    const insets = useSafeAreaInsets();
 
     // Declara ou atualiza os dados usados por este trecho: const handlePress = (tab) => {
     const handlePress = (tab) => {
@@ -101,7 +97,7 @@ export default function MenuAdministrador({ navigation, activeTab = 'Home' }) {
 
     // Devolve o resultado desta função: return (
     return (
-        <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+        <View style={styles.container}>
             {tabs.map((tab) => {
                 // Declara ou atualiza os dados usados por este trecho: const isActive = activeTab === tab.id;
                 const isActive = activeTab === tab.id;
@@ -161,6 +157,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         // Continua a instrução iniciada nas linhas anteriores: paddingTop: 6,
         paddingTop: 6,
+        paddingBottom: 6,
     // Fecha a estrutura aberta nas linhas anteriores.
     },
     // Continua a instrução iniciada nas linhas anteriores: tab: {

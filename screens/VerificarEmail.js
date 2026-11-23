@@ -20,7 +20,6 @@ import {
     // Continua a instrução iniciada nas linhas anteriores: StatusBar,
     StatusBar,
     // Continua a instrução iniciada nas linhas anteriores: Platform,
-    Platform,
 // Continua a instrução iniciada nas linhas anteriores: } from 'react-native';
 } from 'react-native';
 // Importa os módulos ou valores indicados: import {
@@ -181,7 +180,7 @@ export default function VerificarEmail({ navigation, route }) {
 
     // Devolve o resultado desta função: return (
     return (
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView edges={['top', 'left', 'right']} style={styles.container}>
             <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
             <View style={styles.content}>
@@ -264,8 +263,6 @@ const styles = StyleSheet.create({
         flex: 1,
         // Continua a instrução iniciada nas linhas anteriores: backgroundColor: '#F8FAFC',
         backgroundColor: '#F8FAFC',
-        // Continua a instrução iniciada nas linhas anteriores: paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-        paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     // Fecha a estrutura aberta nas linhas anteriores.
     },
     // Continua a instrução iniciada nas linhas anteriores: content: {

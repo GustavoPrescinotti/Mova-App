@@ -17,9 +17,6 @@ import {
     View,
 // Continua a instrução iniciada nas linhas anteriores: } from 'react-native';
 } from 'react-native';
-// Importa hook para respeitar a área segura inferior (evitando sobreposição com a barra de gestos).
-// Importa os módulos ou valores indicados: import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Definição das abas inferiores de navegação disponíveis para o paciente.
 // Declara ou atualiza os dados usados por este trecho: const tabs = [
@@ -78,9 +75,6 @@ const tabs = [
 // Barra de navegação inferior (Bottom Navigation Bar) exclusiva para a visão do Paciente.
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
 export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
-    // Lê os espaçamentos dinâmicos da área segura do sistema operacional.
-    // Declara ou atualiza os dados usados por este trecho: const insets = useSafeAreaInsets();
-    const insets = useSafeAreaInsets();
 
     // Gerencia a troca de aba e aciona a navegação entre telas.
     // Declara ou atualiza os dados usados por este trecho: const handlePress = (tab) => {
@@ -113,8 +107,8 @@ export default function MenuUsuario({ activeTab, setActiveTab, navigation }) {
 
     // Devolve o resultado desta função: return (
     return (
-        // Contêiner fixo na base da tela com padding dinâmico para a barra de navegação do celular.
-        <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        // A área segura inferior já é aplicada no contêiner principal do app.
+        <View style={styles.bottomBar}>
             {/* Itera sobre as abas renderizando os botões e ícones. */}
             {tabs.map((tab) => {
                 // Identifica se a aba atual é a que está selecionada.
@@ -180,6 +174,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 0,
         // Continua a instrução iniciada nas linhas anteriores: paddingTop: 7,
         paddingTop: 7,
+        paddingBottom: 8,
         // Continua a instrução iniciada nas linhas anteriores: alignItems: 'center',
         alignItems: 'center',
         // Continua a instrução iniciada nas linhas anteriores: justifyContent: 'center',

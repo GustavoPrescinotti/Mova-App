@@ -12,7 +12,6 @@ import {
     // Continua a instrução iniciada nas linhas anteriores: Alert,
     Alert,
     // Continua a instrução iniciada nas linhas anteriores: Platform,
-    Platform,
     // Continua a instrução iniciada nas linhas anteriores: ScrollView,
     ScrollView,
     // Continua a instrução iniciada nas linhas anteriores: StatusBar,
@@ -247,7 +246,7 @@ export default function Login({ navigation }) {
     // Renderiza a interface visual da tela.
     // Devolve o resultado desta função: return (
     return (
-            <SafeAreaView style={[styles.container, styles.safeArea]}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={[styles.container, styles.safeArea]}>
                 {/* Configura a aparência da barra de status do celular. */}
                 <StatusBar barStyle="dark-content" backgroundColor="#F8FAFC" />
 
@@ -324,8 +323,6 @@ const styles = StyleSheet.create({
     safeArea: {
         // Continua a instrução iniciada nas linhas anteriores: flex: 1,
         flex: 1,
-        // Continua a instrução iniciada nas linhas anteriores: paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
-        paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     // Fecha a estrutura aberta nas linhas anteriores.
     },
     // Centraliza o formulário e permite crescimento para funcionamento da rolagem.

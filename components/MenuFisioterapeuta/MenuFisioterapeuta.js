@@ -17,9 +17,6 @@ import {
     View,
 // Continua a instrução iniciada nas linhas anteriores: } from 'react-native';
 } from 'react-native';
-// Importa o hook para respeitar as margens seguras inferiores do sistema.
-// Importa os módulos ou valores indicados: import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Definição das cinco abas principais de navegação para a visão do Fisioterapeuta.
 // Declara ou atualiza os dados usados por este trecho: const tabs = [
@@ -102,9 +99,6 @@ const tabs = [
 // Barra de navegação inferior completa para a área de trabalho do Fisioterapeuta.
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function MenuFisioterapeuta({ navigation, activeTab = 'Home' }) {
 export default function MenuFisioterapeuta({ navigation, activeTab = 'Home' }) {
-    // Lê as margens de área segura do dispositivo.
-    // Declara ou atualiza os dados usados por este trecho: const insets = useSafeAreaInsets();
-    const insets = useSafeAreaInsets();
 
     // Navega para a tela vinculada à aba quando tocada, se for diferente da aba atual.
     // Declara ou atualiza os dados usados por este trecho: const handlePress = (tab) => {
@@ -120,8 +114,8 @@ export default function MenuFisioterapeuta({ navigation, activeTab = 'Home' }) {
 
     // Devolve o resultado desta função: return (
     return (
-        // Contêiner com altura flexível e compensação da barra de navegação virtual do sistema.
-        <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+        // A área segura inferior já é aplicada no contêiner principal do app.
+        <View style={styles.container}>
             {/* Itera sobre as abas renderizando cada botão com seu respectivo ícone e texto. */}
             {tabs.map((tab) => {
                 // Checa se esta é a aba atualmente aberta pelo usuário.
@@ -187,6 +181,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 4,
         // Continua a instrução iniciada nas linhas anteriores: paddingTop: 6,
         paddingTop: 6,
+        paddingBottom: 6,
     // Fecha a estrutura aberta nas linhas anteriores.
     },
     // Continua a instrução iniciada nas linhas anteriores: tab: {

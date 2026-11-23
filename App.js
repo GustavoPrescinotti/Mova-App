@@ -341,6 +341,7 @@ export default function App() {
     return (
         // Fornece o contexto de navegação para toda a árvore de componentes.
         <SafeAreaProvider>
+            {/* A margem inferior do sistema é aplicada uma única vez para todas as telas. */}
             <SafeAreaView edges={['bottom']} style={styles.systemSafeArea}>
             <KeyboardAvoidingView
                 behavior={Platform.select({ android: 'height', ios: 'padding' })}

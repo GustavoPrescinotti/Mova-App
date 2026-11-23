@@ -12,8 +12,7 @@ import * as Sharing from 'expo-sharing';
 import React, { useCallback, useEffect, useState } from 'react';
 // Importa os módulos ou valores indicados: import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, StyleSh
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-// Importa os módulos ou valores indicados: import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 // Importa os módulos ou valores indicados: import { io } from 'socket.io-client';
 import { io } from 'socket.io-client';
 // Importa os módulos ou valores indicados: import MenuFisioterapeuta from '../components/MenuFisioterapeuta/MenuFisioterapeuta';
@@ -45,8 +44,6 @@ function mensagemLonga(texto) {
 
 // Exporta a declaração ou valor indicado para uso em outros módulos: export default function Chat({ navigation }) {
 export default function Chat({ navigation }) {
-    // Declara ou atualiza os dados usados por este trecho: const insets = useSafeAreaInsets();
-    const insets = useSafeAreaInsets();
     // Declara ou atualiza os dados usados por este trecho: const [conversas, setConversas] = useState([]);
     const [conversas, setConversas] = useState([]);
     // Declara ou atualiza os dados usados por este trecho: const [atual, setAtual] = useState(null);
@@ -693,7 +690,7 @@ export default function Chat({ navigation }) {
                         </TouchableOpacity>
                     </View>
                 )}
-                <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+                <View style={styles.composer}>
                     {!editando && (
                         <TouchableOpacity accessibilityLabel="Adicionar anexo" style={styles.attachButton} onPress={escolherAnexo} disabled={enviando}>
                             <Feather name="paperclip" size={21} color="#1268e8" />

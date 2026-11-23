@@ -118,7 +118,7 @@ export default function ResultadoExercicio({ navigation, route }) {
     if (acessoPaciente === null) {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.centralizado}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.centralizado}>
                 <ActivityIndicator color="#146BE8" size="large" />
                 <Text style={styles.carregando}>Preparando seu resultado...</Text>
             </SafeAreaView>
@@ -131,7 +131,7 @@ export default function ResultadoExercicio({ navigation, route }) {
     if (!acessoPaciente || !exercicio || !antes || !depois) {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.centralizado}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.centralizado}>
                 <Feather name="lock" color="#B42318" size={38} />
                 <Text style={styles.tituloErro}>Resultado exclusivo do paciente</Text>
                 <Text style={styles.textoErro}>

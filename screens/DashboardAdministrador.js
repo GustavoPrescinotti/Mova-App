@@ -244,7 +244,7 @@ export default function DashboardAdministrador({ navigation, route }) {
     if (loading && !refreshing) {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.loading}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.loading}>
                 <ActivityIndicator color="#146BE8" size="large" />
             </SafeAreaView>
         // Fecha a estrutura aberta nas linhas anteriores.

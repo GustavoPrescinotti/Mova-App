@@ -748,7 +748,7 @@ export default function ExecutarExercicio({ navigation, route }) {
     if (acessoPaciente === null) {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.fallback}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.fallback}>
                 <ActivityIndicator color="#146BE8" size="large" />
                 <Text style={styles.fallbackText}>Verificando o perfil do paciente...</Text>
             </SafeAreaView>
@@ -761,7 +761,7 @@ export default function ExecutarExercicio({ navigation, route }) {
     if (!acessoPaciente) {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.fallback}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.fallback}>
                 <Feather name="lock" size={38} color="#B42318" />
                 <Text style={styles.fallbackTitle}>Visão exclusiva do paciente</Text>
                 <Text style={styles.fallbackText}>
@@ -780,7 +780,7 @@ export default function ExecutarExercicio({ navigation, route }) {
     if (!exercicio || !idAvaliacao || configuracao.erro) {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.fallback}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.fallback}>
                 <Feather name="alert-circle" size={38} color="#B42318" />
                 <Text style={styles.fallbackTitle}>Visão computacional indisponível</Text>
                 <Text style={styles.fallbackText}>
@@ -799,7 +799,7 @@ export default function ExecutarExercicio({ navigation, route }) {
     if (Platform.OS !== 'android') {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.fallback}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.fallback}>
                 <Feather name="smartphone" size={38} color="#146BE8" />
                 <Text style={styles.fallbackTitle}>Disponível no Android</Text>
                 <Text style={styles.fallbackText}>
@@ -818,7 +818,7 @@ export default function ExecutarExercicio({ navigation, route }) {
     if (permissao !== 'permitida') {
         // Devolve o resultado desta função: return (
         return (
-            <SafeAreaView style={styles.fallback}>
+            <SafeAreaView edges={['top', 'left', 'right']} style={styles.fallback}>
                 {permissao === 'verificando' ? (
                     // Insere este elemento na interface: <ActivityIndicator color="#146BE8" size="large" />
                     <ActivityIndicator color="#146BE8" size="large" />

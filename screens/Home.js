@@ -43,7 +43,7 @@ export default function Home({ navigation }) {
 
   // Devolve o resultado desta função: return (
   return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <StatusBar style="dark" />
         <ScrollView
             bounces={false}

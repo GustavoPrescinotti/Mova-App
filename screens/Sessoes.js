@@ -322,7 +322,7 @@ export default function Sessoes({ navigation }) {
                     accessibilityRole="button"
                     accessibilityLabel="Abrir agenda e lista de espera"
                     onPress={() => navigation.navigate('AgendaFisioterapeuta')}
-                    style={styles.newSessionButton}
+                    style={[styles.newSessionButton, styles.agendaButton]}
                 >
                     <Feather name="list" size={19} color="#FFFFFF" />
                     <Text style={styles.newSessionText}>Agenda e lista de espera</Text>
@@ -678,6 +678,9 @@ const styles = StyleSheet.create({
         // Continua a instrução iniciada nas linhas anteriores: paddingHorizontal: 16,
         paddingHorizontal: 16,
     // Fecha a estrutura aberta nas linhas anteriores.
+    },
+    agendaButton: {
+        marginTop: 12,
     },
     // Texto do botão de nova sessão
     // Continua a instrução iniciada nas linhas anteriores: newSessionText: {
